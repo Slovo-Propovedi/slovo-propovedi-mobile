@@ -15,6 +15,9 @@ import { mapSectionRefToSectionData } from './mapSectionRefToSectionData'
  * лежал в `entities/playlist` и импортировался обратно через
  * `playlist/@x/section`, что после выноса `mapSectionEntityToSectionData`
  * в `section/@x/playlist` замкнуло require-цикл section ↔ playlist.
+ *
+ * Серверные агрегаты (`durationSeconds`, `preachers`) переносятся напрямую из
+ * `SectionPlaylist`; `??` держит легаси-форму без них (null / пустой список).
  * @param apiPlaylist - Плейлист внутри секции из API.
  */
 export const mapSectionPlaylistToPlaylistData = (
@@ -24,7 +27,9 @@ export const mapSectionPlaylistToPlaylistData = (
   artworkBlurhash: nullIfEmpty(apiPlaylist.artworkBlurhash),
   cover: mapCoverToCoverData(apiPlaylist.cover),
   description: apiPlaylist.description ?? undefined,
+  durationSeconds: apiPlaylist.durationSeconds ?? null,
   id: apiPlaylist.id,
+  preachers: apiPlaylist.preachers?.map(({ avatar, id, name }) => ({ avatar, id, name })) ?? [],
   sections: apiPlaylist.sections.map(mapSectionRefToSectionData),
   sermons: apiPlaylist.sermons.map(mapPlaylistSermonToSermonShape),
   title: apiPlaylist.title,

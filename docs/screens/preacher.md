@@ -1,12 +1,12 @@
 # Экран «Проповеди проповедника»
 
-**Маршрут:** `/listen/preacher?artist=<имя проповедника>` (стек «Слушать») и `/search/preacher?artist=<имя проповедника>` (стек поиска)
+**Маршрут:** `/listen/preacher?artist=<имя проповедника>` (стек «Слушать») и `/search/preacher?artist=<имя проповедника>` (стек поиска) — только `artist`; строки и подсказки поиска, а также карточки проповедников плейлиста открывают страницу проповедника-плейлиста по UUID ([preacher-playlist.md](./preacher-playlist.md))
 **Файлы:** `app/(tabs)/listen/preacher.tsx` → `export { PreacherScreen as default }` из `pages/preacher` (`src/pages/preacher/ui/PreacherScreen.tsx`, список — `ui/PreacherSermonsList.tsx`, данные — `lib/usePreacherSermons.ts` + `lib/fetchPreacherSermonsPage.ts`)
 **Статус:** готов
 
 ## Что делает
 
-Постраничный список всех проповедей одного проповедника. Открывается тапом по строке проповедника в выдаче поиска; сессия поиска остаётся открытой под экраном и возвращается в прежнем состоянии по «Назад».
+Постраничный список всех проповедей одного проповедника (старый маршрут по имени `artist`; поиск и карточки проповедников открывают [preacher-playlist.md](./preacher-playlist.md) с UUID-целью). При входе из поиска сессия остаётся открытой под экраном и возвращается в прежнем состоянии по «Назад».
 
 ## Что показывается
 
@@ -22,7 +22,7 @@
 
 ## Откуда данные
 
-- `artist` из параметров маршрута парсится на границе: `typeof === 'string'`, `trim`, непустая строка, ≤ 200 символов. Невалидный параметр → `EmptyState` «Проповедник не найден», сеть не дёргается.
+- `artist` из параметров маршрута парсится на границе: `typeof === 'string'`, `trim`, непустая строка, ≤ 200 символов. Невалидный параметр → `EmptyState` «Проповедник не найден», сеть не дёргается. UUID `preacher` этот экран не принимает — UUID-вариант живёт на странице [preacher-playlist.md](./preacher-playlist.md).
 - `usePreacherSermons(artist)` (`src/pages/preacher/lib/usePreacherSermons.ts`) — курсорная пагинация: `sermonControllerFindAll({ search: artist, take: 20, cursor? })`; первая страница и каждая дозагрузка идут через `fetchPreacherSermonsPage`.
 - **Точная фильтрация по `artist` — клиентская:** серверного фильтра по проповеднику нет, а `search` совпадает ещё с заголовком/книгой/описанием. `fetchPreacherSermonsPage` отбрасывает строки, где `artist.trim().toLowerCase()` не равен искомому, и автоматически тянет следующую страницу, пока не наберёт совпадения (не более 10 страниц за один вызов), чтобы не показать ложное «пусто».
 - Смена `artist` поднимает поколение (`generationRef`), поэтому устаревший ответ прошлого проповедника не подмешивается к новому списку.
@@ -64,4 +64,5 @@ Web a11y: контейнер списка — `role=list`, строки — `rol
 - [listen.md](./listen.md) — стек раздела «Слушать»
 - [../features/navigation.md](../features/navigation.md) — маршруты и параметры
 - [../contracts/rest-api.md](../contracts/rest-api.md) — `GET /sermons` и курсорная пагинация
+- [../features/preachers.md](../features/preachers.md) — UUID-навигация и фолбэк `artist`
 - [../features/offline-and-network.md](../features/offline-and-network.md) — офлайн-поведение

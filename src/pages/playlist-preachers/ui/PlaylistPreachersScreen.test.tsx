@@ -1,8 +1,10 @@
 import { createCtx } from '@reatom/framework'
 import { fireEvent } from '@testing-library/react-native'
 import { myPlaylistsLoadedAtom, type PlaylistData, playlistHandoffAtom } from 'entities/playlist'
+import { preacherHandoffAtom } from 'entities/preacher'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { type SermonData } from 'entities/sermon'
+import { preachersMocks } from 'shared/api/generated'
 import { APP_ICON_URI } from 'shared/lib/app-icon'
 import { renderWithProviders } from 'shared/mocks'
 import { PlaylistPreachersScreen } from './PlaylistPreachersScreen'
@@ -67,6 +69,7 @@ const PLAYLIST_ID = 'pl-1'
 const LOADING_PLAYLIST_ID = 'pl-loading'
 const FIRST_PREACHER = 'Вовк Андрей Александрович'
 const SECOND_PREACHER = 'Иванов Иван Иванович'
+const AVATAR_URI = 'https://example.com/avatar.png'
 const TITLE = 'Проповедники'
 const PLAYLIST_TITLE = 'Плейлист с проповедями'
 const FULL_TITLE = `${TITLE} в плейлисте ${PLAYLIST_TITLE}`
@@ -107,9 +110,14 @@ const renderScreen = async (playlist?: PlaylistData) => {
   return renderWithProviders(<PlaylistPreachersScreen />, { ctx })
 }
 
+const countArtworkByUri = (
+  container: Awaited<ReturnType<typeof renderScreen>>['container'],
+  uri: string,
+): number => container.queryAll(node => node.props?.source?.uri === uri).length
+
 const findBrandPlaceholders = (
   container: Awaited<ReturnType<typeof renderScreen>>['container'],
-): number => container.queryAll(node => node.props?.source?.uri === APP_ICON_URI).length
+): number => countArtworkByUri(container, APP_ICON_URI)
 
 describe('<PlaylistPreachersScreen>', () => {
   beforeEach(() => {
@@ -135,6 +143,25 @@ describe('<PlaylistPreachersScreen>', () => {
     ).toHaveLength(0)
   })
 
+  test('renders the server preacher avatar and keeps the brand placeholder for a null avatar', async () => {
+    const withAvatar = preachersMocks.getPreacherControllerFindOneResponseMock({
+      avatar: AVATAR_URI,
+      name: FIRST_PREACHER,
+    })
+    const withoutAvatar = preachersMocks.getPreacherControllerFindOneResponseMock({
+      avatar: null,
+      name: SECOND_PREACHER,
+    })
+    const serverPlaylist: PlaylistData = { ...PLAYLIST, preachers: [withAvatar, withoutAvatar] }
+
+    const { container, getByText } = await renderScreen(serverPlaylist)
+
+    expect(getByText(FIRST_PREACHER)).toBeTruthy()
+    expect(getByText(SECOND_PREACHER)).toBeTruthy()
+    expect(countArtworkByUri(container, AVATAR_URI)).toBe(1)
+    expect(findBrandPlaceholders(container)).toBe(1)
+  })
+
   test('renders the list below the screen header like the playlist list page', async () => {
     const { container, getByText } = await renderScreen(PLAYLIST)
 
@@ -153,6 +180,25 @@ describe('<PlaylistPreachersScreen>', () => {
     expect(mockPush).toHaveBeenCalledWith({
       params: { artist: SECOND_PREACHER },
       pathname: '/listen/preacher-playlist',
+    })
+  })
+
+  test('opens the preacher playlist route with the server preacher id and identity handoff', async () => {
+    const preacher = preachersMocks.getPreacherControllerFindOneResponseMock({ avatar: null })
+    const serverPlaylist: PlaylistData = { ...PLAYLIST, preachers: [preacher] }
+
+    const { ctx, getByText } = await renderScreen(serverPlaylist)
+
+    await fireEvent.press(getByText(preacher.name))
+
+    expect(mockPush).toHaveBeenCalledWith({
+      params: { preacher: preacher.id },
+      pathname: '/listen/preacher-playlist',
+    })
+    expect(ctx.get(preacherHandoffAtom)[preacher.id]).toEqual({
+      avatar: preacher.avatar,
+      id: preacher.id,
+      name: preacher.name,
     })
   })
 

@@ -10,6 +10,7 @@ const mockDistinct = jest.fn()
 const mockGetFiles = jest.fn()
 const mockPlaylistFindAll = jest.fn()
 const mockInvidiousFindAll = jest.fn()
+const mockPreacherFindAll = jest.fn()
 
 jest.mock('shared/api', () => ({
   filesApi: { getFiles: () => ({ getFiles: mockGetFiles }) },
@@ -18,6 +19,9 @@ jest.mock('shared/api', () => ({
   },
   playlistsApi: {
     getPlaylists: () => ({ playlistControllerFindAll: mockPlaylistFindAll }),
+  },
+  preachersApi: {
+    getPreachers: () => ({ preacherControllerFindAll: mockPreacherFindAll }),
   },
   sermonsApi: {
     getSermons: () => ({
@@ -44,6 +48,7 @@ describe('<AdminSermonCreateScreen>', () => {
     mockGetFiles.mockResolvedValue({ count: 0, files: [] })
     mockPlaylistFindAll.mockResolvedValue({ count: 0, nextCursor: null, playlists: [] })
     mockInvidiousFindAll.mockResolvedValue([])
+    mockPreacherFindAll.mockResolvedValue({ count: 0, preachers: [] })
     mockCreate.mockResolvedValue(sermonsMocks.getSermonControllerFindOneResponseMock())
   })
 
@@ -52,9 +57,11 @@ describe('<AdminSermonCreateScreen>', () => {
 
     expect(await findByText('Писание')).toBeTruthy()
     expect(await findByText('Медиа')).toBeTruthy()
+    expect(await findByText('Проповедники')).toBeTruthy()
     expect(await findByText('Плейлисты')).toBeTruthy()
     expect(getByLabelText('Название')).toBeTruthy()
     expect(getByLabelText('Проповедник')).toBeTruthy()
+    expect(getByLabelText('Поиск проповедников')).toBeTruthy()
   })
 
   test('submits cleared optional fields as null', async () => {

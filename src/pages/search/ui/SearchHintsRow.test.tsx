@@ -13,7 +13,9 @@ jest.mock('features/sermon-search', () => ({
   useSearchSuggestions: (query: string) => {
     const normalized = query.trim().toLowerCase()
 
-    return normalized === 'вера' ? [{ category: 'artist', value: 'Вера' }] : []
+    return normalized === 'вера'
+      ? [{ avatar: null, category: 'preacher', id: 'hint-1', value: 'Вера' }]
+      : []
   },
 }))
 
@@ -54,7 +56,7 @@ const renderRow = async ({
   const ctx = createCtx()
   isKeyboardFocusAtom(ctx, isKeyboardFocus)
   isPlayerExpandedAtom(ctx, isPlayerExpanded)
-  distinctValuesAtom(ctx, { artists: ['Вера'], books: [] })
+  distinctValuesAtom(ctx, { artists: ['Вера'], books: [], preachers: [] })
   searchHistoryAtom(ctx, history)
 
   const buildElement = (props?: { isListFocusWithin?: boolean }) => (

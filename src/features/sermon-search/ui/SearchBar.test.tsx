@@ -1,7 +1,7 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import * as IntentLauncher from 'expo-intent-launcher'
 import { Keyboard, Platform, StyleSheet, TextInput } from 'react-native'
-import { sermonsMocks } from 'shared/api/generated'
+import { preachersMocks, sermonsMocks } from 'shared/api/generated'
 import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { requestNativeFocus } from 'shared/lib/tv'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
@@ -88,9 +88,20 @@ const mockedStartActivityAsync = IntentLauncher.startActivityAsync as jest.Mocke
 >
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
 const IVAN_ZLATOUST = 'Иван Златоуст'
+const IVAN_HINT = preachersMocks.getPreacherControllerFindOneResponseMock({
+  avatar: null,
+  name: IVAN_ZLATOUST,
+})
 const DISTINCT_VALUES = sermonsMocks.getSermonControllerGetDistinctValuesResponseMock({
-  artists: [IVAN_ZLATOUST, 'Иоанн Кронштадтский'],
+  artists: [],
   books: ['Матфея', 'Иоанна'],
+  preachers: [
+    IVAN_HINT,
+    preachersMocks.getPreacherControllerFindOneResponseMock({
+      avatar: null,
+      name: 'Иоанн Кронштадтский',
+    }),
+  ],
 })
 
 const flushAnimationFrame = async () => {
@@ -496,6 +507,29 @@ describe('<SearchBar>', () => {
 
     await fireEvent.changeText(input, 'мат')
     expect(getByRole('button', { name: /Матфея/ })).toBeTruthy()
+  })
+
+  test('reports a tapped preacher hint by uuid instead of filling the query', async () => {
+    const ctx = getSharedTestCtx()
+    distinctValuesAtom(ctx, DISTINCT_VALUES)
+    const onPreacherPress = jest.fn()
+    const { getByPlaceholderText, getByRole } = await renderWithProviders(
+      <SearchBar onPreacherPress={onPreacherPress} />,
+      { ctx },
+    )
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    await fireEvent.changeText(input, 'иван')
+    await fireEvent.press(getByRole('button', { name: /Иван Златоуст/ }))
+
+    expect(onPreacherPress).toHaveBeenCalledWith({
+      identity: { avatar: IVAN_HINT.avatar, id: IVAN_HINT.id, name: IVAN_HINT.name },
+      preacher: IVAN_HINT.id,
+    })
+    expect(ctx.get(searchQueryAtom)).toBe('иван')
   })
 
   test('blurs the input when the keyboard hides', async () => {

@@ -38,8 +38,8 @@ export const PlaylistTrackList = forwardRef<TrackList, PlaylistTrackListProps>(
       reserveHeight,
       separatorColor,
       separatorRightInset,
-      sermons,
       style,
+      summary,
       textColor,
     },
     ref,
@@ -109,7 +109,7 @@ export const PlaylistTrackList = forwardRef<TrackList, PlaylistTrackListProps>(
               }
               ListFooterComponent={
                 <PlaylistTrackListFooter
-                  sermons={sermons}
+                  summary={summary}
                   textColor={textColor}
                   contentPull={contentPull}
                   reserveHeight={reserveHeight}

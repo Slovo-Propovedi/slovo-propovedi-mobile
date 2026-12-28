@@ -20,6 +20,10 @@ export const sermonSchema = z.object({
   durationSeconds: z.number().int().nonnegative().nullable().optional(),
   id: z.string(),
   playlists: z.lazy(() => z.array(playlistDataSchema)).optional(),
+  // Опционально: легаси-кэш без поля валиден; avatar остаётся null как есть
+  preachers: z
+    .array(z.object({ avatar: z.string().nullable(), id: z.string(), name: z.string() }))
+    .optional(),
   textFileUrl: z.string().nullable().optional(),
   title: z.string(),
   verse: z

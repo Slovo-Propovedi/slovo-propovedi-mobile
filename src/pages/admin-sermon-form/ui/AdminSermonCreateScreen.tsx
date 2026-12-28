@@ -18,6 +18,7 @@ export const AdminSermonCreateScreen = () => {
     markTouched,
     onChange,
     onChapterEndChange,
+    onTogglePreacher,
     save,
     touched,
     values,
@@ -45,6 +46,7 @@ export const AdminSermonCreateScreen = () => {
         onChange={onChange}
         onSubmit={submitOnEnter}
         markTouched={markTouched}
+        onTogglePreacher={onTogglePreacher}
         onChapterEndChange={onChapterEndChange}
       />
     </View>

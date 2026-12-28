@@ -108,6 +108,7 @@ jest.mock('entities/auth', () => {
 const SECTIONS_COUNT = 7
 const PLAYLISTS_COUNT = 13
 const SERMONS_COUNT = 21
+const PREACHERS_LABEL = 'Проповедники'
 
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 
@@ -221,10 +222,19 @@ describe('<AdminHomeScreen>', () => {
     const { getByText } = await renderAdminHome('admin')
 
     expect(getByText('Обложки')).toBeTruthy()
+    expect(getByText(PREACHERS_LABEL)).toBeTruthy()
     expect(getByText('Инструменты')).toBeTruthy()
     expect(getByText('Флаги')).toBeTruthy()
     expect(getByText('Источники импорта')).toBeTruthy()
     expect(getByText('Пользователи')).toBeTruthy()
+  })
+
+  test('opens the preachers catalog from the extra actions', async () => {
+    const { getByText } = await renderAdminHome('admin')
+
+    await fireEvent.press(getByText(PREACHERS_LABEL))
+
+    expect(mockPush).toHaveBeenCalledWith('/admin/preachers')
   })
 
   test('opens the admin-only routes from the extra actions', async () => {
@@ -239,6 +249,7 @@ describe('<AdminHomeScreen>', () => {
     const { getByText, queryByText } = await renderAdminHome('moderator')
 
     expect(getByText('Обложки')).toBeTruthy()
+    expect(getByText(PREACHERS_LABEL)).toBeTruthy()
     expect(getByText('Инструменты')).toBeTruthy()
     expect(queryByText('Флаги')).toBeNull()
     expect(queryByText('Источники импорта')).toBeNull()

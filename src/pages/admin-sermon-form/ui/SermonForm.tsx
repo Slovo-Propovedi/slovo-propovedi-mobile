@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native'
 import { PlaylistPicker } from 'widgets/admin-form-pickers'
+import { type PreacherItem } from 'entities/preacher'
 import { predictDropKinds, useFileDrop } from 'shared/lib/file-drop'
 import { type TouchedMap } from 'shared/lib/hooks/useFormTouched'
 import { DropOverlay } from 'shared/ui'
@@ -9,6 +10,7 @@ import { type SermonFormValues } from '../lib/sermonFormInitialValues'
 import { useDroppedMediaUpload } from '../lib/useDroppedMediaUpload'
 import { useSermonSuggestions } from '../lib/useSermonSuggestions'
 import { ImportAccordionSection } from './ImportAccordionSection'
+import { PreacherPicker } from './PreacherPicker'
 import { SermonFormMainFields } from './SermonFormMainFields'
 import { SermonMediaFields } from './SermonMediaFields'
 import { SermonScriptureFields } from './SermonScriptureFields'
@@ -31,7 +33,7 @@ const toggleId = (ids: string[], id: string) =>
   ids.includes(id) ? ids.filter(currentId => currentId !== id) : [...ids, id]
 
 // Тело формы проповеди без кнопки сохранения (она живёт в headerRight):
-// основные поля, Писание, медиа и поисковый выбор плейлистов. Страница
+// основные поля, Писание, проповедники, медиа и поисковый выбор плейлистов. Страница
 // скроллится целиком — отдельного внутреннего скролла у пикеров нет.
 // Drag & drop-хуки живут здесь, у полноразмерного контейнера: оверлей
 // absolute-fill должен накрывать весь экран, а не только блок медиа.
@@ -41,6 +43,7 @@ export const SermonForm = ({
   onChange,
   onChapterEndChange,
   onSubmit,
+  onTogglePreacher,
   touched,
   values,
 }: {
@@ -49,6 +52,7 @@ export const SermonForm = ({
   onChange: UpdateField
   onChapterEndChange: (value: string) => void
   onSubmit?: () => void
+  onTogglePreacher: (preacher: PreacherItem) => void
   touched: TouchedMap<SermonRequiredField>
   values: SermonFormValues
 }) => {
@@ -86,6 +90,10 @@ export const SermonForm = ({
           onChange={onChange}
           onChapterEndChange={onChapterEndChange}
         />
+        <View style={styles.block}>
+          <Text style={[styles.blockTitle, { color: currentTheme.text }]}>Проповедники</Text>
+          <PreacherPicker onToggle={onTogglePreacher} selected={values.selectedPreachers} />
+        </View>
         <SermonMediaFields values={values} status={status} onChange={onChange} />
 
         <View style={styles.block}>

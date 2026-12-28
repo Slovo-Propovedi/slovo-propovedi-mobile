@@ -8,6 +8,21 @@ import {
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { type SermonFormValues } from './sermonFormInitialValues'
 
+const TITLE_REQUIRED_MESSAGE = 'Укажите название проповеди'
+const ARTIST_REQUIRED_MESSAGE = 'Укажите проповедника'
+
+/**
+ * Проверка обязательных полей формы проповеди: название и проповедник.
+ * '' — оба заполнены.
+ * @param values - Текущие значения формы.
+ */
+export const sermonRequiredError = (values: SermonFormValues): string => {
+  if (values.title.trim().length === 0) return TITLE_REQUIRED_MESSAGE
+  if (values.artist.trim().length === 0) return ARTIST_REQUIRED_MESSAGE
+
+  return ''
+}
+
 /**
  * Границы спецификации для формы проповеди: длины полей, формат медиа-ссылок и
  * размер массива плейлистов. '' — значения в допустимых пределах.

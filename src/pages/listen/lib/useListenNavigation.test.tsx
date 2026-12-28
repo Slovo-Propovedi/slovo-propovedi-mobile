@@ -1,9 +1,13 @@
 import { playlistHandoffAtom } from 'entities/playlist'
+import { preacherHandoffAtom } from 'entities/preacher'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { useListenNavigation } from './useListenNavigation'
 
 const LISTEN_PLAYLIST_PATHNAME = '/listen/playlist'
+const ARTIST = 'Вовк Андрей Александрович'
+const PREACHER_ID = 'preacher-uuid'
+const PREACHER_PLAYLIST_PATH = '/listen/preacher-playlist'
 const mockPush = jest.fn()
 let mockPathname = LISTEN_PLAYLIST_PATHNAME
 jest.mock('expo-router', () => ({
@@ -87,12 +91,49 @@ describe('useListenNavigation', () => {
 
   test('navigateToPreacherPlaylist opens the preacher playlist page with the artist', async () => {
     const { result } = await renderHookWithProviders(() => useListenNavigation())
-    result.current.navigateToPreacherPlaylist('Вовк Андрей Александрович')
+    result.current.navigateToPreacherPlaylist({ artist: ARTIST })
 
     expect(mockPush).toHaveBeenCalledTimes(1)
     expect(mockPush).toHaveBeenCalledWith({
-      params: { artist: 'Вовк Андрей Александрович' },
-      pathname: '/listen/preacher-playlist',
+      params: { artist: ARTIST },
+      pathname: PREACHER_PLAYLIST_PATH,
+    })
+  })
+
+  test('navigateToPreacherPlaylist opens the preacher playlist page with the preacher id', async () => {
+    const { result } = await renderHookWithProviders(() => useListenNavigation())
+    result.current.navigateToPreacherPlaylist({ preacher: PREACHER_ID })
+
+    expect(mockPush).toHaveBeenCalledTimes(1)
+    expect(mockPush).toHaveBeenCalledWith({
+      params: { preacher: PREACHER_ID },
+      pathname: PREACHER_PLAYLIST_PATH,
+    })
+  })
+
+  test('navigateToPreacherPlaylist remembers the handed-off preacher identity', async () => {
+    const identity = { avatar: 'https://example.com/avatar.png', id: PREACHER_ID, name: 'Иван' }
+    const { ctx, result } = await renderHookWithProviders(() => useListenNavigation())
+
+    result.current.navigateToPreacherPlaylist({ identity, preacher: identity.id })
+
+    expect(ctx.get(preacherHandoffAtom)[identity.id]).toEqual(identity)
+    expect(mockPush).toHaveBeenCalledWith({
+      params: { preacher: identity.id },
+      pathname: PREACHER_PLAYLIST_PATH,
+    })
+  })
+
+  test('navigateToPreacherPlaylist keeps route params clean for an artist identity handoff', async () => {
+    const identity = { avatar: null, id: 'p-1', name: 'Иван' }
+    const { ctx, result } = await renderHookWithProviders(() => useListenNavigation())
+
+    result.current.navigateToPreacherPlaylist({ artist: 'Иван', identity })
+
+    expect(ctx.get(preacherHandoffAtom)['p-1']).toEqual(identity)
+    expect(mockPush).toHaveBeenCalledWith({
+      params: { artist: 'Иван' },
+      pathname: PREACHER_PLAYLIST_PATH,
     })
   })
 

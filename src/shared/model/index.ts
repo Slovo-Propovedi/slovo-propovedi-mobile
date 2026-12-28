@@ -4,7 +4,12 @@ export {
   readApkSuggestDismissed,
   setApkSuggestDismissed,
 } from './apkSuggest'
-export { type PlaylistShape, type SectionShape, type SermonShape } from './domain/common'
+export {
+  type PlaylistShape,
+  type PreacherShape,
+  type SectionShape,
+  type SermonShape,
+} from './domain/common'
 export { getParseJsonWithSchema } from './getParseJsonWithSchema'
 export {
   DEFAULT_INVIDIOUS_BASE_URL,

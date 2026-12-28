@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { DEFAULT_ROW_GUTTER } from 'entities/track-list'
+import { type PreacherPressTarget } from 'shared/routing'
 import { INDENTS } from 'shared/ui/theme'
 import { useSearchListWiring } from '../lib/useSearchListWiring'
 import { useSearchPageState } from '../lib/useSearchPageState'
@@ -23,7 +24,7 @@ export const SearchScreen = ({
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onFirstSermonChange?: (sermon: SermonData | undefined) => void
   onPlaylistPress: (playlist: PlaylistData) => void
-  onPreacherPress: (artist: string) => void
+  onPreacherPress: (target: PreacherPressTarget) => void
   onSermonPress: (sermon: SermonData) => void
 }) => {
   const { handlePreacherPress, handleRemoveFromSearchHistory, handleSermonPress } =
@@ -77,6 +78,7 @@ export const SearchScreen = ({
         showResults={page.showResults}
         listFocusModel={listFocusModel}
         getRowFocus={getSuggestionRowFocus}
+        onPreacherPress={handlePreacherPress}
         isListFocusWithin={isListFocusWithin}
         showSuggestions={page.showSuggestions}
       >

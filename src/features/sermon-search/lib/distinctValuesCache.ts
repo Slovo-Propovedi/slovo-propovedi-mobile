@@ -1,4 +1,5 @@
 import z from 'zod'
+import { preacherItemSchema } from 'entities/preacher'
 import { CACHED_DISTINCT_VALUES } from 'shared/config'
 import { getCachedJson, setCachedJson } from 'shared/lib/cache'
 
@@ -7,6 +8,7 @@ import { getCachedJson, setCachedJson } from 'shared/lib/cache'
 const distinctValuesSchema = z.object({
   artists: z.array(z.string()),
   books: z.array(z.string()),
+  preachers: z.array(preacherItemSchema),
 })
 
 export type DistinctValues = z.infer<typeof distinctValuesSchema>

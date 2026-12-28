@@ -21,10 +21,22 @@ export interface PlaylistShape {
   artworkBlurhash?: null | string | undefined
   cover?: CoverShape | null | undefined
   description?: string | undefined
+  durationSeconds?: null | number | undefined
   id: string
+  preachers?: PreacherShape[] | undefined
   sections?: SectionShape[] | undefined
   sermons: SermonShape[]
   title: string
+}
+
+/**
+ * Структурная форма проповедника внутри структурных форм shared-слоя.
+ * Канонический доменный тип — `PreacherItem` из entities/preacher.
+ */
+export interface PreacherShape {
+  avatar: null | string
+  id: string
+  name: string
 }
 
 /**
@@ -61,6 +73,7 @@ export interface SermonShape {
   durationSeconds?: null | number | undefined
   id: string
   playlists?: PlaylistShape[] | undefined
+  preachers?: PreacherShape[] | undefined
   textFileUrl?: null | string | undefined
   title: string
   verse?: (number | number[])[] | null | number | number[] | undefined

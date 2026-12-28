@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.25.0
+ * OpenAPI spec version: 0.27.1
  */
 import * as zod from 'zod'
 
@@ -48,6 +48,10 @@ export const sectionControllerCreate200ResponsePlaylistsItemCoverOnePrimaryColor
 export const sectionControllerCreate200ResponsePlaylistsItemCoverOneBottomColorRegExp = new RegExp(
   '^#[0-9a-fA-F]{6}$',
 )
+export const sectionControllerCreate200ResponsePlaylistsItemPreachersItemNameMax = 200
+
+export const sectionControllerCreate200ResponsePlaylistsItemSermonsItemPreachersItemNameMax = 200
+
 export const sectionControllerCreate200ResponsePlaylistsItemSermonsItemCoverOnePrimaryColorRegExp =
   new RegExp('^#[0-9a-fA-F]{6}$')
 export const sectionControllerCreate200ResponsePlaylistsItemSermonsItemCoverOneBottomColorRegExp =
@@ -150,6 +154,31 @@ export const SectionControllerCreate200Response = zod.object({
         .describe(
           'Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена.',
         ),
+      durationSeconds: zod
+        .int()
+        .nullable()
+        .describe(
+          'Общая длительность всех проповедей плейлиста в секундах (серверный агрегат); null, если у части проповедей длительность не заполнена. Пересчитывается сервером при добавлении/удалении проповеди из плейлиста и при изменении длительности проповеди.',
+        ),
+      preachers: zod
+        .array(
+          zod.object({
+            id: zod.uuid().describe('UUID v7 проповедника'),
+            name: zod
+              .string()
+              .max(sectionControllerCreate200ResponsePlaylistsItemPreachersItemNameMax)
+              .describe('ФИО проповедника'),
+            avatar: zod
+              .string()
+              .nullable()
+              .describe(
+                'Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку.',
+              ),
+          }),
+        )
+        .describe(
+          'Уникальные проповедники проповедей плейлиста (серверный агрегат); пересчитывается при изменении состава плейлиста.',
+        ),
       position: zod.int(),
       sections: zod.array(
         zod.object({
@@ -172,6 +201,27 @@ export const SectionControllerCreate200Response = zod.object({
               'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
             ),
           artist: zod.string(),
+          preachers: zod
+            .array(
+              zod.object({
+                id: zod.uuid().describe('UUID v7 проповедника'),
+                name: zod
+                  .string()
+                  .max(
+                    sectionControllerCreate200ResponsePlaylistsItemSermonsItemPreachersItemNameMax,
+                  )
+                  .describe('ФИО проповедника'),
+                avatar: zod
+                  .string()
+                  .nullable()
+                  .describe(
+                    'Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку.',
+                  ),
+              }),
+            )
+            .describe(
+              'Проповедники проповеди; связь многие-ко-многим через таблицу sermon_preacher',
+            ),
           artwork: zod.string(),
           artworkBlurhash: zod
             .string()
@@ -301,6 +351,10 @@ export const sectionControllerFindAll200ResponseSectionsItemPlaylistsItemCoverOn
   new RegExp('^#[0-9a-fA-F]{6}$')
 export const sectionControllerFindAll200ResponseSectionsItemPlaylistsItemCoverOneBottomColorRegExp =
   new RegExp('^#[0-9a-fA-F]{6}$')
+export const sectionControllerFindAll200ResponseSectionsItemPlaylistsItemPreachersItemNameMax = 200
+
+export const sectionControllerFindAll200ResponseSectionsItemPlaylistsItemSermonsItemPreachersItemNameMax = 200
+
 export const sectionControllerFindAll200ResponseSectionsItemPlaylistsItemSermonsItemCoverOnePrimaryColorRegExp =
   new RegExp('^#[0-9a-fA-F]{6}$')
 export const sectionControllerFindAll200ResponseSectionsItemPlaylistsItemSermonsItemCoverOneBottomColorRegExp =
@@ -415,6 +469,33 @@ export const SectionControllerFindAll200Response = zod.object({
             .describe(
               'Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена.',
             ),
+          durationSeconds: zod
+            .int()
+            .nullable()
+            .describe(
+              'Общая длительность всех проповедей плейлиста в секундах (серверный агрегат); null, если у части проповедей длительность не заполнена. Пересчитывается сервером при добавлении/удалении проповеди из плейлиста и при изменении длительности проповеди.',
+            ),
+          preachers: zod
+            .array(
+              zod.object({
+                id: zod.uuid().describe('UUID v7 проповедника'),
+                name: zod
+                  .string()
+                  .max(
+                    sectionControllerFindAll200ResponseSectionsItemPlaylistsItemPreachersItemNameMax,
+                  )
+                  .describe('ФИО проповедника'),
+                avatar: zod
+                  .string()
+                  .nullable()
+                  .describe(
+                    'Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку.',
+                  ),
+              }),
+            )
+            .describe(
+              'Уникальные проповедники проповедей плейлиста (серверный агрегат); пересчитывается при изменении состава плейлиста.',
+            ),
           position: zod.int(),
           sections: zod.array(
             zod.object({
@@ -437,6 +518,27 @@ export const SectionControllerFindAll200Response = zod.object({
                   'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
                 ),
               artist: zod.string(),
+              preachers: zod
+                .array(
+                  zod.object({
+                    id: zod.uuid().describe('UUID v7 проповедника'),
+                    name: zod
+                      .string()
+                      .max(
+                        sectionControllerFindAll200ResponseSectionsItemPlaylistsItemSermonsItemPreachersItemNameMax,
+                      )
+                      .describe('ФИО проповедника'),
+                    avatar: zod
+                      .string()
+                      .nullable()
+                      .describe(
+                        'Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку.',
+                      ),
+                  }),
+                )
+                .describe(
+                  'Проповедники проповеди; связь многие-ко-многим через таблицу sermon_preacher',
+                ),
               artwork: zod.string(),
               artworkBlurhash: zod
                 .string()
@@ -600,6 +702,10 @@ export const sectionControllerFindOne200ResponsePlaylistsItemCoverOnePrimaryColo
 export const sectionControllerFindOne200ResponsePlaylistsItemCoverOneBottomColorRegExp = new RegExp(
   '^#[0-9a-fA-F]{6}$',
 )
+export const sectionControllerFindOne200ResponsePlaylistsItemPreachersItemNameMax = 200
+
+export const sectionControllerFindOne200ResponsePlaylistsItemSermonsItemPreachersItemNameMax = 200
+
 export const sectionControllerFindOne200ResponsePlaylistsItemSermonsItemCoverOnePrimaryColorRegExp =
   new RegExp('^#[0-9a-fA-F]{6}$')
 export const sectionControllerFindOne200ResponsePlaylistsItemSermonsItemCoverOneBottomColorRegExp =
@@ -702,6 +808,31 @@ export const SectionControllerFindOne200Response = zod.object({
         .describe(
           'Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена.',
         ),
+      durationSeconds: zod
+        .int()
+        .nullable()
+        .describe(
+          'Общая длительность всех проповедей плейлиста в секундах (серверный агрегат); null, если у части проповедей длительность не заполнена. Пересчитывается сервером при добавлении/удалении проповеди из плейлиста и при изменении длительности проповеди.',
+        ),
+      preachers: zod
+        .array(
+          zod.object({
+            id: zod.uuid().describe('UUID v7 проповедника'),
+            name: zod
+              .string()
+              .max(sectionControllerFindOne200ResponsePlaylistsItemPreachersItemNameMax)
+              .describe('ФИО проповедника'),
+            avatar: zod
+              .string()
+              .nullable()
+              .describe(
+                'Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку.',
+              ),
+          }),
+        )
+        .describe(
+          'Уникальные проповедники проповедей плейлиста (серверный агрегат); пересчитывается при изменении состава плейлиста.',
+        ),
       position: zod.int(),
       sections: zod.array(
         zod.object({
@@ -724,6 +855,27 @@ export const SectionControllerFindOne200Response = zod.object({
               'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
             ),
           artist: zod.string(),
+          preachers: zod
+            .array(
+              zod.object({
+                id: zod.uuid().describe('UUID v7 проповедника'),
+                name: zod
+                  .string()
+                  .max(
+                    sectionControllerFindOne200ResponsePlaylistsItemSermonsItemPreachersItemNameMax,
+                  )
+                  .describe('ФИО проповедника'),
+                avatar: zod
+                  .string()
+                  .nullable()
+                  .describe(
+                    'Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку.',
+                  ),
+              }),
+            )
+            .describe(
+              'Проповедники проповеди; связь многие-ко-многим через таблицу sermon_preacher',
+            ),
           artwork: zod.string(),
           artworkBlurhash: zod
             .string()
@@ -888,6 +1040,10 @@ export const sectionControllerUpdate200ResponsePlaylistsItemCoverOnePrimaryColor
 export const sectionControllerUpdate200ResponsePlaylistsItemCoverOneBottomColorRegExp = new RegExp(
   '^#[0-9a-fA-F]{6}$',
 )
+export const sectionControllerUpdate200ResponsePlaylistsItemPreachersItemNameMax = 200
+
+export const sectionControllerUpdate200ResponsePlaylistsItemSermonsItemPreachersItemNameMax = 200
+
 export const sectionControllerUpdate200ResponsePlaylistsItemSermonsItemCoverOnePrimaryColorRegExp =
   new RegExp('^#[0-9a-fA-F]{6}$')
 export const sectionControllerUpdate200ResponsePlaylistsItemSermonsItemCoverOneBottomColorRegExp =
@@ -990,6 +1146,31 @@ export const SectionControllerUpdate200Response = zod.object({
         .describe(
           'Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена.',
         ),
+      durationSeconds: zod
+        .int()
+        .nullable()
+        .describe(
+          'Общая длительность всех проповедей плейлиста в секундах (серверный агрегат); null, если у части проповедей длительность не заполнена. Пересчитывается сервером при добавлении/удалении проповеди из плейлиста и при изменении длительности проповеди.',
+        ),
+      preachers: zod
+        .array(
+          zod.object({
+            id: zod.uuid().describe('UUID v7 проповедника'),
+            name: zod
+              .string()
+              .max(sectionControllerUpdate200ResponsePlaylistsItemPreachersItemNameMax)
+              .describe('ФИО проповедника'),
+            avatar: zod
+              .string()
+              .nullable()
+              .describe(
+                'Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку.',
+              ),
+          }),
+        )
+        .describe(
+          'Уникальные проповедники проповедей плейлиста (серверный агрегат); пересчитывается при изменении состава плейлиста.',
+        ),
       position: zod.int(),
       sections: zod.array(
         zod.object({
@@ -1012,6 +1193,27 @@ export const SectionControllerUpdate200Response = zod.object({
               'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
             ),
           artist: zod.string(),
+          preachers: zod
+            .array(
+              zod.object({
+                id: zod.uuid().describe('UUID v7 проповедника'),
+                name: zod
+                  .string()
+                  .max(
+                    sectionControllerUpdate200ResponsePlaylistsItemSermonsItemPreachersItemNameMax,
+                  )
+                  .describe('ФИО проповедника'),
+                avatar: zod
+                  .string()
+                  .nullable()
+                  .describe(
+                    'Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку.',
+                  ),
+              }),
+            )
+            .describe(
+              'Проповедники проповеди; связь многие-ко-многим через таблицу sermon_preacher',
+            ),
           artwork: zod.string(),
           artworkBlurhash: zod
             .string()

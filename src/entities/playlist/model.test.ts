@@ -95,6 +95,39 @@ describe('playlistDataSchema', () => {
 
     expect(result.sermons[0]?.durationSeconds).toBe(1800)
   })
+
+  test('parses server playlist aggregates: durationSeconds and preachers', () => {
+    const preachers = [
+      { avatar: 'https://example.com/john.jpg', id: 'preacher-1', name: 'Pastor John' },
+      { avatar: null, id: 'preacher-2', name: 'Pastor Paul' },
+    ]
+    const result = playlistDataSchema.parse({
+      ...validPlaylist,
+      durationSeconds: 3600,
+      preachers,
+    })
+
+    expect(result.durationSeconds).toBe(3600)
+    expect(result.preachers).toEqual(preachers)
+  })
+
+  test('keeps a null durationSeconds aggregate on a server playlist', () => {
+    const result = playlistDataSchema.parse({
+      ...validPlaylist,
+      durationSeconds: null,
+      preachers: [],
+    })
+
+    expect(result.durationSeconds).toBeNull()
+    expect(result.preachers).toEqual([])
+  })
+
+  test('keeps legacy playlists without aggregates valid', () => {
+    const result = playlistDataSchema.parse(validPlaylist)
+
+    expect(result.durationSeconds).toBeUndefined()
+    expect(result.preachers).toBeUndefined()
+  })
 })
 
 describe('playlistsArraySchema', () => {

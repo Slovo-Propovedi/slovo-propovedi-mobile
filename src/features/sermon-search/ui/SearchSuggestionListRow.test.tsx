@@ -1,5 +1,7 @@
 import { fireEvent } from '@testing-library/react-native'
 import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
+import { preachersMocks } from 'shared/api/generated'
+import { APP_ICON_URI } from 'shared/lib/app-icon'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID, LIST_ROW_TINT_TEST_ID } from 'shared/ui'
@@ -7,9 +9,24 @@ import { INDENTS, RADIUSES } from 'shared/ui/theme'
 import { SearchListItem } from './SearchListItem'
 import { SearchSuggestionListRow } from './SearchSuggestionListRow'
 
-const SUGGESTION = { category: 'artist' as const, value: 'Иван Златоуст' }
+const HINT_AVATAR = 'https://example.com/ivan.png'
+const HINT = preachersMocks.getPreacherControllerFindOneResponseMock({
+  avatar: HINT_AVATAR,
+  name: 'Иван Златоуст',
+})
+const SUGGESTION = {
+  avatar: HINT.avatar,
+  category: 'preacher' as const,
+  id: HINT.id,
+  value: HINT.name,
+}
 const SUGGESTION_NAME = /Иван Златоуст/
 const RESULT_TITLE = 'Плейлист веры'
+
+const countImageSources = (
+  container: Awaited<ReturnType<typeof renderWithProviders>>['container'],
+  uri: string,
+) => container.queryAll(node => node.props?.source?.uri === uri).length
 
 const renderSuggestion = (
   rowGutter?: number,
@@ -25,6 +42,33 @@ const renderSuggestion = (
   )
 
 describe('<SearchSuggestionListRow>', () => {
+  test('shows the preacher hint avatar', async () => {
+    const { container } = await renderSuggestion()
+
+    expect(countImageSources(container, HINT_AVATAR)).toBe(1)
+  })
+
+  test('shows the brand placeholder when the hint has no avatar', async () => {
+    const hint = preachersMocks.getPreacherControllerFindOneResponseMock({
+      avatar: null,
+      name: 'Пётр',
+    })
+
+    const { container } = await renderWithProviders(
+      <SearchSuggestionListRow
+        onPress={jest.fn()}
+        suggestion={{
+          avatar: hint.avatar,
+          category: 'preacher',
+          id: hint.id,
+          value: hint.name,
+        }}
+      />,
+    )
+
+    expect(countImageSources(container, APP_ICON_URI)).toBe(1)
+  })
+
   test('keeps the compact content inset while the row stays full-bleed', async () => {
     const { getByRole } = await renderSuggestion()
     const style = StyleSheet.flatten(getByRole('button', { name: SUGGESTION_NAME }).props.style)

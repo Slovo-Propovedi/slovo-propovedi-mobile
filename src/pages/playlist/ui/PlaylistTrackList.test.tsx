@@ -16,8 +16,10 @@ import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { createKeyDownEvent, pressGestureGrant, pressGestureRelease } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
+import { type PreacherPressTarget } from 'shared/routing'
 import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
 import { INDENTS } from 'shared/ui/theme'
+import { type FooterSummary } from '../lib/playlistScreenSummary'
 import { usePlaylistRowFocus } from './playlistRowFocusContext'
 import { PlaylistTrackList } from './PlaylistTrackList'
 import { type TracksListData } from './usePlaylistNavigationOptions'
@@ -88,7 +90,7 @@ const listElement = ({
   onPressPreachersTitle,
   renderItem = renderRow,
   reserveHeight = RESERVE,
-  sermons = data.map(row => row.sermon),
+  summary = { count: data.length, preachers: [], totalDurationSeconds: null },
   textColor = '#ffffff',
 }: {
   contentPull?: number
@@ -99,16 +101,16 @@ const listElement = ({
   isSummaryFooterHidden?: boolean
   onContainerFocus?: () => void
   onEndReached?: () => void
-  onPressPreacher?: (artist: string) => void
+  onPressPreacher?: (target: PreacherPressTarget) => void
   onPressPreachersTitle?: () => void
   renderItem?: ListRenderItem<TracksListData[number]>
   reserveHeight?: number
-  sermons?: TracksListData[number]['sermon'][]
+  summary?: FooterSummary
   textColor?: string
 } = {}) => (
   <PlaylistTrackList
     data={data}
-    sermons={sermons}
+    summary={summary}
     style={{ flex: 1 }}
     emptyMessage='Пусто'
     onScroll={jest.fn()}
@@ -247,10 +249,7 @@ describe('<PlaylistTrackList>', () => {
   test('shows the playlist summary in the footer', async () => {
     await renderWithProviders(
       listElement({
-        sermons: [
-          { ...buildTrack('s1', 'A').sermon, durationSeconds: 1800 },
-          { ...buildTrack('s2', 'B').sermon, durationSeconds: 1200 },
-        ],
+        summary: { count: 2, preachers: [], totalDurationSeconds: 3000 },
       }),
     )
 
@@ -262,10 +261,7 @@ describe('<PlaylistTrackList>', () => {
       listElement({
         contentPull: 42,
         isSummaryFooterHidden: true,
-        sermons: [
-          { ...buildTrack('s1', 'A').sermon, durationSeconds: 1800 },
-          { ...buildTrack('s2', 'B').sermon, durationSeconds: 1800 },
-        ],
+        summary: { count: 2, preachers: [], totalDurationSeconds: 3600 },
       }),
     )
 
@@ -289,7 +285,11 @@ describe('<PlaylistTrackList>', () => {
     await renderWithProviders(
       listElement({
         onPressPreachersTitle,
-        sermons: [{ ...buildTrack('s1', 'A').sermon, durationSeconds: 60 }],
+        summary: {
+          count: 1,
+          preachers: [{ avatar: null, name: 'Вовк Андрей Александрович' }],
+          totalDurationSeconds: 60,
+        },
       }),
     )
 
@@ -303,19 +303,20 @@ describe('<PlaylistTrackList>', () => {
     await renderWithProviders(
       listElement({
         onPressPreacher,
-        sermons: [
-          {
-            ...buildTrack('s1', 'A').sermon,
-            artist: 'Вовк Андрей Александрович',
-            durationSeconds: 60,
-          },
-        ],
+        summary: {
+          count: 1,
+          preachers: [{ avatar: null, id: 'p-1', name: 'Вовк Андрей Александрович' }],
+          totalDurationSeconds: 60,
+        },
       }),
     )
 
     await fireEvent.press(screen.getByText('Вовк А.А'))
 
-    expect(onPressPreacher).toHaveBeenCalledWith('Вовк Андрей Александрович')
+    expect(onPressPreacher).toHaveBeenCalledWith({
+      identity: { avatar: null, id: 'p-1', name: 'Вовк Андрей Александрович' },
+      preacher: 'p-1',
+    })
   })
 
   test('colors the empty message from the palette', async () => {

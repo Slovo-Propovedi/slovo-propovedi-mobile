@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { distinctValuesAtom } from 'features/sermon-search/model-distinctValues'
+import { preachersMocks } from 'shared/api/generated'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { advanceMorphFrames } from 'shared/mocks/morphFrames'
 import { SearchSuggestionsBlock } from './SearchSuggestionsBlock'
@@ -19,19 +20,22 @@ jest.mock('expo-intent-launcher', () => ({
 
 const SLOT_ID = 'search-suggestions-slot'
 const MEASURE_ID = 'search-suggestions-measure'
-const SUGGESTION = 'Иван Златоуст'
+const SUGGESTION = preachersMocks.getPreacherControllerFindOneResponseMock({
+  avatar: null,
+  name: 'Иван Златоуст',
+})
 const SUGGESTION_HEIGHT = 120
 
-const renderBlock = async (isVisible: boolean) => {
+const renderBlock = async (isVisible: boolean, onPreacherPress = jest.fn()) => {
   const ctx = getSharedTestCtx()
-  distinctValuesAtom(ctx, { artists: [SUGGESTION], books: [] })
+  distinctValuesAtom(ctx, { artists: [], books: [], preachers: [SUGGESTION] })
 
   const buildElement = (visible: boolean) => (
-    <SearchSuggestionsBlock query='иван' isVisible={visible} />
+    <SearchSuggestionsBlock query='иван' isVisible={visible} onPreacherPress={onPreacherPress} />
   )
   const result = await renderWithProviders(buildElement(isVisible), { ctx })
 
-  return { ...result, buildElement }
+  return { ...result, buildElement, onPreacherPress }
 }
 
 const measureSlot = async () => {
@@ -50,7 +54,7 @@ describe('<SearchSuggestionsBlock>', () => {
     await measureSlot()
 
     expect(getSlotHeight()).toBe(0)
-    expect(screen.queryByText(SUGGESTION)).toBeNull()
+    expect(screen.queryByText(SUGGESTION.name)).toBeNull()
   })
 
   test('expands to the measured content height when the field gains focus', async () => {
@@ -64,7 +68,19 @@ describe('<SearchSuggestionsBlock>', () => {
     await rerender(buildElement(true))
 
     expect(getSlotHeight()).toBe(SUGGESTION_HEIGHT)
-    expect(screen.getByText(SUGGESTION)).toBeTruthy()
+    expect(screen.getByText(SUGGESTION.name)).toBeTruthy()
+  })
+
+  test('opens the preacher by uuid with the suggestion identity on press', async () => {
+    const { getByText, onPreacherPress } = await renderBlock(true)
+    await measureSlot()
+
+    await fireEvent.press(getByText(SUGGESTION.name))
+
+    expect(onPreacherPress).toHaveBeenCalledWith({
+      identity: { avatar: SUGGESTION.avatar, id: SUGGESTION.id, name: SUGGESTION.name },
+      preacher: SUGGESTION.id,
+    })
   })
 
   test('collapses by height on blur instead of unmounting the list', async () => {
@@ -89,6 +105,6 @@ describe('<SearchSuggestionsBlock>', () => {
 
     expect(getSlotHeight()).toBe(0)
     // Still mounted, merely clipped and hidden from assistive tech.
-    expect(screen.getByText(SUGGESTION, { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByText(SUGGESTION.name, { includeHiddenElements: true })).toBeTruthy()
   })
 })

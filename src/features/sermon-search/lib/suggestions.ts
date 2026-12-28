@@ -1,16 +1,20 @@
-export interface Suggestion {
-  category: SuggestionCategory
-  value: string
-}
+import { type PreacherItem } from 'entities/preacher'
 
-type SuggestionCategory = 'artist' | 'book'
+export type Suggestion =
+  | { avatar: null | string; category: 'preacher'; id: string; value: string }
+  | { category: 'book'; value: string }
+
+type SuggestionCategory = Suggestion['category']
 
 export const SUGGESTION_CATEGORY_LABELS: Record<SuggestionCategory, string> = {
-  artist: 'проповедник',
   book: 'книга',
+  preacher: 'проповедник',
 }
 
-const CATEGORY_ORDER: Record<SuggestionCategory, number> = { artist: 0, book: 1 }
+const CATEGORY_ORDER: Record<SuggestionCategory, number> = { book: 1, preacher: 0 }
+
+export const getSuggestionKey = (suggestion: Suggestion): string =>
+  suggestion.category === 'preacher' ? `preacher:${suggestion.id}` : `book:${suggestion.value}`
 
 const rankMatch = (value: string, query: string): number => {
   const normalized = value.toLowerCase()
@@ -19,8 +23,15 @@ const rankMatch = (value: string, query: string): number => {
   return -1
 }
 
+/**
+ * Matches the typed query against the preacher hints and book values.
+ * @param preachers - Preacher hints from distinct values (`PreacherHint`).
+ * @param books - Distinct book values.
+ * @param query - Raw input text.
+ * @param limit - Maximum number of suggestions.
+ */
 export const getSuggestions = (
-  artists: string[],
+  preachers: PreacherItem[],
   books: string[],
   query: string,
   limit: number,
@@ -29,19 +40,24 @@ export const getSuggestions = (
   if (!normalizedQuery) return []
 
   const allValues: Suggestion[] = [
-    ...artists.map(value => ({ category: 'artist' as const, value })),
+    ...preachers.map(preacher => ({
+      avatar: preacher.avatar,
+      category: 'preacher' as const,
+      id: preacher.id,
+      value: preacher.name,
+    })),
     ...books.map(value => ({ category: 'book' as const, value })),
   ]
 
   return allValues
-    .map(suggestion => ({ ...suggestion, rank: rankMatch(suggestion.value, normalizedQuery) }))
-    .filter(suggestion => suggestion.rank >= 0)
+    .map(suggestion => ({ rank: rankMatch(suggestion.value, normalizedQuery), suggestion }))
+    .filter(({ rank }) => rank >= 0)
     .sort(
       (a, b) =>
         a.rank - b.rank ||
-        CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category] ||
-        a.value.localeCompare(b.value),
+        CATEGORY_ORDER[a.suggestion.category] - CATEGORY_ORDER[b.suggestion.category] ||
+        a.suggestion.value.localeCompare(b.suggestion.value),
     )
     .slice(0, limit)
-    .map(({ category, value }) => ({ category, value }))
+    .map(({ suggestion }) => suggestion)
 }

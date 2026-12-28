@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { type SermonData } from 'entities/sermon'
+import { getPreacherInitials, getPreacherShortName } from 'entities/sermon'
+import { type PreacherPressTarget } from 'shared/routing'
 import {
   getSliderCardLayout,
   getSliderLayoutViewport,
@@ -11,48 +12,75 @@ import {
 } from 'shared/ui'
 import { FONT_SIZES, useTheme } from 'shared/ui/theme'
 import { withAlpha } from 'shared/ui/theme/withAlpha'
-import { getPlaylistPreachers, type PlaylistPreacher } from '../lib/playlistPreachers'
+import { type FooterSummary } from '../lib/playlistScreenSummary'
 
 const TITLE = 'Проповедники в этом плейлисте'
 
-type PreacherItem = SliderItemsElement<PlaylistPreacher>
+type PreacherItem = SliderItemsElement<SliderPreacher>
+
+interface SliderPreacher {
+  avatar: null | string
+  id?: string
+  initials: string
+  name: string
+  shortName: string
+}
+
+type SummaryPreacher = FooterSummary['preachers'][number]
+
+const toSliderPreacher = ({ avatar, id, name }: SummaryPreacher): SliderPreacher => ({
+  avatar,
+  id,
+  initials: getPreacherInitials(name),
+  name,
+  shortName: getPreacherShortName(name),
+})
+
+const buildPreacherTarget = ({ avatar, id, name }: SliderPreacher): PreacherPressTarget =>
+  id !== undefined ? { identity: { avatar, id, name }, preacher: id } : { artist: name }
 
 const buildItems = (
-  preachers: PlaylistPreacher[],
+  preachers: SummaryPreacher[],
   cardWidth: number,
   avatarColor: string,
   textColor: string,
 ) =>
-  preachers.map(preacher => ({
-    artwork: null,
-    artworkIcon: (
-      <View
-        style={[
-          styles.avatar,
-          {
-            backgroundColor: withAlpha(avatarColor, 0.18),
-            borderRadius: cardWidth / 2,
-            height: cardWidth,
-            width: cardWidth,
-          },
-        ]}
-      >
-        <Text style={[styles.initials, { color: textColor }]}>{preacher.initials}</Text>
-      </View>
-    ),
-    data: preacher,
-    title: preacher.shortName,
-  }))
+  preachers.map(preacher => {
+    const item = toSliderPreacher(preacher)
+    const artworkIcon =
+      item.avatar === null ? (
+        <View
+          style={[
+            styles.avatar,
+            {
+              backgroundColor: withAlpha(avatarColor, 0.18),
+              borderRadius: cardWidth / 2,
+              height: cardWidth,
+              width: cardWidth,
+            },
+          ]}
+        >
+          <Text style={[styles.initials, { color: textColor }]}>{item.initials}</Text>
+        </View>
+      ) : undefined
+
+    return {
+      artwork: item.avatar,
+      artworkIcon,
+      data: item,
+      title: item.shortName,
+    }
+  })
 
 export const PlaylistPreachersSlider = ({
   onPressPreacher,
   onPressTitle,
-  sermons,
+  preachers,
   textColor,
 }: {
-  onPressPreacher?: (artist: string) => void
+  onPressPreacher?: (target: PreacherPressTarget) => void
   onPressTitle?: () => void
-  sermons: SermonData[]
+  preachers: SummaryPreacher[]
   textColor: string
 }) => {
   const { currentTheme } = useTheme()
@@ -61,7 +89,6 @@ export const PlaylistPreachersSlider = ({
     SliderItemSize.Small,
     getSliderLayoutViewport(baseWidth),
   ).cardWidth
-  const preachers = useMemo(() => getPlaylistPreachers(sermons), [sermons])
   const items: PreacherItem[] = useMemo(
     () => buildItems(preachers, cardWidth, currentTheme.primary, textColor),
     [cardWidth, currentTheme.primary, preachers, textColor],
@@ -78,7 +105,7 @@ export const PlaylistPreachersSlider = ({
       onPressTitle={onPressTitle}
       borderRadius={cardWidth / 2}
       titleFontSize={FONT_SIZES.h3}
-      onPressItem={data => onPressPreacher?.(data.artist)}
+      onPressItem={preacher => onPressPreacher?.(buildPreacherTarget(preacher))}
     />
   )
 }

@@ -1,14 +1,17 @@
 import { Ionicons } from '@expo/vector-icons'
-import { StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { BRAND_PLACEHOLDER_BLURHASH } from 'shared/brand'
+import { APP_ICON_URI } from 'shared/lib/app-icon'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { ListRowItem, ListRowShell } from 'shared/ui'
-import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
+import { CoverImage } from 'shared/ui/cover-image'
+import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { type Suggestion, SUGGESTION_CATEGORY_LABELS } from '../lib/suggestions'
-import { SUGGESTION_ICON_SIZE } from './suggestionListMetrics'
+import { SUGGESTION_AVATAR_SIZE, SUGGESTION_ICON_SIZE } from './suggestionListMetrics'
 
 /**
  * One in-flow suggestion row: the shared full-bleed row shell (container,
- * content inset, focus ring, highlight overlay) with the magnifier, the
+ * content inset, focus ring, highlight overlay) with the leading artwork, the
  * suggestion value and its category caption as content.
  * @param props - Props of the row.
  * @param props.listFocus - Opt-in roving focus gate of the row.
@@ -39,7 +42,17 @@ export const SearchSuggestionListRow = ({
         listFocus={listFocus}
         accessibilityLabel={`${suggestion.value}, ${categoryLabel}`}
       >
-        <Ionicons name='search' size={SUGGESTION_ICON_SIZE} color={currentTheme.textMuted} />
+        <View style={styles.leading}>
+          {suggestion.category === 'preacher' ? (
+            <CoverImage
+              style={styles.avatar}
+              uri={suggestion.avatar ?? APP_ICON_URI}
+              blurhash={suggestion.avatar === null ? BRAND_PLACEHOLDER_BLURHASH : undefined}
+            />
+          ) : (
+            <Ionicons name='search' size={SUGGESTION_ICON_SIZE} color={currentTheme.textMuted} />
+          )}
+        </View>
         <Text numberOfLines={1} style={[styles.value, { color: currentTheme.text }]}>
           {suggestion.value}
         </Text>
@@ -50,8 +63,19 @@ export const SearchSuggestionListRow = ({
 }
 
 const styles = StyleSheet.create({
+  avatar: {
+    borderRadius: RADIUSES.low,
+    height: SUGGESTION_AVATAR_SIZE,
+    width: SUGGESTION_AVATAR_SIZE,
+  },
   category: {
     fontSize: FONT_SIZES.sm,
+  },
+  leading: {
+    alignItems: 'center',
+    height: SUGGESTION_AVATAR_SIZE,
+    justifyContent: 'center',
+    width: SUGGESTION_AVATAR_SIZE,
   },
   row: {
     gap: INDENTS.middle,

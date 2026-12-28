@@ -1,5 +1,6 @@
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
+import { type PreacherPressTarget } from 'shared/routing'
 import { EmptyState } from 'shared/ui'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { type SearchGroup } from '../lib/searchGroup'
@@ -50,7 +51,7 @@ export const SearchPageContent = ({
   group: SearchGroup
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onPlaylistPress: (playlist: PlaylistData) => void
-  onPreacherPress: (artist: string) => void
+  onPreacherPress: (target: PreacherPressTarget) => void
   onRemoveFromSearchHistory: (sermonId: string) => void
   onSermonPress: (sermon: SermonData) => void
   paged: PagedSearch

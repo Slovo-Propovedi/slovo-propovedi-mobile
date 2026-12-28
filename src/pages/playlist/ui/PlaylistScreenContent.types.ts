@@ -8,7 +8,9 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
+import { type PreacherPressTarget } from 'shared/routing'
 import { type ThemeColors } from 'shared/ui/theme'
+import { type FooterSummary } from '../lib/playlistScreenSummary'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { type TracksListData } from './usePlaylistNavigationOptions'
@@ -52,7 +54,7 @@ export interface PlaylistScreenContentProps {
   /** Starts the smart play-all target. */
   onPressPlayAll: () => void
   /** Opens the preacher page from a summary slider card. */
-  onPressPreacher?: (artist: string) => void
+  onPressPreacher?: (target: PreacherPressTarget) => void
   /** Opens the playlist preachers page from the summary slider title. */
   onPressPreachersTitle?: () => void
   /** Scrolls the list past the header. */
@@ -65,6 +67,8 @@ export interface PlaylistScreenContentProps {
   search: PlaylistSearchScreenState
   /** Status-bar style for the palette background. */
   statusBarStyle: StatusBarStyle
+  /** Ready footer summary (count/duration/preachers); server or client computed. */
+  summary: FooterSummary
   /** Active theme fallback colors. */
   theme: ThemeColors
   /** Playlist title. */

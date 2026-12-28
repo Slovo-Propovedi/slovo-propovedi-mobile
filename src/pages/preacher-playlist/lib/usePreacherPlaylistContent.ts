@@ -2,6 +2,7 @@ import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-h
 import { type PlaylistData } from 'entities/playlist'
 import { EMPTY_PLAYLIST } from '../../playlist/lib/emptyPlaylist'
 import { getPlaylistHeaderPresentation } from '../../playlist/lib/playlistHeaderPresentation'
+import { buildPlaylistFooterSummary } from '../../playlist/lib/playlistScreenSummary'
 import { useArtworkPalette } from '../../playlist/lib/useArtworkPalette'
 import { usePlaylistAddToPlaylist } from '../../playlist/lib/usePlaylistAddToPlaylist'
 import { usePlaylistCacheStatus } from '../../playlist/lib/usePlaylistCacheStatus'
@@ -96,6 +97,7 @@ export const usePreacherPlaylistContent = (
     renderItem,
     search,
     statusBarStyle,
+    summary: buildPlaylistFooterSummary(playlist),
     title,
   }
 }

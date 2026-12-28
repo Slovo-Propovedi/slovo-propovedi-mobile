@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
-import { type Suggestion } from '../lib/suggestions'
+import { getSuggestionKey, type Suggestion } from '../lib/suggestions'
 import { SearchSuggestionListRow } from './SearchSuggestionListRow'
 import { SearchSuggestionSeparator } from './SearchSuggestionSeparator'
 
@@ -28,7 +28,7 @@ export const SearchSuggestionsList = ({
 }) => (
   <ScrollView style={styles.list} keyboardDismissMode='on-drag' keyboardShouldPersistTaps='handled'>
     {suggestions.map((suggestion, index) => (
-      <Fragment key={`${suggestion.category}:${suggestion.value}`}>
+      <Fragment key={getSuggestionKey(suggestion)}>
         {index > 0 && <SearchSuggestionSeparator rowGutter={rowGutter} />}
         <SearchSuggestionListRow
           rowGutter={rowGutter}

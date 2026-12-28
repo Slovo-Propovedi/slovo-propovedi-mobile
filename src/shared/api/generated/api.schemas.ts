@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.25.0
+ * OpenAPI spec version: 0.27.1
  */
 export interface HealthResponse {
   status: string
@@ -260,6 +260,21 @@ export const SectionEntityWhereIsSlideTitleLocated = {
   bothOnAndUnder: 'bothOnAndUnder',
 } as const
 
+export interface PreacherEntity {
+  /**
+   * Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку.
+   * @nullable
+   */
+  avatar: string | null
+  /** UUID v7 проповедника */
+  id: string
+  /**
+   * ФИО проповедника
+   * @maxLength 200
+   */
+  name: string
+}
+
 export interface SectionRef {
   id: string
   title: string
@@ -294,6 +309,8 @@ export interface PlaylistSermon {
   id: string
   playlists: PlaylistSermonPlaylistsItem[]
   position: number
+  /** Проповедники проповеди; связь многие-ко-многим через таблицу sermon_preacher */
+  preachers: PreacherEntity[]
   /** @nullable */
   textFileUrl: string | null
   title: string
@@ -313,8 +330,15 @@ export interface SectionPlaylist {
   /** Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена. */
   cover: CoverDto | null
   description: string
+  /**
+   * Общая длительность всех проповедей плейлиста в секундах (серверный агрегат); null, если у части проповедей длительность не заполнена. Пересчитывается сервером при добавлении/удалении проповеди из плейлиста и при изменении длительности проповеди.
+   * @nullable
+   */
+  durationSeconds: number | null
   id: string
   position: number
+  /** Уникальные проповедники проповедей плейлиста (серверный агрегат); пересчитывается при изменении состава плейлиста. */
+  preachers: PreacherEntity[]
   sections: SectionRef[]
   sermons: PlaylistSermon[]
   title: string
@@ -337,6 +361,21 @@ export interface SectionEntity {
   whereIsSlideTitleLocated?: SectionEntityWhereIsSlideTitleLocated
 }
 
+/**
+ * Подсказка проповедника для автодополнения (аватар для превью в списке)
+ */
+export interface PreacherHint {
+  /**
+   * Публичный URL аватарки; null — показывать заглушку.
+   * @nullable
+   */
+  avatar: string | null
+  /** UUID v7 проповедника */
+  id: string
+  /** ФИО проповедника */
+  name: string
+}
+
 export interface PlaylistEntity {
   artwork: string
   /**
@@ -349,7 +388,14 @@ export interface PlaylistEntity {
   /** Дата добавления плейлиста */
   createdAt: string
   description: string
+  /**
+   * Общая длительность всех проповедей плейлиста в секундах (серверный агрегат); null, если у части проповедей длительность не заполнена. Пересчитывается сервером при добавлении/удалении проповеди из плейлиста и при изменении длительности проповеди.
+   * @nullable
+   */
+  durationSeconds: number | null
   id: string
+  /** Уникальные проповедники проповедей плейлиста (серверный агрегат); пересчитывается при изменении состава плейлиста. */
+  preachers: PreacherEntity[]
   sections: SectionEntity[]
   sermons: PlaylistSermon[]
   title: string
@@ -380,6 +426,8 @@ export interface SermonEntity {
   duration: number | null
   id: string
   playlists: PlaylistEntity[]
+  /** Проповедники проповеди; связь многие-ко-многим через таблицу sermon_preacher */
+  preachers: PreacherEntity[]
   /** @nullable */
   textFileUrl: string | null
   title: string
@@ -567,6 +615,11 @@ export interface CreateSermonDto {
   /** @maxItems 1000 */
   playlistsIds?: string[]
   /**
+   * Список uuid проповедников: при передаче сервер полностью синхронизирует связи многие-ко-многим (sermon_preacher); поле опционально — если не передано, связи не меняются.
+   * @maxItems 1000
+   */
+  preacherIds?: string[]
+  /**
    * @maxLength 2048
    * @nullable
    * @pattern ^https?://[^/]+/files/.+$
@@ -599,6 +652,8 @@ export interface AllSermonsResponse {
 export interface SermonDistinctValuesResponse {
   artists: string[]
   books: string[]
+  /** Уникальные проповедники с id и аватарками — для подсказок с переходом к сущности */
+  preachers: PreacherHint[]
 }
 
 export interface UpdateSermonDto {
@@ -641,6 +696,11 @@ export interface UpdateSermonDto {
   /** @maxItems 1000 */
   playlistsIds: string[]
   /**
+   * Список uuid проповедников: при передаче сервер полностью синхронизирует связи многие-ко-многим (sermon_preacher); поле опционально — если не передано, связи не меняются.
+   * @maxItems 1000
+   */
+  preacherIds?: string[]
+  /**
    * @maxLength 2048
    * @nullable
    * @pattern ^https?://[^/]+/files/.+$
@@ -660,6 +720,41 @@ export interface UpdateSermonDto {
 }
 
 export interface StatusSermonResponse {
+  status: string
+}
+
+export interface CreatePreacherDto {
+  /**
+   * ID обложки-аватара (запись из `/covers`): назначение (`<uuid>`) или отсутствие (`null`). URL аватарки в ответах — проекция cover.fileUrl.
+   * @nullable
+   */
+  coverId?: string | null
+  /**
+   * ФИО проповедника
+   * @maxLength 200
+   */
+  name: string
+}
+
+export interface UpdatePreacherDto {
+  /**
+   * ID обложки-аватара (запись из `/covers`): назначение (`<uuid>`) или снятие (`null`). URL аватарки в ответах — проекция cover.fileUrl.
+   * @nullable
+   */
+  coverId?: string | null
+  /**
+   * ФИО проповедника
+   * @maxLength 200
+   */
+  name?: string
+}
+
+export interface AllPreachersResponse {
+  count: number
+  preachers: PreacherEntity[]
+}
+
+export interface StatusPreacherResponse {
   status: string
 }
 
@@ -964,6 +1059,37 @@ export const SermonControllerFindAllOrder = {
   asc: 'asc',
   desc: 'desc',
 } as const
+
+export type PreacherControllerFindAllParams = {
+  /**
+   * Поисковый запрос по ФИО проповедника; используется для подсказок при наборе
+   * @minLength 1
+   * @maxLength 200
+   */
+  search?: string
+}
+
+export type PreacherControllerFindSermonsParams = {
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  take?: number
+  /** Непрозрачный курсор keyset-пагинации: используйте значение nextCursor из предыдущей страницы (составной курсор: дата добавления + id). Курсоры старого формата (uuid) считаются недействительными и возвращают 400. */
+  cursor?: string
+  /**
+   * Номер страницы для оффсетной пагинации; взаимоисключителен с take и cursor (одновременное использование → 400)
+   * @minimum 1
+   * @maximum 100000
+   */
+  page?: number
+  /**
+   * Размер страницы; если указан без page, используется первая страница; взаимоисключителен с take и cursor (одновременное использование → 400)
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+}
 
 export type UsersControllerFindAllParams = {
   /**

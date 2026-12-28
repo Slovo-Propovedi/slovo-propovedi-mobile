@@ -22,6 +22,7 @@ const mockNavigate = jest.fn()
 const mockCreateDistinctValuesResponse = {
   artists: [],
   books: [],
+  preachers: [],
 }
 const mockFindNodeHandle = jest.fn<number, [unknown]>(() => 501)
 let mockPathname = '/listen'

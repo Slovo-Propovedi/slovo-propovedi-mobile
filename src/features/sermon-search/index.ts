@@ -1,5 +1,8 @@
-export { collectMatchingPreachers } from './lib/composeSearchResults'
-export { fetchPlaylistSearchPage, fetchSermonSearchPage } from './lib/searchSources'
+export {
+  fetchPlaylistSearchPage,
+  fetchPreacherSearchPage,
+  fetchSermonSearchPage,
+} from './lib/searchSources'
 export { useCloseSearch } from './lib/useCloseSearch'
 export { useIsSearchFieldVisible } from './lib/useIsSearchFieldVisible'
 export { useOpenSearch } from './lib/useOpenSearch'

@@ -402,6 +402,9 @@ jest.mock('react-native-reanimated', () => {
 
 const PLAYLIST_ID = 'pl-1'
 const PLAYLIST_TITLE = 'Плейлист о вере'
+const CLIENT_ARTIST = 'Клиентский Автор'
+const PREACHER_FULL_NAME = 'Вовк Андрей Александрович'
+const PREACHER_SHORT_NAME = 'Вовк А.А'
 const SECTION_ID = 'section-1'
 const SECTION_TITLE = 'Раздел'
 const NOT_FOUND_TEXT = 'Плейлист не найден'
@@ -632,6 +635,61 @@ describe('<PlaylistScreen>', () => {
       params: { artist: SERMON_1.artist },
       pathname: '/listen/preacher-playlist',
     })
+  })
+
+  test('opens the preacher playlist with the preacher id from a server slider card', async () => {
+    const ctx = createCtx()
+    const serverPlaylist: PlaylistData = {
+      ...PLAYLIST,
+      durationSeconds: 3600,
+      preachers: [{ avatar: null, id: 'p-1', name: PREACHER_FULL_NAME }],
+    }
+    dynamicSectionsAtom(ctx, [makeSection({ playlists: [serverPlaylist] })])
+
+    const { getByText } = await renderScreen(ctx)
+    await fireEvent.press(getByText(PREACHER_SHORT_NAME))
+
+    expect(mockRouterPush).toHaveBeenCalledWith({
+      params: { preacher: 'p-1' },
+      pathname: '/listen/preacher-playlist',
+    })
+  })
+
+  test('shows the summary from the server aggregates for a server playlist', async () => {
+    const ctx = createCtx()
+    const serverPlaylist: PlaylistData = {
+      ...PLAYLIST,
+      durationSeconds: 3600,
+      preachers: [{ avatar: null, id: 'p-1', name: PREACHER_FULL_NAME }],
+      sermons: [
+        { ...SERMON_1, artist: CLIENT_ARTIST, durationSeconds: 60 },
+        { ...SERMON_2, artist: CLIENT_ARTIST, durationSeconds: 60 },
+      ],
+    }
+    dynamicSectionsAtom(ctx, [makeSection({ playlists: [serverPlaylist] })])
+
+    const { getByText, queryByText } = await renderScreen(ctx)
+
+    expect(getByText('2 проповеди, 1 час')).toBeTruthy()
+    expect(getByText(PREACHER_SHORT_NAME)).toBeTruthy()
+    expect(queryByText(CLIENT_ARTIST)).toBeNull()
+  })
+
+  test('computes the summary client-side for a local playlist', async () => {
+    const ctx = createCtx()
+    const localPlaylist: PlaylistData = {
+      ...PLAYLIST,
+      sermons: [
+        { ...SERMON_1, artist: PREACHER_FULL_NAME, durationSeconds: 90 },
+        { ...SERMON_2, artist: PREACHER_FULL_NAME, durationSeconds: 30 },
+      ],
+    }
+    dynamicSectionsAtom(ctx, [makeSection({ playlists: [localPlaylist] })])
+
+    const { getByText } = await renderScreen(ctx)
+
+    expect(getByText('2 проповеди, 2 минуты')).toBeTruthy()
+    expect(getByText(PREACHER_SHORT_NAME)).toBeTruthy()
   })
 
   test('sweeps the playlist cache status once for the whole screen', async () => {

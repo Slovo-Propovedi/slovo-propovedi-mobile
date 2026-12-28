@@ -25,7 +25,9 @@ jest.mock('shared/api', () => ({
   sermonsApi: {
     getSermons: () => ({
       sermonControllerFindAll: jest.fn(),
-      sermonControllerGetDistinctValues: jest.fn().mockResolvedValue({ artists: [], books: [] }),
+      sermonControllerGetDistinctValues: jest
+        .fn()
+        .mockResolvedValue({ artists: [], books: [], preachers: [] }),
     }),
   },
 }))

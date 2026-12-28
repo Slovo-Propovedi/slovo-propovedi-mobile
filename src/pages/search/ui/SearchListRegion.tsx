@@ -1,6 +1,7 @@
 import { type ComponentProps, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { type PreacherPressTarget } from 'shared/routing'
 import { ListFocusContainer } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
 import { SearchHintsRow } from './SearchHintsRow'
@@ -19,6 +20,7 @@ import { SearchSuggestionsBlock } from './SearchSuggestionsBlock'
  * @param props.isListFocusWithin - Whether keyboard focus is inside the list.
  * @param props.listFocusModel - Focus model of the unified list.
  * @param props.listViewport - Measured list viewport.
+ * @param props.onPreacherPress - Opens a tapped preacher hint by uuid.
  * @param props.query - Live query for the suggestions.
  * @param props.rowGutter - Horizontal gutter matching the results rows.
  * @param props.scope - Selected search scope.
@@ -32,6 +34,7 @@ export const SearchListRegion = ({
   isListFocusWithin,
   listFocusModel,
   listViewport,
+  onPreacherPress,
   query,
   rowGutter,
   scope,
@@ -44,6 +47,7 @@ export const SearchListRegion = ({
   isListFocusWithin: boolean
   listFocusModel: ComponentProps<typeof SearchListHintChip>['model']
   listViewport: ComponentProps<typeof ListFocusContainer>['viewport']
+  onPreacherPress: (target: PreacherPressTarget) => void
   query: string
   rowGutter?: number
   scope: SearchScope
@@ -57,6 +61,7 @@ export const SearchListRegion = ({
         rowGutter={rowGutter}
         getRowFocus={getRowFocus}
         isVisible={showSuggestions}
+        onPreacherPress={onPreacherPress}
       />
       {children}
     </View>

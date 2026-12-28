@@ -7,6 +7,7 @@ import { useFlagScreens } from 'pages/admin-flag-form'
 import { useFlagListScreens } from 'pages/admin-flags'
 import { useInvidiousScreens } from 'pages/admin-invidious'
 import { usePlaylistScreens } from 'pages/admin-playlist-form'
+import { usePreachersScreens } from 'pages/admin-preachers'
 import { useSectionScreens } from 'pages/admin-section-form'
 import { useSermonScreens } from 'pages/admin-sermon-form'
 import { useToolsScreens } from 'pages/admin-tools'
@@ -40,6 +41,7 @@ const AdminLayout = () => {
   const invidiousScreens = useInvidiousScreens()
   const flagScreens = useFlagScreens()
   const coversScreens = useCoversScreens()
+  const preacherScreens = usePreachersScreens()
   const toolsScreens = useToolsScreens()
   const flagListScreens = useFlagListScreens()
   const userListScreens = useUserListScreens()
@@ -95,6 +97,7 @@ const AdminLayout = () => {
       {invidiousScreens}
       {flagScreens}
       {coversScreens}
+      {preacherScreens}
       {toolsScreens}
       {flagListScreens}
       {userListScreens}

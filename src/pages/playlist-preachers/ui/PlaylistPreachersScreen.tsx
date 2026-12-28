@@ -6,23 +6,33 @@ import { APP_ICON_URI } from 'shared/lib/app-icon'
 import { BlurBackdrop } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useListenNavigation } from '../../listen/lib/useListenNavigation'
-import { getPlaylistPreachers } from '../../playlist/lib/playlistPreachers'
+import {
+  buildPlaylistFooterSummary,
+  type FooterSummary,
+} from '../../playlist/lib/playlistScreenSummary'
 import { usePlaylistScreenSource } from '../../playlist/lib/usePlaylistScreenSource'
 
 const TITLE = 'Проповедники'
 const EMPTY_MESSAGE = 'В этом плейлисте нет проповедников'
 
+type SummaryPreacher = FooterSummary['preachers'][number]
+
 const buildTitle = (playlistTitle?: string) =>
   playlistTitle ? `${TITLE} в плейлисте ${playlistTitle}` : TITLE
 
-// Preachers have no cover art: every row gets the branded fallback artwork and
-// its matching BlurHash in the standard artwork slot (never the letter tile).
-const toPreacherItem = (artist: string): PlaylistListItemData => ({
-  artwork: APP_ICON_URI,
-  blurhash: BRAND_PLACEHOLDER_BLURHASH,
-  id: artist,
-  title: artist,
-})
+// A row shows the preacher avatar when the server set one; otherwise it gets
+// the branded fallback artwork and its matching BlurHash in the standard
+// artwork slot (never the letter tile).
+const toPreacherItem = ({ avatar, id, name }: SummaryPreacher): PlaylistListItemData => {
+  const hasAvatar = avatar != null
+
+  return {
+    artwork: hasAvatar ? avatar : APP_ICON_URI,
+    blurhash: hasAvatar ? undefined : BRAND_PLACEHOLDER_BLURHASH,
+    id: id ?? name,
+    title: name,
+  }
+}
 
 /**
  * Preachers of one playlist: the playlist-list page design (collapsing header,
@@ -32,8 +42,21 @@ export const PlaylistPreachersScreen = () => {
   const pathname = usePathname()
   const { isLoading, playlist } = usePlaylistScreenSource()
   const { navigateToPreacherPlaylist } = useListenNavigation()
-  const preachers = useMemo(() => getPlaylistPreachers(playlist?.sermons ?? []), [playlist])
-  const items = preachers.map(preacher => toPreacherItem(preacher.artist))
+  const preachers = useMemo(
+    () => (playlist ? buildPlaylistFooterSummary(playlist).preachers : []),
+    [playlist],
+  )
+  const items = preachers.map(toPreacherItem)
+
+  const handlePressPreacher = (item: PlaylistListItemData) => {
+    const preacher = preachers.find(candidate => (candidate.id ?? candidate.name) === item.id)
+    if (preacher === undefined) return
+
+    const { avatar, id, name } = preacher
+    navigateToPreacherPlaylist(
+      id !== undefined ? { identity: { avatar, id, name }, preacher: id } : { artist: name },
+    )
+  }
 
   return (
     <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
@@ -45,7 +68,7 @@ export const PlaylistPreachersScreen = () => {
             playlists={items}
             emptyText={EMPTY_MESSAGE}
             title={buildTitle(playlist?.title)}
-            onPressPlaylist={item => navigateToPreacherPlaylist(item.id)}
+            onPressPlaylist={handlePressPreacher}
           />
         )}
       </BlurBackdrop>

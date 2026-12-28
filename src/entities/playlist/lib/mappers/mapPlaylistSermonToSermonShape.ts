@@ -25,6 +25,7 @@ export const mapPlaylistSermonToSermonShape = (
   durationSeconds: apiSermon.duration ?? null,
   id: apiSermon.id,
   playlists: apiSermon.playlists?.map(mapPlaylistSermonPlaylistsItemToPlaylistData),
+  preachers: apiSermon.preachers?.map(({ avatar, id, name }) => ({ avatar, id, name })) ?? [],
   textFileUrl: apiSermon.textFileUrl ?? null,
   title: apiSermon.title,
   verse: apiSermon.verse,

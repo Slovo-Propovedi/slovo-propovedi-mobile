@@ -39,6 +39,7 @@ export const PlaylistScreenContent = (props: PlaylistScreenContentProps) => {
     renderItem,
     search,
     statusBarStyle,
+    summary,
     theme,
     title,
   } = props
@@ -52,8 +53,8 @@ export const PlaylistScreenContent = (props: PlaylistScreenContentProps) => {
         <PlaylistTrackList
           ref={listRef}
           style={listStyle}
+          summary={summary}
           renderItem={renderItem}
-          sermons={search.allSermons}
           onEndReached={onEndReached}
           data={search.tracksListData}
           onScroll={search.scrollHandler}

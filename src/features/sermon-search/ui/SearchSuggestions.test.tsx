@@ -2,7 +2,7 @@ import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
-import { sermonsMocks } from 'shared/api/generated'
+import { preachersMocks, sermonsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
@@ -10,7 +10,7 @@ import { searchQueryAtom } from '../model'
 import { distinctValuesAtom } from '../model-distinctValues'
 import { SearchBar } from './SearchBar'
 import { SearchSuggestions } from './SearchSuggestions'
-import { SUGGESTION_ICON_SIZE } from './suggestionListMetrics'
+import { SUGGESTION_AVATAR_SIZE } from './suggestionListMetrics'
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
@@ -36,9 +36,18 @@ jest.mock('shared/api', () => ({
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
 const IVAN_ZLATOUST = 'Иван Златоуст'
 const IOANN_KRONSHTADTSKY = 'Иоанн Кронштадтский'
+const IVAN_HINT = preachersMocks.getPreacherControllerFindOneResponseMock({
+  avatar: null,
+  name: IVAN_ZLATOUST,
+})
+const IOANN_HINT = preachersMocks.getPreacherControllerFindOneResponseMock({
+  avatar: null,
+  name: IOANN_KRONSHTADTSKY,
+})
 const DISTINCT_VALUES = sermonsMocks.getSermonControllerGetDistinctValuesResponseMock({
-  artists: [IVAN_ZLATOUST, IOANN_KRONSHTADTSKY],
+  artists: [],
   books: ['Матфея', 'Иоанна'],
+  preachers: [IVAN_HINT, IOANN_HINT],
 })
 
 const focusAndType = async (input: TestInstance, text: string) => {
@@ -218,7 +227,12 @@ describe('<SearchSuggestions> list variant', () => {
 
     await fireEvent.press(getByRole('button', { name: /Иван Златоуст/ }))
 
-    expect(onSelect).toHaveBeenCalledWith({ category: 'artist', value: IVAN_ZLATOUST })
+    expect(onSelect).toHaveBeenCalledWith({
+      avatar: IVAN_HINT.avatar,
+      category: 'preacher',
+      id: IVAN_HINT.id,
+      value: IVAN_HINT.name,
+    })
   })
 
   test('passes the page row gutter to the suggestion rows', async () => {
@@ -235,7 +249,7 @@ describe('<SearchSuggestions> list variant', () => {
     )
 
     expect(separatorStyle).toMatchObject({
-      marginLeft: INDENTS.high + INDENTS.middle + SUGGESTION_ICON_SIZE + INDENTS.middle,
+      marginLeft: INDENTS.high + INDENTS.middle + SUGGESTION_AVATAR_SIZE + INDENTS.middle,
       marginRight: 0,
     })
   })
