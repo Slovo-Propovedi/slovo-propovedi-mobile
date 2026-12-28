@@ -20,6 +20,7 @@ import {
   playlistControllerCreateBodySermonsIdsMax,
   playlistControllerCreateBodyTitleMax,
 } from '../../api/generated/model/playlists'
+import { preacherControllerCreateBodyNameMax } from '../../api/generated/model/preachers'
 import {
   sectionControllerCreateBodyDescriptionMax,
   sectionControllerCreateBodyItemsRowsMax,
@@ -68,6 +69,9 @@ export const INPUT_LIMITS = {
     sections: playlistControllerCreateBodySectionsIdsMax,
     sermons: playlistControllerCreateBodySermonsIdsMax,
     title: playlistControllerCreateBodyTitleMax,
+  },
+  preacher: {
+    name: preacherControllerCreateBodyNameMax,
   },
   search: sermonControllerFindAllQuerySearchMax,
   section: {

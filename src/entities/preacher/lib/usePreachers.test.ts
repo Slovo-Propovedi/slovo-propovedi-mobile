@@ -143,6 +143,25 @@ describe('usePreachers', () => {
     expect(result.current.preachers.map(p => p.id)).toEqual(['fresh'])
   })
 
+  test('refresh refetches without clearing the current rows', async () => {
+    const first = buildPreacher('first')
+    const refreshed = buildPreacher('refreshed')
+    mockFindAll
+      .mockResolvedValueOnce(buildResponse([first]))
+      .mockResolvedValueOnce(buildResponse([refreshed]))
+
+    const { result } = await renderHookWithProviders(() => usePreachers())
+    await waitFor(() => expect(result.current.preachers.map(p => p.id)).toEqual(['first']))
+
+    await act(async () => {
+      result.current.refresh()
+    })
+
+    await waitFor(() => expect(result.current.preachers.map(p => p.id)).toEqual(['refreshed']))
+    expect(result.current.isRefreshing).toBe(false)
+    expect(mockFindAll).toHaveBeenCalledTimes(2)
+  })
+
   test('reports a failed first page and exposes the error state', async () => {
     const error = new Error('network')
     mockFindAll.mockRejectedValue(error)

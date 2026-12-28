@@ -9,6 +9,12 @@ import { styles } from './styles'
 
 const MORE_ACTIONS = [
   { adminOnly: false, icon: 'images-outline', label: 'Обложки', route: '/admin/covers' },
+  {
+    adminOnly: false,
+    icon: 'person-outline',
+    label: 'Проповедники',
+    route: '/admin/preachers',
+  },
   { adminOnly: false, icon: 'construct-outline', label: 'Инструменты', route: '/admin/tools' },
   { adminOnly: true, icon: 'flag-outline', label: 'Флаги', route: '/admin/flags' },
   {
