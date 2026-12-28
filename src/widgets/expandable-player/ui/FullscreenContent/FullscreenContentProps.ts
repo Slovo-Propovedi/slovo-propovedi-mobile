@@ -18,6 +18,10 @@ export interface FullscreenContentProps {
   isExpanded: boolean
   /** Settled expand state: false while the expand flight reveals stages. */
   isExpandedSettled?: boolean
+  /** Whether the cover ↔ queue morph is in flight. */
+  isMorphing?: boolean
+  /** Queue morph progress (0 = cover, 1 = list). */
+  morphProgress?: SharedValue<number>
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onClose: () => void
   /** Expand/collapse progress driving the staged group hiding. */

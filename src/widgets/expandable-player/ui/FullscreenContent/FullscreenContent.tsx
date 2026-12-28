@@ -1,3 +1,4 @@
+import { useSharedValue } from 'react-native-reanimated'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { ExpandStagingContext } from './expandStagingContext'
 import { FullscreenBody } from './FullscreenBody'
@@ -15,12 +16,16 @@ export const FullscreenContent = ({
   fullStyle,
   isExpanded,
   isExpandedSettled = false,
+  isMorphing = false,
+  morphProgress,
   onAddToPlaylist,
   onClose,
   progress,
   styles,
 }: FullscreenContentProps) => {
   const { insets } = usePlayerViewport()
+  const fallbackMorphProgress = useSharedValue(0)
+  const queueMorphProgress = morphProgress ?? fallbackMorphProgress
   const { coverStyle, headerStyle } = useFullscreenCollapseStyles(progress, insets.top)
   const staging = useExpandStagingValue(progress, isExpandedSettled)
   const handlers = useFullscreenHandlers(isExpanded)
@@ -70,12 +75,14 @@ export const FullscreenContent = ({
           handlers={handlers}
           fullStyle={fullStyle}
           isExpanded={isExpanded}
+          isMorphing={isMorphing}
           coverStyle={coverStyle}
           focusChain={focusChain}
           headerStyle={headerStyle}
           onCollapse={handleCollapsePress}
           onAddToPlaylist={onAddToPlaylist}
           onOpenDetails={handleOpenDetails}
+          morphProgress={queueMorphProgress}
           onClosePlaylist={handleBackToCover}
           onOpenSoundSettings={handleOpenSoundSettings}
         />

@@ -1,11 +1,15 @@
-import { screen } from '@testing-library/react-native'
+import { act, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { makeMutable, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { FONT_SIZES } from 'shared/ui/theme'
+import { MORPH_ARTWORK_END } from '../../lib/getMorphPoses'
+import { getQueueCompactSlots } from '../../lib/queueMorphGeometry'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
+import { playlistScrollYSv } from '../../model/playlistScrollY'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { getLocalExpandTitlePose } from './expandTitleLocalPose'
 import { getTitleMarqueeViewportWidth } from './expandTitlePose'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
@@ -208,4 +212,275 @@ describe('<PersistentTitleBlock> local pose', () => {
       expect(clipTransform[1].scaleY).toBeCloseTo(pose.clipScaleY, 6)
     },
   )
+})
+
+describe('<PersistentTitleBlock> queue pose', () => {
+  beforeEach(() => {
+    mockState.mountCount = 0
+    mockState.props.length = 0
+    playlistScrollYSv.value = 0
+  })
+
+  interface TitlePoseInput {
+    geometry: ExpandFlightGeometry
+    isQueueSurface?: boolean
+    morphProgress: number
+    progress: number
+    scrollY?: number
+    showPlaylist?: boolean
+  }
+
+  const renderTitlePose = async ({
+    geometry,
+    isQueueSurface = true,
+    morphProgress,
+    progress,
+    scrollY = 0,
+    showPlaylist = false,
+  }: TitlePoseInput) => {
+    playlistScrollYSv.value = scrollY
+    const progressSv = makeMutable(progress)
+    const morphSv = makeMutable(morphProgress)
+    const view = await renderWithProviders(
+      <ExpandFlightProvider value={geometry}>
+        <PersistentTitleBlock
+          accessible
+          audio={AUDIO}
+          playlist={PLAYLIST}
+          progress={progressSv}
+          morphProgress={morphSv}
+          isQueueSurface={isQueueSurface}
+        />
+      </ExpandFlightProvider>,
+    )
+    if (showPlaylist)
+      await act(async () => {
+        showPlaylistAtom(view.ctx, true)
+      })
+
+    return { ...view, morphSv, progressSv }
+  }
+
+  const readComposedTitle = (geometry: ExpandFlightGeometry) => {
+    const nodes =
+      screen.root?.queryAll(node =>
+        Array.isArray(StyleSheet.flatten(node.props.style)?.transform),
+      ) ?? []
+    const clip = nodes.find(
+      node => StyleSheet.flatten(node.props.style)?.transformOrigin === 'left top',
+    )
+    const outer = nodes.find(node => node !== clip)
+    const outerStyle = StyleSheet.flatten(outer?.props.style) as {
+      opacity?: number
+      transform?: Array<Record<string, number>>
+    }
+    const clipTransform = StyleSheet.flatten(clip?.props.style)?.transform as Array<
+      Record<string, number>
+    >
+    const flight = getExpandTitleFlightFromChannels(geometry)
+    const outerTransform = outerStyle.transform as Array<Record<string, number>>
+    const translateX = outerTransform[0].translateX
+    const translateY = outerTransform[1].translateY
+    const clipScaleX = clipTransform[0].scaleX
+    const clipScaleY = clipTransform[1].scaleY
+
+    return {
+      clipScaleX,
+      clipScaleY,
+      height: flight.fullRect.height * clipScaleY,
+      left: flight.fullRect.left + translateX,
+      opacity: outerStyle.opacity,
+      top: flight.fullRect.top + translateY,
+      translateX,
+      translateY,
+      width: flight.fullRect.width * clipScaleX,
+    }
+  }
+
+  const readGlyphScale = () => {
+    const nodes =
+      screen.root?.queryAll(node =>
+        Array.isArray(StyleSheet.flatten(node.props.style)?.transform),
+      ) ?? []
+    const clip = nodes.find(
+      node => StyleSheet.flatten(node.props.style)?.transformOrigin === 'left top',
+    )
+    const clipTransform = StyleSheet.flatten(clip?.props.style)?.transform as Array<
+      Record<string, number>
+    >
+    const contentStyle = mockState.props.at(-1)?.contentStyle as
+      { transform?: Array<Record<string, number>> } | undefined
+    const contentTransform = contentStyle?.transform
+    const contentScaleX = contentTransform?.[0]?.scaleX ?? 1
+    const contentScaleY = contentTransform?.[1]?.scaleY ?? 1
+
+    return {
+      x: clipTransform[0].scaleX * contentScaleX,
+      y: clipTransform[1].scaleY * contentScaleY,
+    }
+  }
+
+  test('rests exactly on the compact queue row title slot at queue rest', async () => {
+    const geometry = makeGeometry()
+    await renderTitlePose({ geometry, morphProgress: 1, progress: 1, showPlaylist: true })
+    const pose = readComposedTitle(geometry)
+    const compact = getQueueCompactSlots(geometry).title
+
+    expect(pose.left).toBeCloseTo(compact.left, 6)
+    expect(pose.top).toBeCloseTo(compact.top, 6)
+    expect(pose.width).toBeCloseTo(compact.width, 6)
+    expect(pose.height).toBeCloseTo(compact.height, 6)
+    expect(readGlyphScale().x).toBeCloseTo(FONT_SIZES.lg / FONT_SIZES.xxl, 6)
+    expect(readGlyphScale().y).toBeCloseTo(FONT_SIZES.lg / FONT_SIZES.xxl, 6)
+  })
+
+  test('starts on the fullscreen title slot and flies with a uniform glyph shrink', async () => {
+    const geometry = makeGeometry()
+    const flight = getExpandTitleFlightFromChannels(geometry)
+    const compact = getQueueCompactSlots(geometry).title
+    const full = await renderTitlePose({ geometry, morphProgress: 0, progress: 1 })
+    const fullPose = readComposedTitle(geometry)
+
+    expect(fullPose.left).toBeCloseTo(flight.fullRect.left, 6)
+    expect(fullPose.top).toBeCloseTo(flight.fullRect.top, 6)
+    expect(fullPose.width).toBeCloseTo(flight.fullRect.width, 6)
+    expect(readGlyphScale().x).toBeCloseTo(1, 6)
+
+    await full.rerender(
+      <ExpandFlightProvider value={geometry}>
+        <PersistentTitleBlock
+          accessible
+          audio={AUDIO}
+          isQueueSurface
+          playlist={PLAYLIST}
+          progress={full.progressSv}
+          morphProgress={full.morphSv}
+        />
+      </ExpandFlightProvider>,
+    )
+    await act(async () => {
+      full.morphSv.value = MORPH_ARTWORK_END / 2
+    })
+    await full.rerender(
+      <ExpandFlightProvider value={geometry}>
+        <PersistentTitleBlock
+          accessible
+          audio={AUDIO}
+          isQueueSurface
+          playlist={PLAYLIST}
+          progress={full.progressSv}
+          morphProgress={full.morphSv}
+        />
+      </ExpandFlightProvider>,
+    )
+    const mid = readComposedTitle(geometry)
+    const expectedGlyph = (1 + FONT_SIZES.lg / FONT_SIZES.xxl) / 2
+
+    expect(mid.left).toBeCloseTo((flight.fullRect.left + compact.left) / 2, 6)
+    expect(mid.top).toBeCloseTo((flight.fullRect.top + compact.top) / 2, 6)
+    expect(mid.width).toBeCloseTo((flight.fullRect.width + compact.width) / 2, 6)
+    expect(readGlyphScale().x).toBeCloseTo(expectedGlyph, 6)
+    expect(readGlyphScale().y).toBeCloseTo(expectedGlyph, 6)
+  })
+
+  test('follows the queue scroll offset at queue rest', async () => {
+    const geometry = makeGeometry()
+    await renderTitlePose({
+      geometry,
+      morphProgress: 1,
+      progress: 1,
+      scrollY: 40,
+      showPlaylist: true,
+    })
+    const compact = getQueueCompactSlots(geometry).title
+
+    expect(readComposedTitle(geometry).top).toBeCloseTo(compact.top - 40, 6)
+  })
+
+  test('clips at the panel edge only while the queue surface is active', async () => {
+    const geometry = makeGeometry()
+    const clipTop = getQueueCompactSlots(geometry).clipTop
+    const view = await renderTitlePose({
+      geometry,
+      isQueueSurface: true,
+      morphProgress: 1,
+      progress: 1,
+    })
+    const findClipWindow = () =>
+      screen.root?.queryAll(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return style?.overflow === 'hidden' && style?.top !== undefined
+      })[0]
+    const wrapper = StyleSheet.flatten(findClipWindow()?.props.style)
+
+    expect(wrapper?.top).toBe(clipTop)
+
+    await view.rerender(
+      <ExpandFlightProvider value={geometry}>
+        <PersistentTitleBlock
+          accessible
+          audio={AUDIO}
+          playlist={PLAYLIST}
+          isQueueSurface={false}
+          progress={view.progressSv}
+          morphProgress={view.morphSv}
+        />
+      </ExpandFlightProvider>,
+    )
+    expect(StyleSheet.flatten(findClipWindow()?.props.style)?.top).toBe(0)
+  })
+
+  test('never hides or unmounts while the queue opens', async () => {
+    const geometry = makeGeometry()
+    const progressSv = makeMutable(1)
+    const morphSv = makeMutable(0)
+    const view = await renderWithProviders(
+      <ExpandFlightProvider value={geometry}>
+        <PersistentTitleBlock
+          accessible
+          audio={AUDIO}
+          isQueueSurface
+          playlist={PLAYLIST}
+          progress={progressSv}
+          morphProgress={morphSv}
+        />
+      </ExpandFlightProvider>,
+    )
+    const firstTitle = screen.getByText(AUDIO.title)
+
+    await act(async () => {
+      showPlaylistAtom(view.ctx, true)
+    })
+    for (const value of [0.2, 0.5, MORPH_ARTWORK_END, 1]) {
+      await act(async () => {
+        morphSv.value = value
+      })
+      await view.rerender(
+        <ExpandFlightProvider value={geometry}>
+          <PersistentTitleBlock
+            accessible
+            audio={AUDIO}
+            isQueueSurface
+            playlist={PLAYLIST}
+            progress={progressSv}
+            morphProgress={morphSv}
+          />
+        </ExpandFlightProvider>,
+      )
+      expect(readComposedTitle(geometry).opacity).toBe(1)
+      expect(screen.getByText(AUDIO.title)).toBe(firstTitle)
+    }
+    expect(mockState.mountCount).toBe(2)
+  })
+
+  test('keeps the queue-rest title readable by assistive tech', async () => {
+    const geometry = makeGeometry()
+    await renderTitlePose({ geometry, morphProgress: 1, progress: 1, showPlaylist: true })
+    const hidden = screen.root?.queryAll(
+      node => node.props.importantForAccessibility === 'no-hide-descendants',
+    )
+
+    expect(hidden).toHaveLength(0)
+  })
 })

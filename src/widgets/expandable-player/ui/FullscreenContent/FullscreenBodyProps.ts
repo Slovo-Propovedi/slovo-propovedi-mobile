@@ -20,6 +20,10 @@ export interface FullscreenBodyProps {
   headerStyle: AnimatedStyle<ViewStyle>
   insets: { left: number; right: number; top: number }
   isExpanded: boolean
+  /** Whether the cover ↔ queue morph is in flight. */
+  isMorphing: boolean
+  /** Queue morph progress (0 = cover, 1 = list). */
+  morphProgress: SharedValue<number>
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onClosePlaylist: () => void
   onCollapse: () => void

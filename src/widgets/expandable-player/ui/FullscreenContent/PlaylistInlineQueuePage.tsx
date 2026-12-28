@@ -108,7 +108,6 @@ export const PlaylistInlineQueuePage = ({
           audio={audio}
           styles={styles}
           blurhash={blurhash}
-          playlist={playlist}
           coverStyle={coverStyle}
           enterStyle={enterStyle}
           slotProps={listSlotProps}

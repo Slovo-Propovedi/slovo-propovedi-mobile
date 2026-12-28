@@ -10,7 +10,7 @@ import {
 import { type ExpandTitleFlight, getExpandTitlePose } from './expandTitlePose'
 
 /** Per-axis container-local title pose under the transform model. */
-interface ExpandTitleLocalPose {
+export interface ExpandTitleLocalPose {
   clipScaleX: number
   clipScaleY: number
   contentScaleX: number

@@ -1,8 +1,11 @@
+import { useAtom } from '@reatom/npm-react'
 import { StatusBar } from 'expo-status-bar'
 import { Platform, StyleSheet } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { useFullscreenContentMount } from '../../model/useFullscreenContentMount'
+import { useMorphTransition } from '../../model/useMorphTransition'
 import { ExpandStagingContext } from '../FullscreenContent/expandStagingContext'
 import { FullscreenContent } from '../FullscreenContent/FullscreenContent'
 import { useFullscreenTvInitialFocus } from '../FullscreenContent/fullscreenTvFocusContext'
@@ -39,6 +42,9 @@ export const ContainerLayers = (props: ContainerViewProps) => {
   const blurhash = resolveArtworkBlurhash(audio, playlist)
   const { mode } = useFullscreenTvInitialFocus()
   const focusChain = useFullscreenControlsFocusChain(mode === 'tv')
+  const [showPlaylist] = useAtom(showPlaylistAtom)
+  const { isMorphing, progress: morphProgress } = useMorphTransition(showPlaylist)
+  const isQueueSurface = showPlaylist || isMorphing
   const transportStaging = useExpandStagingValue(progress, expanded === isExpandedSettled)
   // Pre-mounted fullscreen content must not hit-test on web while collapsed or
   // in flight: pointerEvents='none' on the wrapper is not enough there because
@@ -62,6 +68,8 @@ export const ContainerLayers = (props: ContainerViewProps) => {
         playlist={playlist}
         progress={progress}
         accessible={expanded}
+        morphProgress={morphProgress}
+        isQueueSurface={isQueueSurface}
       />
       <ExpandStagingContext.Provider value={transportStaging}>
         <PersistentTransport
@@ -85,7 +93,9 @@ export const ContainerLayers = (props: ContainerViewProps) => {
             isExpanded={expanded}
             fullStyle={fullStyle}
             focusChain={focusChain}
+            isMorphing={isMorphing}
             onClose={closeFullscreen}
+            morphProgress={morphProgress}
             onAddToPlaylist={onAddToPlaylist}
             isExpandedSettled={isExpandedSettled}
           />

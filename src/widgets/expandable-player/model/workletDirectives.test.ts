@@ -49,6 +49,16 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     ],
   ],
   ['../lib/expandArtworkLocalPose.ts', ['getExpandArtworkLocalPose']],
+  ['../lib/queueMorphGeometry.ts', ['getQueueCompactSlots', 'getFullscreenFavoritesRect']],
+  [
+    '../lib/queueMorphPose.ts',
+    [
+      'getQueueMorphWindowProgress',
+      'getQueueSquareFlight',
+      'getQueueTitleSlot',
+      'getQueueFavoritesSlot',
+    ],
+  ],
   ['../lib/getBackdropCrossfadeOpacity.ts', ['getBackdropCrossfadeOpacity']],
   ['../lib/getContainerGeometryStyle.ts', ['getContainerGeometryStyle']],
   [
@@ -111,6 +121,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     ['getExpandTitleEase', 'invertExpandTitleEase', 'getExpandTitleScaleEase'],
   ],
   ['../ui/ExpandablePlayer/expandTitleLocalPose.ts', ['getLocalExpandTitlePose']],
+  ['../ui/ExpandablePlayer/expandQueueTitleLocalPose.ts', ['getLocalQueueTitlePose']],
   [
     '../ui/ExpandablePlayer/getExpandTitleFlightFromChannels.ts',
     ['getCompactMiniRect', 'getWideMiniRect', 'getExpandTitleFlightFromChannels'],

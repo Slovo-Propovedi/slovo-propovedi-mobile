@@ -31,10 +31,6 @@ let mockShowPlaylist = false
 let mockIsMorphing = false
 const mockHandleCollapsePress = jest.fn()
 
-jest.mock('../../model/useMorphTransition', () => ({
-  useMorphTransition: () => ({ isMorphing: mockIsMorphing, progress: { value: 0 } }),
-}))
-
 jest.mock('./useFullscreenHandlers', () => ({
   useFullscreenHandlers: () => ({
     audio: {
@@ -81,6 +77,7 @@ jest.mock('./useFullscreenContentHandlers', () => ({
 jest.mock('./usePlayerKeyboardSeek', () => ({ usePlayerKeyboardSeek: jest.fn() }))
 
 const PROGRESS = { value: 1 } as unknown as SharedValue<number>
+const MORPH_PROGRESS = { value: 0 } as unknown as SharedValue<number>
 
 const renderContent = () =>
   render(
@@ -89,6 +86,8 @@ const renderContent = () =>
       fullStyle={{}}
       progress={PROGRESS}
       onClose={jest.fn()}
+      isMorphing={mockIsMorphing}
+      morphProgress={MORPH_PROGRESS}
       styles={createStyles(LightTheme)}
     />,
   )
@@ -256,9 +255,11 @@ describe('<FullscreenContent> list mode', () => {
       <FullscreenContent
         fullStyle={{}}
         isExpanded={false}
+        isMorphing={false}
         progress={PROGRESS}
         onClose={jest.fn()}
         isExpandedSettled={false}
+        morphProgress={MORPH_PROGRESS}
         styles={createStyles(LightTheme)}
       />,
     )

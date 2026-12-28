@@ -1,10 +1,10 @@
 import { screen } from '@testing-library/react-native'
-import { Platform, type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
+import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { type AnimatedStyle } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { COLORS, FONT_SIZES, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
+import { LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
 import {
@@ -24,19 +24,10 @@ jest.mock('entities/playlist', () => ({
 }))
 
 const mockCoverProps: Array<{ style?: StyleProp<ViewStyle> }> = []
-const mockMovingTextProps: Array<{
-  autoStart?: boolean
-  centerWhenStatic?: boolean
-  fadeEdge?: boolean
-  followCycle?: unknown
-  publishCycle?: unknown
-  style?: StyleProp<TextStyle>
-  text: string
-}> = []
 
 jest.mock('shared/ui', () => {
   const actual = jest.requireActual('shared/ui')
-  const { Text: MockText, View } = jest.requireActual('react-native')
+  const { View } = jest.requireActual('react-native')
 
   return {
     ...actual,
@@ -44,11 +35,6 @@ jest.mock('shared/ui', () => {
       mockCoverProps.push(props)
 
       return <View testID='compact-cover' />
-    },
-    MovingText: (props: (typeof mockMovingTextProps)[number]) => {
-      mockMovingTextProps.push(props)
-
-      return <MockText style={props.style}>{props.text}</MockText>
     },
   }
 })
@@ -92,14 +78,10 @@ const renderRow = (artworkEnterStyle?: AnimatedStyle<ViewStyle>) =>
     <CompactPlaylistCoverRow
       audio={AUDIO}
       styles={STYLES}
-      playlist={PLAYLIST}
       onAddToPlaylist={jest.fn()}
       artworkEnterStyle={artworkEnterStyle}
     />,
   )
-
-const titleProps = () => mockMovingTextProps.find(props => props.text === AUDIO.title)
-const subtitleProps = () => mockMovingTextProps.find(props => props.text === PLAYLIST.title)
 
 const findCompactRow = () =>
   screen.root?.queryAll(node => {
@@ -121,7 +103,6 @@ describe('<CompactPlaylistCoverRow>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockCoverProps.length = 0
-    mockMovingTextProps.length = 0
     mockUseFavoriteSermon.mockReturnValue({ isFavorite: false, toggleFavorite: jest.fn() })
   })
 
@@ -178,49 +159,22 @@ describe('<CompactPlaylistCoverRow>', () => {
     expect(coverStyle.height + rowStyle.marginBottom).toBe(PLAYLIST_INLINE_COVER_BLOCK_HEIGHT)
   })
 
-  test('renders the sermon title and the playlist-context subtitle', async () => {
-    const { getByText } = await renderRow()
+  test('leaves the title/subtitle slot empty for the persistent title block', async () => {
+    const { queryByText } = await renderRow()
 
-    expect(getByText(AUDIO.title)).toBeTruthy()
-    expect(getByText(PLAYLIST.title)).toBeTruthy()
+    expect(queryByText(AUDIO.title)).toBeNull()
+    expect(queryByText(PLAYLIST.title)).toBeNull()
   })
 
-  test('renders both marquee lines at the same size', async () => {
+  test('reserves the flex title slot between the cover and the favorites', async () => {
     await renderRow()
+    const slot = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
 
-    const titleStyle = StyleSheet.flatten(titleProps()?.style)
-    const subtitleStyle = StyleSheet.flatten(subtitleProps()?.style)
+      return style?.flex === 1 && style?.marginLeft !== undefined
+    })[0]
 
-    expect(titleStyle?.fontSize).toBe(subtitleStyle?.fontSize)
-    expect(titleStyle?.fontSize).toBe(FONT_SIZES.lg)
-  })
-
-  test('left-aligns both marquee lines', async () => {
-    await renderRow()
-
-    expect(titleProps()?.centerWhenStatic).toBeUndefined()
-    expect(subtitleProps()?.centerWhenStatic).toBeUndefined()
-  })
-
-  test('scrolls the subtitle on the title marquee cycle', async () => {
-    await renderRow()
-
-    const title = titleProps()
-    const subtitle = subtitleProps()
-
-    expect(title).toMatchObject({ autoStart: true, fadeEdge: true })
-    expect(title?.publishCycle).toBeDefined()
-    expect(subtitle).toMatchObject({ fadeEdge: true })
-    expect(subtitle?.autoStart).toBeUndefined()
-    expect(subtitle?.followCycle).toBe(title?.publishCycle)
-  })
-
-  test('paints the compact subtitle translucent white instead of the muted gray', async () => {
-    const { getByText } = await renderRow()
-
-    expect(StyleSheet.flatten(getByText(PLAYLIST.title).props.style)?.color).toBe(
-      withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA),
-    )
+    expect(slot).toBeTruthy()
   })
 
   test('renders the favorite and add-to-playlist buttons', async () => {
