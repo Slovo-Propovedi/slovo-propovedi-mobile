@@ -1,51 +1,65 @@
 import { getBandCopyShift } from './getBandCopyShift'
+import { getQueueFlightOffset } from './queueFlightOffset'
 
 const PIN_OFFSET = 96
+const PAGE_HEIGHT = 480
+
+const offsetFor = ({
+  morphQ = 1,
+  pageHeight = PAGE_HEIGHT,
+  pagerProgress = 0,
+  reducedMotion = false,
+  scrollY = 0,
+}: {
+  morphQ?: number
+  pageHeight?: number
+  pagerProgress?: number
+  reducedMotion?: boolean
+  scrollY?: number
+} = {}) =>
+  getQueueFlightOffset({ expandP: 1, morphQ, pageHeight, pagerProgress, reducedMotion, scrollY })
 
 describe('getBandCopyShift', () => {
   test('shifts the copy up on the window while the header sits in flow', () => {
-    expect(getBandCopyShift(0, PIN_OFFSET)).toBe(-96)
-    expect(getBandCopyShift(48, PIN_OFFSET)).toBe(-48)
-    expect(getBandCopyShift(PIN_OFFSET - 12, PIN_OFFSET)).toBe(-12)
+    expect(getBandCopyShift(offsetFor({ scrollY: 0 }), PIN_OFFSET)).toBe(-96)
+    expect(getBandCopyShift(offsetFor({ scrollY: 48 }), PIN_OFFSET)).toBe(-48)
+    expect(getBandCopyShift(offsetFor({ scrollY: PIN_OFFSET - 12 }), PIN_OFFSET)).toBe(-12)
   })
 
   test('keeps the copy aligned through the pull-down overscroll', () => {
-    expect(getBandCopyShift(-20, PIN_OFFSET)).toBe(-116)
+    expect(getBandCopyShift(offsetFor({ scrollY: -20 }), PIN_OFFSET)).toBe(-116)
   })
 
   test('leaves the copy on its static frame once the header pins', () => {
-    expect(getBandCopyShift(PIN_OFFSET, PIN_OFFSET)).toBe(0)
-    expect(getBandCopyShift(PIN_OFFSET + 150, PIN_OFFSET)).toBe(0)
+    expect(getBandCopyShift(offsetFor({ scrollY: PIN_OFFSET }), PIN_OFFSET)).toBe(0)
+    expect(getBandCopyShift(offsetFor({ scrollY: PIN_OFFSET + 150 }), PIN_OFFSET)).toBe(0)
   })
 
   test('cancels the in-flow misalignment at every offset', () => {
-    // The cell in flow sits (pin - scrollY) px lower than the pinned origin, so
-    // the static copy frame lands that far below the window; the shift must
-    // bring it back exactly onto the window.
     for (const scrollY of [-20, 0, 24, 48, 84, 95]) {
       const screenTop = PIN_OFFSET - scrollY
-      expect(screenTop + getBandCopyShift(scrollY, PIN_OFFSET)).toBe(0)
+
+      expect(screenTop + getBandCopyShift(offsetFor({ scrollY }), PIN_OFFSET)).toBe(0)
     }
   })
 
-  test('subtracts the enter offset so the copy stays on the window during the morph', () => {
-    expect(getBandCopyShift(0, PIN_OFFSET, 24)).toBe(-120)
-    expect(getBandCopyShift(48, PIN_OFFSET, 12)).toBe(-60)
-    expect(getBandCopyShift(PIN_OFFSET, PIN_OFFSET, 24)).toBe(-24)
+  test('subtracts the band enter offset from the same composite source', () => {
+    // The enter window mid-point is morphQ 0.7 (opacity 0.5, translateY 12).
+    const midEnter = offsetFor({ morphQ: 0.7 })
+
+    expect(midEnter.enterY).toBeCloseTo(12, 10)
+    expect(getBandCopyShift(midEnter, PIN_OFFSET)).toBeCloseTo(-96 - 12, 10)
   })
 
-  test('cancels the in-flow and enter misalignment together at every offset', () => {
-    for (const scrollY of [-20, 0, 24, 48, 84, 95])
-      for (const enterOffset of [0, 12, 24]) {
-        const screenTop = PIN_OFFSET - scrollY + enterOffset
-
-        expect(screenTop + getBandCopyShift(scrollY, PIN_OFFSET, enterOffset)).toBe(0)
-      }
+  test('cancels the pager column travel so the copy stays on the window', () => {
+    expect(getBandCopyShift(offsetFor({ pagerProgress: 0.5 }), PIN_OFFSET)).toBe(-96 - 240)
+    expect(getBandCopyShift(offsetFor({ pagerProgress: 1 }), PIN_OFFSET)).toBe(-96 - PAGE_HEIGHT)
+    expect(getBandCopyShift(offsetFor({ pagerProgress: 0.5, scrollY: 120 }), PIN_OFFSET)).toBe(-240)
   })
 
-  test('keeps the pinned copy on the window while the band enter pose is translated', () => {
-    expect(getBandCopyShift(PIN_OFFSET + 150, PIN_OFFSET)).toBe(0)
-    for (const enterOffset of [12, 24])
-      expect(getBandCopyShift(PIN_OFFSET + 150, PIN_OFFSET, enterOffset)).toBe(-enterOffset)
+  test('keeps the pinned copy on the window while enter and pager translate the cell', () => {
+    const pinned = offsetFor({ pagerProgress: 0.5, scrollY: PIN_OFFSET + 150 })
+
+    expect(getBandCopyShift(pinned, PIN_OFFSET)).toBeCloseTo(-240, 10)
   })
 })

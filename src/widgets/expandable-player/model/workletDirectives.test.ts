@@ -53,10 +53,8 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ['../lib/getMorphPoses.ts', ['getListEnterPose']],
   ['../ui/ExpandablePlayer/queueCoverPose.ts', ['getQueueCoverLocalPose']],
   ['../lib/queueMorphGeometry.ts', ['getQueueCompactSlots', 'getFullscreenFavoritesRect']],
-  [
-    '../lib/queueMorphPose.ts',
-    ['getQueueMorphWindowProgress', 'getQueueMorphWeight', 'getQueueLayerOffsetY'],
-  ],
+  ['../lib/queueMorphPose.ts', ['getQueueMorphWindowProgress']],
+  ['../lib/queueFlightOffset.ts', ['getQueueFlightOffset']],
   ['../lib/getBackdropCrossfadeOpacity.ts', ['getBackdropCrossfadeOpacity']],
   ['../lib/getContainerGeometryStyle.ts', ['getContainerGeometryStyle']],
   [

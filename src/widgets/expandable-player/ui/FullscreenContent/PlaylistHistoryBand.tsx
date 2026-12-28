@@ -36,7 +36,12 @@ export const PlaylistHistoryBand = ({
   onClear: () => void
   showBackToQueue: boolean
 }) => (
-  <PlayerStickyBand insets={insets} blurhash={blurhash} pinOffset={HISTORY_BAND_PIN_OFFSET}>
+  <PlayerStickyBand
+    insets={insets}
+    blurhash={blurhash}
+    pagerPage='history'
+    pinOffset={HISTORY_BAND_PIN_OFFSET}
+  >
     <View style={styles.headerRow}>
       <Text numberOfLines={1} style={styles.title} accessibilityRole='header'>
         {HISTORY_TITLE}

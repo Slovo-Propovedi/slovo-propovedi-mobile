@@ -5,6 +5,7 @@ import { useBarBottomPadding } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
+import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
 import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
@@ -17,6 +18,7 @@ import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenColla
 import { useExpandFlightDerived } from './expandFlightDerivedContext'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 import { getQueueCoverLocalPose } from './queueCoverPose'
+import { useQueueClipWindowStyle } from './useQueueClipWindowStyle'
 
 /**
  * Animated pose and render-time layer frame of the persistent cover. Flight
@@ -66,14 +68,7 @@ export const usePersistentCoverStyle = ({
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
 
-  const clipWindowStyle = useAnimatedStyle(() => {
-    if (!isQueueSurface) return { bottom: 0, top: 0 }
-
-    return {
-      bottom: channels.fullScreenHeightShared.value - clipTop - queuePagerPageHeightSv.value,
-      top: clipTop,
-    }
-  })
+  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop)
 
   const poseStyle = useAnimatedStyle(() => {
     const flight = derivedFlight?.value.artwork ?? getExpandArtworkFlightFromChannels(channels)
@@ -85,10 +80,14 @@ export const usePersistentCoverStyle = ({
       channels,
       reducedMotion,
       tuckY,
-      morphProgress.value,
-      playlistScrollYSv.value,
-      queuePagerProgressSv.value,
-      queuePagerPageHeightSv.value,
+      getQueueFlightOffset({
+        expandP: p,
+        morphQ: morphProgress.value,
+        pageHeight: queuePagerPageHeightSv.value,
+        pagerProgress: queuePagerProgressSv.value,
+        reducedMotion,
+        scrollY: playlistScrollYSv.value,
+      }),
     )
 
     return {

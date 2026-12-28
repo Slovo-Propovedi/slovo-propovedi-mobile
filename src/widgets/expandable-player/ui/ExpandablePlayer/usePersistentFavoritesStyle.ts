@@ -1,8 +1,8 @@
 import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
+import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
 import { getFullscreenFavoritesRect, getQueueCompactSlots } from '../../lib/queueMorphGeometry'
-import { getQueueLayerOffsetY, getQueueMorphWeight } from '../../lib/queueMorphPose'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
 import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
@@ -11,6 +11,7 @@ import { headerControlTop } from '../FullscreenContent/expandedControlsStyles'
 import { getExpandFavoritesPose } from './expandFavoritesPose'
 import { useExpandFlightDerived } from './expandFlightDerivedContext'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
+import { useQueueClipWindowStyle } from './useQueueClipWindowStyle'
 
 /**
  * Animated pose and frame of the persistent favorites cluster: it emerges
@@ -50,21 +51,22 @@ export const usePersistentFavoritesStyle = ({
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
 
-  const clipWindowStyle = useAnimatedStyle(() => {
-    if (!isQueueSurface) return { bottom: 0, top: 0 }
-
-    return {
-      bottom: channels.fullScreenHeightShared.value - clipTop - queuePagerPageHeightSv.value,
-      top: clipTop,
-    }
-  })
+  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop)
   const poseStyle = useAnimatedStyle(() => {
     const p = progress.value
     const titleFlight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
     const expandPose = getExpandFavoritesPose(p, titleFlight, channels, reducedMotion)
     const opacity = p <= 0 ? 0 : expandPose.opacity
     const q = morphProgress.value
-    if (q <= 0 || p <= 0)
+    const queueFlight = getQueueFlightOffset({
+      expandP: p,
+      morphQ: q,
+      pageHeight: queuePagerPageHeightSv.value,
+      pagerProgress: queuePagerProgressSv.value,
+      reducedMotion,
+      scrollY: playlistScrollYSv.value,
+    })
+    if (q <= 0 || p <= 0 || queueFlight.weight <= 0)
       return {
         opacity,
         transform: [{ translateX: expandPose.translateX }, { translateY: 0 }],
@@ -80,14 +82,8 @@ export const usePersistentFavoritesStyle = ({
       wideBottomInset: channels.wideBottomInsetShared.value,
     })
     const compact = getQueueCompactSlots(channels).favorites
-    const weight = getQueueMorphWeight(q, p)
-    const offsetY = getQueueLayerOffsetY(
-      playlistScrollYSv.value,
-      queuePagerProgressSv.value,
-      queuePagerPageHeightSv.value,
-      q,
-      p,
-    )
+    const weight = queueFlight.weight
+    const offsetY = queueFlight.contentY
     const restTranslateX = compact.left - channelsFullRect.left
     const restTranslateY = compact.top - channelsFullRect.top
 

@@ -1,8 +1,8 @@
 import { RADIUSES } from 'shared/ui/theme'
 import { type ExpandArtworkFlight } from '../../lib/expandArtworkFlight'
 import { getExpandArtworkLocalPose } from '../../lib/expandArtworkLocalPose'
+import { type QueueFlightOffset } from '../../lib/queueFlightOffset'
 import { getQueueCompactSlots } from '../../lib/queueMorphGeometry'
-import { getQueueLayerOffsetY, getQueueMorphWeight } from '../../lib/queueMorphPose'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 
 /** Container-local cover pose, including the cover ↔ queue flight. */
@@ -26,10 +26,7 @@ interface QueueCoverLocalPose {
  * @param channels - Pre-paint window geometry channels.
  * @param reducedMotion - Whether the system asks for reduced motion.
  * @param tuckY - Screen-space tuck/pill-shift offset in dp.
- * @param queueProgress - Queue morph progress (0 = cover, 1 = list).
- * @param scrollY - Live queue list offset.
- * @param pagerProgress - Queue pager progress (0 = queue page, 1 = history page).
- * @param pagerPageHeight - Measured pager page height in dp.
+ * @param queueFlight - Composite queue flight offset (weight + content offset).
  */
 export const getQueueCoverLocalPose = (
   progress: number,
@@ -37,14 +34,11 @@ export const getQueueCoverLocalPose = (
   channels: ExpandFlightGeometry,
   reducedMotion = false,
   tuckY = 0,
-  queueProgress = 0,
-  scrollY = 0,
-  pagerProgress = 0,
-  pagerPageHeight = 0,
+  queueFlight?: QueueFlightOffset,
 ): QueueCoverLocalPose => {
   'worklet'
   const base = getExpandArtworkLocalPose(progress, flight, channels, reducedMotion, tuckY)
-  if (queueProgress <= 0 || progress <= 0)
+  if (!queueFlight || queueFlight.weight <= 0 || progress <= 0)
     return {
       borderRadius: base.radius,
       scaleX: base.scaleX,
@@ -54,14 +48,8 @@ export const getQueueCoverLocalPose = (
     }
 
   const compact = getQueueCompactSlots(channels).cover
-  const weight = getQueueMorphWeight(queueProgress, progress)
-  const offsetY = getQueueLayerOffsetY(
-    scrollY,
-    pagerProgress,
-    pagerPageHeight,
-    queueProgress,
-    progress,
-  )
+  const weight = queueFlight.weight
+  const offsetY = queueFlight.contentY
   const fullSize = flight.fullSize > 0 ? flight.fullSize : 1
   const restScale = compact.size / fullSize
   const restRadius = restScale > 0 ? RADIUSES.slider / restScale : RADIUSES.slider

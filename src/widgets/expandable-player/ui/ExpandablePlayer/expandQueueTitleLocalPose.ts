@@ -1,6 +1,6 @@
 import { FONT_SIZES } from 'shared/ui/theme'
+import { type QueueFlightOffset } from '../../lib/queueFlightOffset'
 import { getQueueCompactSlots } from '../../lib/queueMorphGeometry'
-import { getQueueLayerOffsetY, getQueueMorphWeight } from '../../lib/queueMorphPose'
 import { FULLSCREEN_TRACK_FONT_SIZE } from '../../lib/trackTextMetrics'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { type ExpandTitleLocalPose, getLocalExpandTitlePose } from './expandTitleLocalPose'
@@ -22,37 +22,23 @@ const ratio = (part: number, whole: number): number => {
  * @param flight - Screen-space title flight geometry.
  * @param channels - Pre-paint window geometry channels.
  * @param reducedMotion - Whether the system asks for reduced motion.
- * @param queueProgress - Queue morph progress (0 = cover, 1 = list).
- * @param scrollY - Live queue list offset.
- * @param pagerProgress - Queue pager progress (0 = queue page, 1 = history page).
- * @param pagerPageHeight - Measured pager page height in dp.
+ * @param queueFlight - Composite queue flight offset (weight + content offset).
  */
 export const getLocalQueueTitlePose = (
   progress: number,
   flight: ExpandTitleFlight,
   channels: ExpandFlightGeometry,
   reducedMotion = false,
-  queueProgress = 0,
-  scrollY = 0,
-  pagerProgress = 0,
-  pagerPageHeight = 0,
+  queueFlight?: QueueFlightOffset,
 ): ExpandTitleLocalPose => {
   'worklet'
   const base = getLocalExpandTitlePose(progress, flight, channels, reducedMotion)
-  if (queueProgress <= 0 || progress <= 0) return base
+  if (!queueFlight || queueFlight.weight <= 0 || progress <= 0) return base
 
-  const weight = getQueueMorphWeight(queueProgress, progress)
-  if (weight <= 0) return base
-
+  const weight = queueFlight.weight
+  const offsetY = queueFlight.contentY
   const full = flight.fullRect
   const compact = getQueueCompactSlots(channels).title
-  const offsetY = getQueueLayerOffsetY(
-    scrollY,
-    pagerProgress,
-    pagerPageHeight,
-    queueProgress,
-    progress,
-  )
   const compactGlyph = FONT_SIZES.lg / FULLSCREEN_TRACK_FONT_SIZE
   const restClipX = ratio(compact.width, full.width)
   const restClipY = ratio(compact.height, full.height)

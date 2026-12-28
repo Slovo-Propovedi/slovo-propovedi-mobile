@@ -5,7 +5,7 @@ import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-nati
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useNonTouchPlatform } from 'shared/lib/tv'
-import { getListEnterPose } from '../../lib/getMorphPoses'
+import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
 import { requestQueuePagerBandFocus } from '../../model/playerFocusRequest'
 import { animateQueuePagerTo } from '../../model/queuePagerControls'
 import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
@@ -53,9 +53,9 @@ export const PlaylistInlineView = memo(
     const ctx = useCtx()
     const [, setPagerPage] = useAtom(queuePagerPageAtom)
     const enterStyle = useAnimatedStyle(() => {
-      const pose = getListEnterPose(morphProgress.value, reducedMotion)
+      const offset = getQueueFlightOffset({ morphQ: morphProgress.value, reducedMotion })
 
-      return { opacity: pose.opacity, transform: [{ translateY: pose.translateY }] }
+      return { opacity: offset.enterOpacity, transform: [{ translateY: offset.enterY }] }
     })
     const handleOpenHistory = useCallback(() => {
       animateQueuePagerTo(queuePagerProgressSv, 'history', true)

@@ -1,3 +1,5 @@
+import { type QueueFlightOffset } from './queueFlightOffset'
+
 /**
  * Vertical shift of the pinned band's backdrop copy.
  *
@@ -9,26 +11,27 @@
  * fallback). Shifting the copy up by exactly that distance keeps its frame on
  * the window at every scroll position, including the overscroll bounce.
  *
- * This is the one intentional positional worklet on scroll: rows stay
- * React-committed because a second offset on visible row content double-applies
- * and flickers, while this transform exists to keep alignment and its
- * worst-case artifact is a sub-frame shift of a blurred image — never a solid
- * slab, because the copy is always opaque and always aligned.
- *
- * The same alignment holds during the queue morph: the cell's enter pose
- * translates the whole band (including this copy), so `enterOffset` — the
- * enter pose's translateY — is subtracted as well. Otherwise the backdrop
- * slice trails the real window backdrop by the enter offset while the band
- * slides in/out.
+ * The queue context adds its own cell translations on top of the scroll
+ * offset: the band enter pose translates the whole cell (and this copy), and
+ * the queue pager column slides the queue page (and this copy) down on a
+ * History pull. Both terms come from the SAME `QueueFlightOffset` the content
+ * layers consume, so the substrate slice stays window-aligned and cannot lag
+ * the content when a new queue flight term is added.
  *
  * Worklet-safe: called directly by the band copy's animated style.
- * @param scrollY - Live vertical list offset.
+ * @param offset - Composite queue flight offset (scroll, pager, enter terms).
  * @param pinOffset - Content Y at which the sticky header pins (cover block height).
- * @param enterOffset - Band enter pose translateY in dp (0 at rest / reduced motion).
- * @returns Copy translateY: the negative in-flow distance to the pin minus the enter offset.
+ * @param pagerPage - Which pager page's column travel the band rides.
+ * @returns Copy translateY: negative in-flow distance minus enter and pager travel.
  */
-export const getBandCopyShift = (scrollY: number, pinOffset: number, enterOffset = 0): number => {
+export const getBandCopyShift = (
+  offset: QueueFlightOffset,
+  pinOffset: number,
+  pagerPage: 'history' | 'queue' = 'queue',
+): number => {
   'worklet'
+  const inFlowShift = Math.min(offset.scrollY - pinOffset, 0)
+  const pagerTravel = pagerPage === 'history' ? offset.historyPagerY : offset.pagerY
 
-  return Math.min(scrollY - pinOffset, 0) - enterOffset
+  return inFlowShift - offset.enterY - pagerTravel
 }

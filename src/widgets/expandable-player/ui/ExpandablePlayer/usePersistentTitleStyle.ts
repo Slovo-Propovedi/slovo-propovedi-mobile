@@ -7,6 +7,7 @@ import {
 } from 'react-native-reanimated'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, type ThemeColors } from 'shared/ui/theme'
+import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
 import { getQueueCompactSlots } from '../../lib/queueMorphGeometry'
 import { getQueueMorphWindowProgress } from '../../lib/queueMorphPose'
 import { FULLSCREEN_TRACK_FONT_SIZE } from '../../lib/trackTextMetrics'
@@ -21,6 +22,7 @@ import { getLocalQueueTitlePose } from './expandQueueTitleLocalPose'
 import { getTitleMarqueeViewportWidth } from './expandTitlePose'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
 import { getExpandTitleFullRect } from './getExpandTitleFullRect'
+import { useQueueClipWindowStyle } from './useQueueClipWindowStyle'
 import { useTitleColorStyles } from './useTitleColorStyles'
 
 /**
@@ -65,14 +67,7 @@ export const usePersistentTitleStyle = ({
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
   const { subtitleColorStyle, titleColorStyle } = useTitleColorStyles(currentTheme, progress)
-  const clipWindowStyle = useAnimatedStyle(() => {
-    if (!isQueueSurface) return { bottom: 0, top: 0 }
-
-    return {
-      bottom: channels.fullScreenHeightShared.value - clipTop - queuePagerPageHeightSv.value,
-      top: clipTop,
-    }
-  })
+  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop)
   const pose = useDerivedValue(() => {
     const flight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
 
@@ -81,10 +76,14 @@ export const usePersistentTitleStyle = ({
       flight,
       channels,
       reducedMotion,
-      morphProgress.value,
-      playlistScrollYSv.value,
-      queuePagerProgressSv.value,
-      queuePagerPageHeightSv.value,
+      getQueueFlightOffset({
+        expandP: progress.value,
+        morphQ: morphProgress.value,
+        pageHeight: queuePagerPageHeightSv.value,
+        pagerProgress: queuePagerProgressSv.value,
+        reducedMotion,
+        scrollY: playlistScrollYSv.value,
+      }),
     )
   })
   const outerStyle = useAnimatedStyle(() => ({

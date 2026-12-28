@@ -7,6 +7,7 @@ import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithPr
 import { COLORS, LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
+import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
 import { PlayerTopGradient } from './PlayerTopGradient'
 import { PLAYLIST_INLINE_STICKY_BAND_HEIGHT } from './PlaylistInlineHeader.styles'
@@ -88,6 +89,8 @@ describe('<PlaylistInlineStickyBand>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     playerFocusRequestAtom(getSharedTestCtx(), null)
+    queuePagerProgressSv.value = 0
+    queuePagerPageHeightSv.value = 0
     copyWorklets.length = 0
     jest
       .spyOn(Reanimated, 'useAnimatedStyle')
@@ -297,6 +300,25 @@ describe('<PlaylistInlineStickyBand>', () => {
 
     expect(copyStyle()).toEqual({
       transform: [{ translateY: -PLAYLIST_INLINE_COVER_BLOCK_HEIGHT }],
+    })
+  })
+
+  test('cancels the pager column travel so the copy stays on the window while the queue page slides', async () => {
+    queuePagerPageHeightSv.value = 480
+    queuePagerProgressSv.value = 0.5
+    const morphProgress = makeMutable(1)
+    await renderBand(0, { morphProgress })
+    const copyStyle = copyWorklets[0]
+
+    if (!copyStyle) throw new Error(COPY_WORKLET_MISSING)
+
+    expect(copyStyle()).toEqual({
+      transform: [{ translateY: -PLAYLIST_INLINE_COVER_BLOCK_HEIGHT - 240 }],
+    })
+
+    queuePagerProgressSv.value = 1
+    expect(copyStyle()).toEqual({
+      transform: [{ translateY: -PLAYLIST_INLINE_COVER_BLOCK_HEIGHT - 480 }],
     })
   })
 })

@@ -8,11 +8,7 @@ import { PLAYLIST_COMPACT_COVER_SIZE } from '../ui/FullscreenContent/PlaylistInl
 import { getFullscreenMiddleArea } from '../ui/FullscreenContent/useFullscreenCollapseStyles'
 import { MORPH_ARTWORK_END } from './getMorphPoses'
 import { getFullscreenFavoritesRect, getQueueCompactSlots } from './queueMorphGeometry'
-import {
-  getQueueLayerOffsetY,
-  getQueueMorphWeight,
-  getQueueMorphWindowProgress,
-} from './queueMorphPose'
+import { getQueueMorphWindowProgress } from './queueMorphPose'
 import { FULLSCREEN_TRACK_FONT_SIZE, getTrackTextHeight } from './trackTextMetrics'
 
 const makeGeometry = (overrides: Partial<ExpandFlightGeometry> = {}): ExpandFlightGeometry => ({
@@ -111,39 +107,11 @@ describe('getFullscreenFavoritesRect — TrackInfoRow favorites slot', () => {
   })
 })
 
-describe('queue morph flight window — parity and offsets', () => {
+describe('queue morph flight window', () => {
   test('normalizes progress into the shared artwork window', () => {
     expect(getQueueMorphWindowProgress(0)).toBe(0)
     expect(getQueueMorphWindowProgress(MORPH_ARTWORK_END / 2)).toBeCloseTo(0.5, 10)
     expect(getQueueMorphWindowProgress(MORPH_ARTWORK_END)).toBe(1)
     expect(getQueueMorphWindowProgress(1)).toBe(1)
-  })
-
-  test('attenuates the queue flight with the expand progress so a collapse chains cleanly', () => {
-    expect(getQueueMorphWeight(0, 1)).toBe(0)
-    expect(getQueueMorphWeight(MORPH_ARTWORK_END, 1)).toBe(1)
-    expect(getQueueMorphWeight(MORPH_ARTWORK_END / 2, 1)).toBeCloseTo(0.5, 10)
-    expect(getQueueMorphWeight(MORPH_ARTWORK_END, 0.5)).toBe(0.5)
-    expect(getQueueMorphWeight(MORPH_ARTWORK_END, 0)).toBe(0)
-  })
-
-  test('combines the queue scroll and pager column offsets with the morph progress', () => {
-    const PAGE = 500
-
-    expect(getQueueLayerOffsetY(0, 0, PAGE, 0, 1)).toBe(0)
-    expect(getQueueLayerOffsetY(0, 0, PAGE, 1, 1)).toBe(0)
-    expect(getQueueLayerOffsetY(40, 0, PAGE, 1, 1)).toBe(-40)
-    expect(getQueueLayerOffsetY(0, 0.5, PAGE, 1, 1)).toBe(250)
-    expect(getQueueLayerOffsetY(40, 0.5, PAGE, 1, 1)).toBe(210)
-    expect(getQueueLayerOffsetY(0, 1, PAGE, 1, 1)).toBe(PAGE)
-  })
-
-  test('scales both offsets with the queue progress and fades them out with the expand progress', () => {
-    const PAGE = 500
-
-    expect(getQueueLayerOffsetY(0, 1, PAGE, 0.5, 1)).toBe(PAGE / 2)
-    expect(getQueueLayerOffsetY(0, 1, PAGE, 1, 0.5)).toBe(PAGE / 2)
-    expect(getQueueLayerOffsetY(0, 1, PAGE, 1, 0)).toBe(0)
-    expect(getQueueLayerOffsetY(100, 1, PAGE, 1, 0)).toBe(0)
   })
 })

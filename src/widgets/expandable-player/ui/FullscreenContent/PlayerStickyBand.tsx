@@ -8,7 +8,8 @@ import Animated, {
 import { markListFocusExcluded } from 'shared/lib/list-navigation'
 import { useTheme } from 'shared/ui/theme'
 import { getBandCopyShift } from '../../lib/getBandCopyShift'
-import { getListEnterPose } from '../../lib/getMorphPoses'
+import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
+import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { PlayerBackdropSurface } from '../ExpandablePlayer/PlayerBackdropSurface'
 import { playlistInlineStyles, playlistInlineViewportOffset } from './PlaylistInlineView.styles'
@@ -34,6 +35,7 @@ const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.morphProgress - Queue morph progress (0 = cover, 1 = list), compensating the enter offset.
  * @param root0.onLayout - Reports the band cell height for the TV viewport trim.
+ * @param root0.pagerPage - Which pager page's column travel the band rides.
  * @param root0.pinOffset - Content Y at which the band pins.
  * @param root0.scrollY - Live list offset keeping the copy frame on the window;
  *   omit for a band that is a fixed sibling above its list (no shift needed).
@@ -45,6 +47,7 @@ export const PlayerStickyBand = ({
   insets,
   morphProgress,
   onLayout,
+  pagerPage = 'queue',
   pinOffset,
   scrollY,
 }: {
@@ -54,6 +57,7 @@ export const PlayerStickyBand = ({
   insets: { left: number; right: number; top: number }
   morphProgress?: SharedValue<number>
   onLayout?: (event: LayoutChangeEvent) => void
+  pagerPage?: 'history' | 'queue'
   pinOffset: number
   scrollY?: SharedValue<number>
 }) => {
@@ -62,13 +66,15 @@ export const PlayerStickyBand = ({
   const reducedMotion = useReducedMotion()
   const viewport = playlistInlineViewportOffset(insets)
   const copyStyle = useAnimatedStyle(() => {
-    const enterOffset = morphProgress
-      ? getListEnterPose(morphProgress.value, reducedMotion).translateY
-      : 0
+    const offset = getQueueFlightOffset({
+      morphQ: morphProgress?.value ?? 1,
+      pageHeight: queuePagerPageHeightSv.value,
+      pagerProgress: queuePagerProgressSv.value,
+      reducedMotion,
+      scrollY: scrollY?.value ?? 0,
+    })
 
-    return {
-      transform: [{ translateY: getBandCopyShift(scrollY?.value ?? 0, pinOffset, enterOffset) }],
-    }
+    return { transform: [{ translateY: getBandCopyShift(offset, pinOffset, pagerPage) }] }
   })
 
   return (
