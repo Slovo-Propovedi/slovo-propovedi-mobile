@@ -3,6 +3,7 @@ import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { getMiniPlayerGeometry } from '../../lib/getMiniPlayerGeometry'
+import { blendPillGroupValue, getPillGroupReveal } from '../../lib/pillGroupPose'
 import { getTrackTextHeight } from '../../lib/trackTextMetrics'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
@@ -411,36 +412,60 @@ describe('getLocalExpandTitlePose — per-axis container-local conversion', () =
   const flight = getExpandTitleFlightFromChannels(geometry)
   const channels = geometry
 
+  const expectedScreenTitle = (p: number) => {
+    const rest = getExpandTitlePose(0, flight)
+    const solo = getExpandTitlePose(p, flight)
+    const reveal = getPillGroupReveal(p)
+    const [{ translateX }, { translateY }] = getContainerTransformStyle(p, channels)
+    const restGlyphX = rest.clipScaleX * rest.contentScaleX
+    const restGlyphY = rest.clipScaleY * rest.contentScaleY
+    const soloGlyphX = solo.clipScaleX * solo.contentScaleX
+    const soloGlyphY = solo.clipScaleY * solo.contentScaleY
+    const clipScaleX = blendPillGroupValue(rest.clipScaleX, solo.clipScaleX, reveal)
+    const clipScaleY = blendPillGroupValue(rest.clipScaleY, solo.clipScaleY, reveal)
+    const glyphX = blendPillGroupValue(restGlyphX, soloGlyphX, reveal)
+    const glyphY = blendPillGroupValue(restGlyphY, soloGlyphY, reveal)
+
+    return {
+      clipScaleX,
+      clipScaleY,
+      contentScaleX: glyphX / clipScaleX,
+      contentScaleY: glyphY / clipScaleY,
+      left: blendPillGroupValue(
+        flight.containerLeft + flight.fullRect.left + rest.translateX,
+        translateX + flight.fullRect.left + solo.translateX,
+        reveal,
+      ),
+      top: blendPillGroupValue(
+        flight.containerTop + flight.fullRect.top + rest.translateY,
+        translateY + flight.fullRect.top + solo.translateY,
+        reveal,
+      ),
+    }
+  }
+
   test('divides clip scales per axis and keeps the content compensation', () => {
     for (const p of [0, 0.1, 0.5, 0.9, 0.95, 1]) {
-      const pose = getExpandTitlePose(p, flight)
+      const pose = expectedScreenTitle(p)
       const local = getLocalExpandTitlePose(p, flight, channels)
       const [, , { scaleX }, { scaleY }] = getContainerTransformStyle(p, channels)
 
       expect(local.clipScaleX * scaleX).toBeCloseTo(pose.clipScaleX, 9)
       expect(local.clipScaleY * scaleY).toBeCloseTo(pose.clipScaleY, 9)
-      expect(local.contentScaleX).toBe(pose.contentScaleX)
-      expect(local.contentScaleY).toBe(pose.contentScaleY)
+      expect(local.contentScaleX).toBeCloseTo(pose.contentScaleX, 9)
+      expect(local.contentScaleY).toBeCloseTo(pose.contentScaleY, 9)
     }
   })
 
-  test('composes to the legacy screen block rect and glyph scale at sampled progress', () => {
+  test('composes to the pill group screen block rect and glyph scale at sampled progress', () => {
     for (const p of [0, 0.05, 0.25, 0.5, 0.75, 0.9, 0.95, 1]) {
-      const pose = getExpandTitlePose(p, flight)
+      const pose = expectedScreenTitle(p)
       const local = getLocalExpandTitlePose(p, flight, channels)
       const [{ translateX: cTx }, { translateY: cTy }, { scaleX }, { scaleY }] =
         getContainerTransformStyle(p, channels)
-      const legacyContainerLeft = flight.containerLeft * (1 - p)
-      const legacyContainerTop = flight.containerTop * (1 - p)
 
-      expect(cTx + scaleX * (flight.fullRect.left + local.translateX)).toBeCloseTo(
-        legacyContainerLeft + flight.fullRect.left + pose.translateX,
-        9,
-      )
-      expect(cTy + scaleY * (flight.fullRect.top + local.translateY)).toBeCloseTo(
-        legacyContainerTop + flight.fullRect.top + pose.translateY,
-        9,
-      )
+      expect(cTx + scaleX * (flight.fullRect.left + local.translateX)).toBeCloseTo(pose.left, 9)
+      expect(cTy + scaleY * (flight.fullRect.top + local.translateY)).toBeCloseTo(pose.top, 9)
       expect(scaleX * local.clipScaleX).toBeCloseTo(pose.clipScaleX, 9)
       expect(scaleY * local.clipScaleY).toBeCloseTo(pose.clipScaleY, 9)
       expect(scaleX * local.clipScaleX * local.contentScaleX).toBeCloseTo(

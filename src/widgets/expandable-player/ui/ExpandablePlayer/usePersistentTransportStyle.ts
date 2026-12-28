@@ -5,12 +5,11 @@ import {
   useDerivedValue,
   useReducedMotion,
 } from 'react-native-reanimated'
-import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { COLORS, type ThemeColors } from 'shared/ui/theme'
 import { clamp01 } from '../../lib/expandStages'
-import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
-import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY'
+import { getPillTuckScreenY } from '../../lib/pillGroupPose'
+import { usePillTuckDrivers } from '../../lib/usePillTuckDrivers'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
@@ -44,8 +43,7 @@ export const usePersistentTransportStyle = ({
   const reducedMotion = useReducedMotion()
   const channels = useExpandFlightGeometry()
   const derivedFlight = useExpandFlightDerived()
-  const focusProgress = searchFocusMorphDriver.progress
-  const pillShift = useMiniPillShiftTranslateY(tabBarHeight)
+  const { focusProgress, pillShift } = usePillTuckDrivers(tabBarHeight)
   const fullScreenHeight = windowHeight
   const fullscreen = getFullscreenTransportGeometry({
     bottomInset: bottomPadding,
@@ -57,7 +55,7 @@ export const usePersistentTransportStyle = ({
   const localPose = useDerivedValue(() => {
     const flight = derivedFlight?.value.transport ?? getExpandTransportFlightFromChannels(channels)
     const p = progress.value
-    const tuckY = (MINI_PILL_TUCK_DISTANCE * focusProgress.value + pillShift.value) * (1 - p)
+    const tuckY = getPillTuckScreenY(focusProgress.value, pillShift.value, p)
 
     return getLocalExpandTransportPose(p, flight, channels, reducedMotion, tuckY)
   })

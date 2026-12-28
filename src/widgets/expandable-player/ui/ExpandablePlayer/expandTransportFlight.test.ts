@@ -3,6 +3,7 @@ import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/theme'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { getMiniPlayerGeometry } from '../../lib/getMiniPlayerGeometry'
+import { blendPillGroupValue, getPillGroupReveal } from '../../lib/pillGroupPose'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { PLAYER_ROWS_GAP } from '../FullscreenContent/expandedControlsStyles'
 import { getExpandTitleEase, getExpandTitleScaleEase } from './expandTitleEase'
@@ -519,6 +520,8 @@ describe('getLocalExpandTransportPose', () => {
 
       for (const progress of [0, 0.25, wait, 0.5, 0.9, 1]) {
         const screenPose = getExpandTransportPose(progress, flight)
+        const restPose = getExpandTransportPose(0, flight)
+        const reveal = getPillGroupReveal(progress)
         const localPose = getLocalExpandTransportPose(progress, flight, geometry, false, TUCK_Y)
         const [{ translateX }, { translateY }, { scaleX }, { scaleY }] = getContainerTransformStyle(
           progress,
@@ -530,12 +533,29 @@ describe('getLocalExpandTransportPose', () => {
           const local = localPose[kind]
           const composedCenterX = translateX + scaleX * (full.centerX + local.translateX)
           const composedCenterY = translateY + scaleY * (full.centerY + local.translateY)
+          const expectedCenterX = blendPillGroupValue(
+            restPose[kind].centerX,
+            screenPose[kind].centerX,
+            reveal,
+          )
+          const expectedCenterY =
+            blendPillGroupValue(restPose[kind].centerY, screenPose[kind].centerY, reveal) + TUCK_Y
+          const expectedScale = blendPillGroupValue(
+            restPose[kind].scale,
+            screenPose[kind].scale,
+            reveal,
+          )
+          const expectedOpacity = blendPillGroupValue(
+            restPose[kind].opacity,
+            screenPose[kind].opacity,
+            reveal,
+          )
 
-          expect(composedCenterX).toBeCloseTo(screenPose[kind].centerX, 6)
-          expect(composedCenterY).toBeCloseTo(screenPose[kind].centerY + TUCK_Y, 6)
-          expect(local.scaleX * scaleX).toBeCloseTo(screenPose[kind].scale, 6)
-          expect(local.scaleY * scaleY).toBeCloseTo(screenPose[kind].scale, 6)
-          expect(local.opacity).toBe(screenPose[kind].opacity)
+          expect(composedCenterX).toBeCloseTo(expectedCenterX, 6)
+          expect(composedCenterY).toBeCloseTo(expectedCenterY, 6)
+          expect(local.scaleX * scaleX).toBeCloseTo(expectedScale, 6)
+          expect(local.scaleY * scaleY).toBeCloseTo(expectedScale, 6)
+          expect(local.opacity).toBeCloseTo(expectedOpacity, 6)
         }
       }
     }

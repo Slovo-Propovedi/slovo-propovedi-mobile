@@ -7,6 +7,7 @@ import {
   type ContainerTransformChannels,
   getContainerTransformStyle,
 } from '../../lib/getContainerTransformStyle'
+import { blendPillGroupValue, getPillGroupReveal } from '../../lib/pillGroupPose'
 import {
   type ExpandTransportButtonPose,
   type ExpandTransportFlight,
@@ -33,10 +34,11 @@ interface ExpandTransportLocalPose {
 
 /**
  * Converts the screen-space transport poses into the static fullscreen
- * container's local coordinates through the shared M1 local-pose helpers.
- * The optional tuckScreenY offset is applied in screen space before the Y
- * conversion, so the pill tuck/search slide lands at the same screen distance.
- * Worklet-safe.
+ * container's local coordinates through the shared M1 local-pose helpers. The
+ * transport stays locked to the pill row group for the first slice of the
+ * flight and blends into its solo staged flight after that, so it moves with
+ * the cover and title near the pill. The optional tuckScreenY offset is applied
+ * in screen space before the Y conversion. Worklet-safe.
  * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param flight - Transport flight derived from the shared channels.
  * @param channels - Pre-paint window geometry channels.
@@ -51,35 +53,38 @@ export const getLocalExpandTransportPose = (
   tuckScreenY = 0,
 ): ExpandTransportLocalPose => {
   'worklet'
-  const pose = getExpandTransportPose(progress, flight, reducedMotion)
+  const solo = getExpandTransportPose(progress, flight, reducedMotion)
+  const rest = getExpandTransportPose(0, flight, reducedMotion)
+  const reveal = reducedMotion ? 1 : getPillGroupReveal(progress)
   const [{ translateX }, { translateY }, { scaleX }, { scaleY }] = getContainerTransformStyle(
     progress,
     channels,
   )
   const toLocal = (
-    button: ExpandTransportButtonPose,
+    restButton: ExpandTransportButtonPose,
+    soloButton: ExpandTransportButtonPose,
     full: ExpandTransportSlot,
   ): ExpandTransportLocalButtonPose => {
     'worklet'
+    const centerX = blendPillGroupValue(restButton.centerX, soloButton.centerX, reveal)
+    const centerY =
+      blendPillGroupValue(restButton.centerY, soloButton.centerY, reveal) + tuckScreenY
+    const scale = blendPillGroupValue(restButton.scale, soloButton.scale, reveal)
+    const opacity = blendPillGroupValue(restButton.opacity, soloButton.opacity, reveal)
 
     return {
-      opacity: button.opacity,
-      scaleX: getContainerLocalScale(button.scale, scaleX),
-      scaleY: getContainerLocalScale(button.scale, scaleY),
-      translateX: getContainerLocalPoseX(button.centerX, translateX, scaleX, full.centerX),
-      translateY: getContainerLocalPoseY(
-        button.centerY + tuckScreenY,
-        translateY,
-        scaleY,
-        full.centerY,
-      ),
+      opacity,
+      scaleX: getContainerLocalScale(scale, scaleX),
+      scaleY: getContainerLocalScale(scale, scaleY),
+      translateX: getContainerLocalPoseX(centerX, translateX, scaleX, full.centerX),
+      translateY: getContainerLocalPoseY(centerY, translateY, scaleY, full.centerY),
     }
   }
 
   const toLocalPose = (button: keyof ExpandTransportPose) => {
     'worklet'
 
-    return toLocal(pose[button], flight.full[button])
+    return toLocal(rest[button], solo[button], flight.full[button])
   }
 
   return { next: toLocalPose('next'), play: toLocalPose('play'), prev: toLocalPose('prev') }

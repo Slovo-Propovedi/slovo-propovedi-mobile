@@ -163,7 +163,7 @@ describe('title flight across the collapse settle into a slow re-expand', () => 
         useResting,
       )
 
-      expect(frame.top).toBeLessThan(previousTop)
+      expect(frame.top).toBeLessThanOrEqual(previousTop)
       expect(frame.top).toBeLessThanOrEqual(restTop)
       expect(frame.bottom).toBeLessThanOrEqual(frame.containerBottom)
       previousTop = frame.top

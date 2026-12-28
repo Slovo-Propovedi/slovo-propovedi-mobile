@@ -21,6 +21,7 @@ import { usePersistentTitleStyle } from './usePersistentTitleStyle'
  * @param root0.morphProgress - Queue morph progress (0 = cover, 1 = list).
  * @param root0.playlist - Playlist supplying the subtitle fallback chain.
  * @param root0.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
+ * @param root0.tabBarHeight - Measured height of the floating tab row.
  */
 export const PersistentTitleBlock = ({
   accessible = true,
@@ -29,6 +30,7 @@ export const PersistentTitleBlock = ({
   morphProgress,
   playlist,
   progress,
+  tabBarHeight,
 }: {
   accessible?: boolean
   audio: AudioPlayerData
@@ -36,6 +38,7 @@ export const PersistentTitleBlock = ({
   morphProgress?: SharedValue<number>
   playlist: null | PlaylistData
   progress: SharedValue<number>
+  tabBarHeight: number
 }) => {
   const { currentTheme } = useTheme()
   const zeroMorph = useSharedValue(0)
@@ -44,6 +47,7 @@ export const PersistentTitleBlock = ({
     isQueueSurface,
     morphProgress: morphProgress ?? zeroMorph,
     progress,
+    tabBarHeight,
   })
   const subtitle = getPlayerSubtitle(audio, playlist)
   const hidden = !accessible || titleStyle.isHidden

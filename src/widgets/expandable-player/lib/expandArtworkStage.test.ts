@@ -8,6 +8,7 @@ import { getExpandArtworkLocalPose } from './expandArtworkLocalPose'
 import { getArtworkMidProgress, getExpandArtworkPose } from './expandArtworkStage'
 import { getContainerGeometryStyle } from './getContainerGeometryStyle'
 import { getContainerTransformStyle } from './getContainerTransformStyle'
+import { blendPillGroupValue, getPillGroupReveal } from './pillGroupPose'
 
 const WINDOW = { height: 800, width: 400 }
 const TAB_BAR_HEIGHT = 98
@@ -243,9 +244,31 @@ const channels = {
 describe('getExpandArtworkLocalPose — per-axis container-local conversion', () => {
   const derived = flight()
 
+  const expectedScreenPose = (p: number) => {
+    const rest = getExpandArtworkPose(0, derived)
+    const solo = getExpandArtworkPose(p, derived)
+    const reveal = getPillGroupReveal(p)
+    const [{ translateX }, { translateY }] = getContainerTransformStyle(p, channels)
+
+    return {
+      centerX: blendPillGroupValue(
+        derived.sheetLeft + derived.endCenterX + rest.translateX,
+        translateX + derived.endCenterX + solo.translateX,
+        reveal,
+      ),
+      centerY: blendPillGroupValue(
+        derived.sheetTop + derived.endCenterY + rest.translateY,
+        translateY + derived.endCenterY + solo.translateY,
+        reveal,
+      ),
+      radius: blendPillGroupValue(rest.radius, solo.radius, reveal),
+      scale: blendPillGroupValue(rest.scale, solo.scale, reveal),
+    }
+  }
+
   test('divides the visual scale by each container axis scale', () => {
     for (const p of [0, MID / 2, MID, (1 + MID) / 2, 1]) {
-      const pose = getExpandArtworkPose(p, derived)
+      const pose = expectedScreenPose(p)
       const local = getExpandArtworkLocalPose(p, derived, channels)
       const [, , { scaleX }, { scaleY }] = getContainerTransformStyle(p, channels)
 
@@ -254,22 +277,15 @@ describe('getExpandArtworkLocalPose — per-axis container-local conversion', ()
     }
   })
 
-  test('composes to the legacy screen centre at every sampled progress', () => {
+  test('composes to the pill group screen centre at every sampled progress', () => {
     for (const p of [0, MID / 2, MID, (1 + MID) / 2, 0.9, 1]) {
-      const pose = getExpandArtworkPose(p, derived)
-      const legacy = getContainerGeometryStyle({ ...flightInput, progress: p })
+      const pose = expectedScreenPose(p)
       const local = getExpandArtworkLocalPose(p, derived, channels)
       const [{ translateX: cTx }, { translateY: cTy }, { scaleX }, { scaleY }] =
         getContainerTransformStyle(p, channels)
 
-      expect(cTx + scaleX * (derived.endCenterX + local.translateX)).toBeCloseTo(
-        legacy.left + derived.endCenterX + pose.translateX,
-        9,
-      )
-      expect(cTy + scaleY * (derived.endCenterY + local.translateY)).toBeCloseTo(
-        legacy.top + derived.endCenterY + pose.translateY,
-        9,
-      )
+      expect(cTx + scaleX * (derived.endCenterX + local.translateX)).toBeCloseTo(pose.centerX, 9)
+      expect(cTy + scaleY * (derived.endCenterY + local.translateY)).toBeCloseTo(pose.centerY, 9)
     }
   })
 
@@ -289,7 +305,7 @@ describe('getExpandArtworkLocalPose — per-axis container-local conversion', ()
   test('keeps the scalar local radius (it projects circular under uniform visual scale)', () => {
     const p = (1 + MID) / 2
     const local = getExpandArtworkLocalPose(p, derived, channels)
-    const pose = getExpandArtworkPose(p, derived)
+    const pose = expectedScreenPose(p)
     const [{ scaleX }, { scaleY }] = [
       getContainerTransformStyle(p, channels)[2],
       getContainerTransformStyle(p, channels)[3],

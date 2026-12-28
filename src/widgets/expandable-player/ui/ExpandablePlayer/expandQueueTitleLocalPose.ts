@@ -23,6 +23,7 @@ const ratio = (part: number, whole: number): number => {
  * @param channels - Pre-paint window geometry channels.
  * @param reducedMotion - Whether the system asks for reduced motion.
  * @param queueFlight - Composite queue flight offset (weight + content offset).
+ * @param tuckScreenY - Screen-space tuck/pill-shift offset in dp.
  */
 export const getLocalQueueTitlePose = (
   progress: number,
@@ -30,9 +31,10 @@ export const getLocalQueueTitlePose = (
   channels: ExpandFlightGeometry,
   reducedMotion = false,
   queueFlight?: QueueFlightOffset,
+  tuckScreenY = 0,
 ): ExpandTitleLocalPose => {
   'worklet'
-  const base = getLocalExpandTitlePose(progress, flight, channels, reducedMotion)
+  const base = getLocalExpandTitlePose(progress, flight, channels, reducedMotion, tuckScreenY)
   if (!queueFlight || queueFlight.weight <= 0 || progress <= 0) return base
 
   const weight = queueFlight.weight

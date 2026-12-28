@@ -118,6 +118,7 @@ const renderTitle = async (
     <ExpandFlightProvider value={geometry}>
       <PersistentTitleBlock
         audio={AUDIO}
+        tabBarHeight={98}
         playlist={PLAYLIST}
         progress={progress}
         accessible={isAccessible}
@@ -255,6 +256,7 @@ describe('<PersistentTitleBlock> queue pose', () => {
         <PersistentTitleBlock
           accessible
           audio={AUDIO}
+          tabBarHeight={98}
           playlist={PLAYLIST}
           progress={progressSv}
           morphProgress={morphSv}
@@ -371,6 +373,7 @@ describe('<PersistentTitleBlock> queue pose', () => {
           accessible
           audio={AUDIO}
           isQueueSurface
+          tabBarHeight={98}
           playlist={PLAYLIST}
           progress={full.progressSv}
           morphProgress={full.morphSv}
@@ -386,6 +389,7 @@ describe('<PersistentTitleBlock> queue pose', () => {
           accessible
           audio={AUDIO}
           isQueueSurface
+          tabBarHeight={98}
           playlist={PLAYLIST}
           progress={full.progressSv}
           morphProgress={full.morphSv}
@@ -440,6 +444,7 @@ describe('<PersistentTitleBlock> queue pose', () => {
         <PersistentTitleBlock
           accessible
           audio={AUDIO}
+          tabBarHeight={98}
           playlist={PLAYLIST}
           isQueueSurface={false}
           progress={view.progressSv}
@@ -460,6 +465,7 @@ describe('<PersistentTitleBlock> queue pose', () => {
           accessible
           audio={AUDIO}
           isQueueSurface
+          tabBarHeight={98}
           playlist={PLAYLIST}
           progress={progressSv}
           morphProgress={morphSv}
@@ -481,6 +487,7 @@ describe('<PersistentTitleBlock> queue pose', () => {
             accessible
             audio={AUDIO}
             isQueueSurface
+            tabBarHeight={98}
             playlist={PLAYLIST}
             progress={progressSv}
             morphProgress={morphSv}
@@ -605,6 +612,7 @@ describe('<PersistentTitleBlock> queue pose', () => {
             accessible
             audio={AUDIO}
             isQueueSurface
+            tabBarHeight={98}
             playlist={PLAYLIST}
             progress={view.progressSv}
             morphProgress={view.morphSv}

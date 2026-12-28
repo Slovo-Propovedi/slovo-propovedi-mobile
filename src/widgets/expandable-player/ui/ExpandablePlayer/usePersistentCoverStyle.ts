@@ -1,13 +1,12 @@
 import { useAtom } from '@reatom/npm-react'
 import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
-import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
+import { getPillTuckScreenY } from '../../lib/pillGroupPose'
 import { getQueueClipWindow } from '../../lib/queueClipWindow'
 import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
-import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY'
+import { usePillTuckDrivers } from '../../lib/usePillTuckDrivers'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
@@ -52,8 +51,7 @@ export const usePersistentCoverStyle = ({
   const channels = useExpandFlightGeometry()
   const derivedFlight = useExpandFlightDerived()
   // Shared values only: driver objects carry the Reatom atom Worklets freezes.
-  const focusProgress = searchFocusMorphDriver.progress
-  const pillShift = useMiniPillShiftTranslateY(tabBarHeight)
+  const { focusProgress, pillShift } = usePillTuckDrivers(tabBarHeight)
   const middleArea = getFullscreenMiddleArea(
     { height: windowHeight, width: windowWidth },
     bottomPadding,
@@ -74,7 +72,7 @@ export const usePersistentCoverStyle = ({
   const poseStyle = useAnimatedStyle(() => {
     const flight = derivedFlight?.value.artwork ?? getExpandArtworkFlightFromChannels(channels)
     const p = progress.value
-    const tuckY = (MINI_PILL_TUCK_DISTANCE * focusProgress.value + pillShift.value) * (1 - p)
+    const tuckY = getPillTuckScreenY(focusProgress.value, pillShift.value, p)
     const clip = getQueueClipWindow({
       clipTop,
       expandProgress: p,

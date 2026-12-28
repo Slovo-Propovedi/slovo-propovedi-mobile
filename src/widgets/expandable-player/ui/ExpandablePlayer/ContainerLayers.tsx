@@ -72,6 +72,7 @@ export const ContainerLayers = (props: ContainerViewProps) => {
         playlist={playlist}
         progress={progress}
         accessible={expanded}
+        tabBarHeight={tabBarHeight}
         morphProgress={morphProgress}
         isQueueSurface={isQueueSurface}
       />

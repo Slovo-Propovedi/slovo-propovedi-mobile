@@ -9,6 +9,7 @@ import {
   type ContainerTransformChannels,
   getContainerTransformStyle,
 } from './getContainerTransformStyle'
+import { blendPillGroupValue, getPillGroupReveal } from './pillGroupPose'
 
 /** Per-axis container-local cover pose under the transform model. */
 interface ExpandArtworkLocalPose {
@@ -22,12 +23,12 @@ interface ExpandArtworkLocalPose {
 
 /**
  * Converts the screen-space cover pose into the static fullscreen container's
- * local coordinates: translations through the M1 local-pose helpers, visual
- * scale divided per axis (so the projected visual scale is preserved), and the
- * scalar local radius kept pre-division (the net visual scale stays uniform, so
- * the corner projects circular). The screen-space `tuckY`/`pillShift` offset is
- * added before the Y conversion so it lands at the same screen distance.
- * Worklet-safe: called directly from the cover's animated style.
+ * local coordinates. The cover stays locked to the pill row group for the
+ * first slice of the flight and blends into its solo sheet-riding arc after
+ * that, so it never trails the pill title/transport near the pill. The
+ * screen-space `tuckY`/`pillShift` offset is added before the Y conversion so
+ * it lands at the same screen distance. Worklet-safe: called directly from the
+ * cover's animated style.
  * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param flight - Screen-space cover flight geometry.
  * @param channels - Pre-paint window geometry channels.
@@ -42,19 +43,27 @@ export const getExpandArtworkLocalPose = (
   tuckScreenY = 0,
 ): ExpandArtworkLocalPose => {
   'worklet'
-  const pose = getExpandArtworkPose(progress, flight, reducedMotion)
   const [{ translateX }, { translateY }, { scaleX }, { scaleY }] = getContainerTransformStyle(
     progress,
     channels,
   )
-  const screenCenterX = translateX + flight.endCenterX + pose.translateX
-  const screenCenterY = translateY + flight.endCenterY + pose.translateY + tuckScreenY
+  const soloPose = getExpandArtworkPose(progress, flight, reducedMotion)
+  const restPose = getExpandArtworkPose(0, flight, reducedMotion)
+  const reveal = reducedMotion ? 1 : getPillGroupReveal(progress)
+  const soloScreenX = translateX + flight.endCenterX + soloPose.translateX
+  const soloScreenY = translateY + flight.endCenterY + soloPose.translateY
+  const restScreenX = flight.sheetLeft + flight.endCenterX + restPose.translateX
+  const restScreenY = flight.sheetTop + flight.endCenterY + restPose.translateY
+  const screenCenterX = blendPillGroupValue(restScreenX, soloScreenX, reveal)
+  const screenCenterY = blendPillGroupValue(restScreenY, soloScreenY, reveal) + tuckScreenY
+  const scale = blendPillGroupValue(restPose.scale, soloPose.scale, reveal)
+  const radius = blendPillGroupValue(restPose.radius, soloPose.radius, reveal)
 
   return {
-    opacity: pose.opacity,
-    radius: pose.radius,
-    scaleX: getContainerLocalScale(pose.scale, scaleX),
-    scaleY: getContainerLocalScale(pose.scale, scaleY),
+    opacity: soloPose.opacity,
+    radius,
+    scaleX: getContainerLocalScale(scale, scaleX),
+    scaleY: getContainerLocalScale(scale, scaleY),
     translateX: getContainerLocalPoseX(screenCenterX, translateX, scaleX, flight.endCenterX),
     translateY: getContainerLocalPoseY(screenCenterY, translateY, scaleY, flight.endCenterY),
   }

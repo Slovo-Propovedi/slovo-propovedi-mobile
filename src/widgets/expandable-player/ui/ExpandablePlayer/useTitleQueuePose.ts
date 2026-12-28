@@ -1,4 +1,5 @@
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated'
+import { getPillTuckScreenY } from '../../lib/pillGroupPose'
 import { getQueueClipWindow } from '../../lib/queueClipWindow'
 import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
@@ -21,6 +22,8 @@ import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChan
  * @param input.morphProgress - Queue morph progress (0 = cover, 1 = list).
  * @param input.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param input.reducedMotion - Whether the system asks for reduced motion.
+ * @param input.tuckFocusProgress - Search-focus tuck progress driver.
+ * @param input.tuckPillShift - Compact ↔ wide layout slide driver.
  */
 export const useTitleQueuePose = ({
   channels,
@@ -30,6 +33,8 @@ export const useTitleQueuePose = ({
   morphProgress,
   progress,
   reducedMotion,
+  tuckFocusProgress,
+  tuckPillShift,
 }: {
   channels: ExpandFlightGeometry
   clipTop: number
@@ -38,6 +43,8 @@ export const useTitleQueuePose = ({
   morphProgress: SharedValue<number>
   progress: SharedValue<number>
   reducedMotion: boolean
+  tuckFocusProgress: SharedValue<number>
+  tuckPillShift: SharedValue<number>
 }) =>
   useDerivedValue(() => {
     const flight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
@@ -64,6 +71,7 @@ export const useTitleQueuePose = ({
         reducedMotion,
         scrollY: playlistScrollYSv.value,
       }),
+      getPillTuckScreenY(tuckFocusProgress.value, tuckPillShift.value, p),
     )
 
     return { ...titlePose, translateY: titlePose.translateY + clip.layerOffsetY }
