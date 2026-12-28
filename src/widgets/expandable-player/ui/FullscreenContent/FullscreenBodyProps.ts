@@ -20,6 +20,7 @@ export interface FullscreenBodyProps {
   headerStyle: AnimatedStyle<ViewStyle>
   insets: { left: number; right: number; top: number }
   isExpanded: boolean
+  isExpandedSettled: boolean
   /** Whether the cover ↔ queue morph is in flight. */
   isMorphing: boolean
   /** Queue morph progress (0 = cover, 1 = list). */

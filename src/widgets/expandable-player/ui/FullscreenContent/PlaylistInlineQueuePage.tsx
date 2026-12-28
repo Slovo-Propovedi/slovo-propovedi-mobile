@@ -23,6 +23,7 @@ import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.isCascadeOpen - Whether rows fade in one by one on this cold open.
  * @param root0.isMorphing - Whether the cover/queue morph is in flight.
+ * @param root0.isOpen - Whether the queue is the open surface (not pre-mounted only).
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal.
  * @param root0.onOpenHistory - Opens the history page (non-touch entry).
  * @param root0.playlist - Queue playlist.
@@ -39,6 +40,7 @@ export const PlaylistInlineQueuePage = ({
   insets,
   isCascadeOpen,
   isMorphing,
+  isOpen,
   onAddToPlaylist,
   onOpenHistory,
   playlist,
@@ -54,6 +56,7 @@ export const PlaylistInlineQueuePage = ({
   insets: { left: number; right: number; top: number }
   isCascadeOpen: boolean
   isMorphing: boolean
+  isOpen: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onOpenHistory?: () => void
   playlist: PlaylistData
@@ -61,13 +64,15 @@ export const PlaylistInlineQueuePage = ({
   sheetContainerRef?: React.RefObject<null | ViewInstance>
 }) => (
   <PlaylistInlineList
+    isOpen={isOpen}
     scrollY={scrollY}
     playlist={playlist}
     enterStyle={enterStyle}
     currentAudioId={audio.id}
-    isListSettled={!isMorphing}
     isCascadeOpen={isCascadeOpen}
     onAddToPlaylist={onAddToPlaylist}
+    isQueueActive={isOpen || isMorphing}
+    isListSettled={!isMorphing && isOpen}
     headerBlockHeight={headerBlockHeight}
     sheetContainerRef={sheetContainerRef}
     listHeader={

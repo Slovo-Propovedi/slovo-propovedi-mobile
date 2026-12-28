@@ -27,6 +27,7 @@ export const PlaylistInlineView = memo(
     blurhash,
     insets,
     isMorphing = false,
+    isOpen = false,
     morphProgress,
     onAddToPlaylist,
     playlist,
@@ -37,6 +38,7 @@ export const PlaylistInlineView = memo(
     blurhash?: null | string
     insets: { left: number; right: number; top: number }
     isMorphing?: boolean
+    isOpen?: boolean
     morphProgress: SharedValue<number>
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
     playlist: PlaylistData
@@ -72,6 +74,7 @@ export const PlaylistInlineView = memo(
       <View style={playlistInlineRoot(insets)}>
         <QueuePager
           insets={insets}
+          isOpen={isOpen}
           audioId={audio.id}
           blurhash={blurhash}
           queueScrollY={scrollY}
@@ -81,6 +84,7 @@ export const PlaylistInlineView = memo(
             <PlaylistInlineQueuePage
               audio={audio}
               insets={insets}
+              isOpen={isOpen}
               scrollY={scrollY}
               blurhash={blurhash}
               playlist={playlist}

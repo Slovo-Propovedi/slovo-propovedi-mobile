@@ -9,9 +9,18 @@ import { useQueueRowEntrance } from './useQueueRowEntrance'
  * @param root0 - Wrapper props.
  * @param root0.children - The queue row.
  * @param root0.index - Row index used for the stagger delay.
+ * @param root0.isActive - Whether the queue surface is open/in flight.
  */
-export const QueueRowCascade = ({ children, index }: { children: ReactNode; index: number }) => {
-  const entranceStyle = useQueueRowEntrance(index, true)
+export const QueueRowCascade = ({
+  children,
+  index,
+  isActive = true,
+}: {
+  children: ReactNode
+  index: number
+  isActive?: boolean
+}) => {
+  const entranceStyle = useQueueRowEntrance(index, true, isActive)
 
   return <Animated.View style={entranceStyle}>{children}</Animated.View>
 }

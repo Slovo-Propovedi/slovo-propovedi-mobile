@@ -8,14 +8,6 @@ import { getFullscreenMiddleArea } from '../ui/FullscreenContent/useFullscreenCo
 import { getFullscreenArtworkFit } from './fullscreenArtworkLayout'
 import { FULLSCREEN_TRACK_FONT_SIZE, getTrackTextHeight } from './trackTextMetrics'
 
-/** Compact-row slots plus the panel clip edge, in window coordinates. */
-export interface QueueCompactSlots {
-  clipTop: number
-  cover: QueueSquare
-  favorites: QueueRect
-  title: QueueRect
-}
-
 /** Screen rectangle of one persistent layer slot. */
 export interface QueueRect {
   height: number
@@ -29,6 +21,14 @@ export interface QueueSquare {
   left: number
   size: number
   top: number
+}
+
+/** Compact-row slots plus the panel clip edge, in window coordinates. */
+interface QueueCompactSlots {
+  clipTop: number
+  cover: QueueSquare
+  favorites: QueueRect
+  title: QueueRect
 }
 
 /**

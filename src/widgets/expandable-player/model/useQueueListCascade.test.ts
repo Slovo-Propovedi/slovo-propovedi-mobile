@@ -3,11 +3,15 @@ import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { isQueueListWarmedAtom } from './queueListWarmed'
 import { useQueueListCascade } from './useQueueListCascade'
 
-const renderCascade = (ctx: ReturnType<typeof createCtx>, isMorphing: boolean) =>
-  renderHookWithProviders(({ morphing }: { morphing: boolean }) => useQueueListCascade(morphing), {
-    ctx,
-    initialProps: { morphing: isMorphing },
-  })
+const renderCascade = (ctx: ReturnType<typeof createCtx>, isMorphing: boolean, isOpen = true) =>
+  renderHookWithProviders(
+    ({ morphing, open }: { morphing: boolean; open: boolean }) =>
+      useQueueListCascade(morphing, open),
+    {
+      ctx,
+      initialProps: { morphing: isMorphing, open: isOpen },
+    },
+  )
 
 describe('useQueueListCascade', () => {
   test('returns the cascade flag for the first open while the morph is in flight', async () => {
@@ -22,7 +26,7 @@ describe('useQueueListCascade', () => {
     const ctx = createCtx()
     const { rerender, result } = await renderCascade(ctx, true)
 
-    await rerender({ morphing: false })
+    await rerender({ morphing: false, open: true })
 
     expect(ctx.get(isQueueListWarmedAtom)).toBe(true)
     // The current open keeps its captured mode: the list does not flip
@@ -46,7 +50,7 @@ describe('useQueueListCascade', () => {
     const second = await renderCascade(ctx, true)
     expect(second.result.current).toBe(false)
 
-    await second.rerender({ morphing: false })
+    await second.rerender({ morphing: false, open: true })
     expect(ctx.get(isQueueListWarmedAtom)).toBe(true)
     expect(second.result.current).toBe(false)
 
@@ -61,5 +65,20 @@ describe('useQueueListCascade', () => {
 
     // No timer advance before the check: a settled first mount warms at once.
     expect(ctx.get(isQueueListWarmedAtom)).toBe(true)
+  })
+
+  test('keeps a pre-mounted closed queue unwarmed until the queue actually opens', async () => {
+    const ctx = createCtx()
+    const { rerender, result } = await renderCascade(ctx, false, false)
+
+    expect(result.current).toBe(true)
+    expect(ctx.get(isQueueListWarmedAtom)).toBe(false)
+
+    await rerender({ morphing: true, open: true })
+    expect(ctx.get(isQueueListWarmedAtom)).toBe(false)
+
+    await rerender({ morphing: false, open: true })
+    expect(ctx.get(isQueueListWarmedAtom)).toBe(true)
+    expect(result.current).toBe(true)
   })
 })

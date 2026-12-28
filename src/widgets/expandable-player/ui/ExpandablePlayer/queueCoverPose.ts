@@ -12,7 +12,7 @@ import { getQueueSquareFlight } from '../../lib/queueMorphPose'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 
 /** Container-local cover pose, including the cover ↔ queue flight. */
-export interface QueueCoverLocalPose {
+interface QueueCoverLocalPose {
   borderRadius: number
   scaleX: number
   scaleY: number

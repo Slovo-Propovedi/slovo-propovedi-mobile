@@ -90,4 +90,37 @@ describe('useMorphTransition', () => {
     )
     expect(requireProgress().value).toBe(0)
   })
+
+  test('keeps the morph flag until the UI-thread timing finishes', async () => {
+    const timingSpy = jest
+      .spyOn(Reanimated, 'withTiming')
+      .mockImplementation(((toValue: number) => toValue) as never)
+    try {
+      const view = await renderHarness(false)
+
+      await act(async () => {
+        view.rerender(<Harness showPlaylist onReady={exposeState} />)
+      })
+
+      expect(timingSpy).toHaveBeenCalledWith(
+        1,
+        { duration: EXPAND_DURATION_MS },
+        expect.any(Function),
+      )
+      expect(morphingRef.current).toBe(true)
+      const completion = timingSpy.mock.calls.at(-1)?.[2] as (finished: boolean) => void
+
+      await act(async () => {
+        completion(false)
+      })
+      expect(morphingRef.current).toBe(true)
+
+      await act(async () => {
+        completion(true)
+      })
+      expect(morphingRef.current).toBe(false)
+    } finally {
+      timingSpy.mockRestore()
+    }
+  })
 })

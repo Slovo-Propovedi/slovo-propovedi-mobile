@@ -29,4 +29,23 @@ describe('useQueueRowEntrance', () => {
     expect(withDelaySpy).not.toHaveBeenCalled()
     expect(withTimingSpy).not.toHaveBeenCalled()
   })
+
+  test('waits for the queue to become active before starting the cascade', async () => {
+    const withDelaySpy = jest.spyOn(Reanimated, 'withDelay')
+    jest.mocked(Reanimated.withTiming).mockClear()
+
+    const { rerender, result } = await renderHook(
+      ({ isActive }: { isActive: boolean }) => useQueueRowEntrance(1, true, isActive),
+      { initialProps: { isActive: false } },
+    )
+
+    expect(result.current).toMatchObject({ opacity: 0 })
+    expect(withDelaySpy).not.toHaveBeenCalled()
+    expect(Reanimated.withTiming).not.toHaveBeenCalled()
+
+    await rerender({ isActive: true })
+
+    expect(withDelaySpy).toHaveBeenCalledWith(getQueueRowEntranceDelay(1), expect.anything())
+    expect(Reanimated.withTiming).toHaveBeenCalledWith(1, { duration: QUEUE_ROW_FADE_MS })
+  })
 })

@@ -84,6 +84,7 @@ export const FullscreenContent = ({
           onOpenDetails={handleOpenDetails}
           morphProgress={queueMorphProgress}
           onClosePlaylist={handleBackToCover}
+          isExpandedSettled={isExpandedSettled}
           onOpenSoundSettings={handleOpenSoundSettings}
         />
         <FullscreenSheets

@@ -20,10 +20,8 @@ import { playlistInlineStyles } from './PlaylistInlineView.styles'
 import { useHistoryPrewarm } from './useHistoryPrewarm'
 
 /**
- * Two-page vertical pager of the queue surface: the history page sits above
- * the queue page in one column shifted by a single animated offset. Pulling
- * at the top of either page moves the column toward the other page; the
- * progress bar and transport below stay fixed.
+ * Two-page vertical pager of the queue surface: history above, queue below,
+ * one animated column offset; progress bar and transport below stay fixed.
  * @param root0 - Pager props.
  * @param root0.audioId - Current sermon id excluded from the history page.
  * @param root0.blurhash - Resolved artwork BlurHash for the bands.
@@ -33,6 +31,7 @@ import { useHistoryPrewarm } from './useHistoryPrewarm'
  * @param root0.insets.right - Right safe-area inset.
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.isMorphing - Whether the cover/queue morph is in flight.
+ * @param root0.isOpen - Whether the queue is actually open (pre-mount stays cold).
  * @param root0.queueScrollY - Live offset of the queue page list.
  */
 export const QueuePager = ({
@@ -41,6 +40,7 @@ export const QueuePager = ({
   children,
   insets,
   isMorphing = false,
+  isOpen = true,
   queueScrollY,
 }: {
   audioId?: string
@@ -48,12 +48,13 @@ export const QueuePager = ({
   children: ((isCascadeOpen: boolean) => React.ReactNode) | React.ReactNode
   insets: { left: number; right: number; top: number }
   isMorphing?: boolean
+  isOpen?: boolean
   queueScrollY: SharedValue<number>
 }) => {
   const ctx = useCtx()
   const [pagerPage, setPage] = useAtom(queuePagerPageAtom)
-  const isHistoryReady = useHistoryPrewarm(isMorphing)
-  const isCascadeOpen = useQueueListCascade(isMorphing)
+  const isHistoryReady = useHistoryPrewarm(isMorphing || !isOpen)
+  const isCascadeOpen = useQueueListCascade(isMorphing, isOpen)
   const didResetRef = useRef(false)
   // Seed the pager with the window height so the first commit already lays the
   // pages out at a real height. A zero first height keeps the queue page

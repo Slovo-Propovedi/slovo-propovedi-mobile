@@ -61,6 +61,7 @@ const HANDLERS: FullscreenHandlers = {
 interface AreaOptions {
   coverStyle?: AnimatedStyle<ViewStyle>
   handlers?: FullscreenHandlers
+  isExpandedSettled?: boolean
   isMorphing?: boolean
   scrollY?: SharedValue<number>
   showCover?: boolean
@@ -69,6 +70,7 @@ interface AreaOptions {
 const renderArea = ({
   coverStyle,
   handlers = HANDLERS,
+  isExpandedSettled = false,
   isMorphing = false,
   scrollY = SHARED(0),
   showCover = true,
@@ -86,6 +88,7 @@ const renderArea = ({
       isMorphing={isMorphing}
       morphProgress={SHARED(1)}
       styles={createStyles(LightTheme)}
+      isExpandedSettled={isExpandedSettled}
       insets={{ left: 0, right: 0, top: 0 }}
     />,
   )
@@ -133,6 +136,19 @@ describe('<FullscreenMainArea> queue surface gating', () => {
 
     expect(PlaylistInlineView).toHaveBeenCalledTimes(1)
     expect(PlayerMiddleArea).not.toHaveBeenCalled()
+  })
+
+  test('pre-mounts the queue surface once the expand flight has settled', async () => {
+    await renderArea({ isExpandedSettled: true, showCover: true })
+
+    expect(PlaylistInlineView).toHaveBeenCalledTimes(1)
+  })
+
+  test('keeps the pre-mounted queue surface out of touches while it is closed', async () => {
+    await renderArea({ isExpandedSettled: true, showCover: true })
+    const hidden = surfaces().filter(node => node.props.pointerEvents === 'none')
+
+    expect(hidden.length).toBeGreaterThanOrEqual(1)
   })
 
   test('blocks pointer events on both surfaces during the morph', async () => {

@@ -24,6 +24,7 @@ export const FullscreenBody = ({
   headerStyle,
   insets,
   isExpanded,
+  isExpandedSettled,
   isMorphing,
   morphProgress,
   onAddToPlaylist,
@@ -82,6 +83,7 @@ export const FullscreenBody = ({
         scrollY={playlistScrollYSv}
         morphProgress={morphProgress}
         onAddToPlaylist={onAddToPlaylist}
+        isExpandedSettled={isExpandedSettled}
         sheetContainerRef={sheetContainerRef}
         blurhash={resolveArtworkBlurhash(audio, playlist)}
       />

@@ -17,6 +17,7 @@ export const FullscreenMainArea = ({
   coverStyle,
   handlers,
   insets,
+  isExpandedSettled = false,
   isMorphing,
   morphProgress,
   onAddToPlaylist,
@@ -32,6 +33,7 @@ export const FullscreenMainArea = ({
   coverStyle?: AnimatedStyle<ViewStyle>
   handlers: FullscreenHandlers
   insets: { left: number; right: number; top: number }
+  isExpandedSettled?: boolean
   isMorphing: boolean
   morphProgress: SharedValue<number>
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
@@ -44,7 +46,7 @@ export const FullscreenMainArea = ({
   showCover: boolean
   styles: ReturnType<typeof createStyles>
 }) => {
-  const showList = handlers.showPlaylist || isMorphing
+  const showList = handlers.showPlaylist || isMorphing || isExpandedSettled
 
   return (
     <View style={styles.spacer}>
@@ -79,6 +81,7 @@ export const FullscreenMainArea = ({
             playlist={playlist}
             isMorphing={isMorphing}
             morphProgress={morphProgress}
+            isOpen={handlers.showPlaylist}
             onAddToPlaylist={onAddToPlaylist}
             sheetContainerRef={sheetContainerRef}
           />

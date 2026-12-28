@@ -1,26 +1,22 @@
 import { useAtom } from '@reatom/npm-react'
-import { memo, type RefObject, useMemo, useRef } from 'react'
-import { type FlatList, type ViewInstance, type ViewStyle } from 'react-native'
-import {
-  type AnimatedStyle,
-  type SharedValue,
-  useAnimatedScrollHandler,
-} from 'react-native-reanimated'
+import { memo, useMemo, useRef } from 'react'
+import { type FlatList } from 'react-native'
+import { useAnimatedScrollHandler } from 'react-native-reanimated'
 import { useHistoryProgressMap } from 'entities/listening-history'
 import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
-import { type PlaylistData } from 'entities/playlist'
-import { type AudioPlayerData } from 'entities/sermon'
 import { useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { ListFocusContainer } from 'shared/ui'
 import { useSheetMenuActions } from '../PlaylistBottomSheet/useSheetMenuActions'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
 import { PlaylistInlineFlatList } from './PlaylistInlineFlatList'
 import { PlaylistInlineHintChip } from './PlaylistInlineHintChip'
+import { type PlaylistInlineListProps } from './PlaylistInlineListProps'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
 import { buildQueueItems, QUEUE_HEADER_ITEMS, type QueueItem } from './playlistQueueData'
 import { usePlaylistInlineExitScroll } from './usePlaylistInlineExitScroll'
 import { usePlaylistInlineKeyboardFocus } from './usePlaylistInlineKeyboardFocus'
 import { usePlaylistInlineListLayout } from './usePlaylistInlineListLayout'
+import { usePlaylistInlineOpenReset } from './usePlaylistInlineOpenReset'
 import { usePlaylistInlineRowRenderer } from './usePlaylistInlineRowRenderer'
 import { usePlaylistInlineScrollGuards } from './usePlaylistInlineScrollGuards'
 import { useQueuePageReturnReset } from './useQueuePageReturnReset'
@@ -37,26 +33,15 @@ export const PlaylistInlineList = memo(
     headerBlockHeight = 0,
     isCascadeOpen = false,
     isListSettled = true,
+    isOpen = false,
+    isQueueActive = true,
     listHeader,
     onAddToPlaylist,
     playlist,
     scrollY,
     sheetContainerRef,
     stickyHeader,
-  }: {
-    currentAudioId?: string
-    enterStyle?: AnimatedStyle<ViewStyle>
-    headerBlockHeight?: number
-    isCascadeOpen?: boolean
-    isListSettled?: boolean
-    listHeader?: React.ReactElement
-    onAddToPlaylist?: (sermon: AudioPlayerData) => void
-    playlist: PlaylistData
-    scrollY: SharedValue<number>
-    /** Ref of the inline queue container node (web focus handoff). */
-    sheetContainerRef?: RefObject<null | ViewInstance>
-    stickyHeader: React.ReactElement
-  }) => {
+  }: PlaylistInlineListProps) => {
     const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)
     const { handleListLayout, viewport } = usePlaylistInlineListLayout(headerBlockHeight)
     const progressMap = useHistoryProgressMap()
@@ -83,6 +68,7 @@ export const PlaylistInlineList = memo(
 
     usePlaylistInlineExitScroll(listFocusModel, listRef)
     useQueuePageReturnReset(listRef, scrollY)
+    usePlaylistInlineOpenReset(listRef, scrollY, isOpen)
     const listScrollEnabled = useListScrollEnabled(listFocusModel)
     const handleScroll = useAnimatedScrollHandler(createPlaylistInlineScrollHandler({ scrollY }))
 
@@ -92,6 +78,7 @@ export const PlaylistInlineList = memo(
       enterStyle,
       getRowFocus,
       isCascadeOpen,
+      isQueueActive,
       playlist,
       stickyHeader,
     })

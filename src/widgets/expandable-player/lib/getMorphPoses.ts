@@ -4,8 +4,12 @@ interface MorphPose {
   translateY: number
 }
 
-// The artwork reaches the compact slot here; the queue enters after.
+// The artwork reaches the compact slot here; the queue enters in parallel.
 export const MORPH_ARTWORK_END = 0.7
+// The queue content starts sliding/fading in while the persistent layers are
+// still flying, so the morph reads as motion end-to-end instead of popping in
+// only after the artwork lands.
+export const LIST_ENTER_START = 0.4
 // Shared downward offset the playlist header, the list and the compact texts
 // enter from, so all three land on the same beat (user requirement).
 export const LIST_ENTER_OFFSET = 24
@@ -23,7 +27,7 @@ const clamp01 = (value: number): number => {
  */
 export const getListEnterPose = (progress: number, reducedMotion = false): MorphPose => {
   'worklet'
-  const enter = clamp01((progress - MORPH_ARTWORK_END) / (1 - MORPH_ARTWORK_END))
+  const enter = clamp01((progress - LIST_ENTER_START) / (1 - LIST_ENTER_START))
 
   return {
     opacity: enter,

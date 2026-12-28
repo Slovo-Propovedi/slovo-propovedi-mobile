@@ -23,6 +23,7 @@ import { QueueRowCascade } from './QueueRowCascade'
  * @param params.enterStyle - Morph enter pose shared by the whole queue.
  * @param params.getRowFocus - Keyboard focus gate of a row (web; inert on native).
  * @param params.isCascadeOpen - Whether rows fade in one by one on this cold open.
+ * @param params.isQueueActive - Whether the queue surface is open/in flight.
  * @param params.playlist - Queue supplying the playlist context on press.
  * @param params.stickyHeader - Prebuilt sticky continuation header cell.
  */
@@ -32,6 +33,7 @@ export const usePlaylistInlineRowRenderer = ({
   enterStyle,
   getRowFocus,
   isCascadeOpen,
+  isQueueActive = true,
   playlist,
   stickyHeader,
 }: {
@@ -40,6 +42,7 @@ export const usePlaylistInlineRowRenderer = ({
   enterStyle?: AnimatedStyle<ViewStyle>
   getRowFocus: (rowIndex: number) => ListFocusGate | undefined
   isCascadeOpen: boolean
+  isQueueActive?: boolean
   playlist: PlaylistData
   stickyHeader: React.ReactElement
 }) => {
@@ -71,7 +74,13 @@ export const usePlaylistInlineRowRenderer = ({
         />
       )
 
-      return isCascadeOpen ? <QueueRowCascade index={rowIndex}>{row}</QueueRowCascade> : row
+      return isCascadeOpen ? (
+        <QueueRowCascade index={rowIndex} isActive={isQueueActive}>
+          {row}
+        </QueueRowCascade>
+      ) : (
+        row
+      )
     },
     [
       buildMenuActions,
@@ -80,6 +89,7 @@ export const usePlaylistInlineRowRenderer = ({
       getRowFocus,
       handlePress,
       isCascadeOpen,
+      isQueueActive,
       playlist.cover,
       stickyHeader,
     ],

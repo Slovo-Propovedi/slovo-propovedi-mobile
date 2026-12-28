@@ -107,9 +107,11 @@ const LIGHT_THEME_VALUE = {
 
 const ViewHarness = ({
   isMorphing,
+  isOpen = true,
   onProgress,
 }: {
   isMorphing?: boolean
+  isOpen?: boolean
   onProgress: (progress: SharedValue<number>) => void
 }) => {
   const scrollY = useSharedValue(0)
@@ -122,6 +124,7 @@ const ViewHarness = ({
       <PlaylistInlineView
         audio={AUDIO}
         insets={INSETS}
+        isOpen={isOpen}
         scrollY={scrollY}
         blurhash={BLURHASH}
         playlist={PLAYLIST}
@@ -168,10 +171,11 @@ describe('<PlaylistInlineView>', () => {
 
     expect(enterWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 0 }] })
 
-    morphProgress.value = 0.85
-    expect(enterWorklet()).toEqual({ opacity: 0.5, transform: [{ translateY: 12 }] })
-
     morphProgress.value = 0.7
+    expect(enterWorklet().opacity).toBeCloseTo(0.5, 10)
+    expect(enterWorklet().transform[0].translateY).toBeCloseTo(12, 10)
+
+    morphProgress.value = 0.4
     expect(enterWorklet()).toEqual({ opacity: 0, transform: [{ translateY: 24 }] })
   })
 
