@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.6
+ * OpenAPI spec version: 0.25.0
  */
 import * as zod from 'zod'
 
@@ -165,6 +165,12 @@ export const SectionControllerCreate200Response = zod.object({
           textFileUrl: zod.string().nullable(),
           audioUrl: zod.string().nullable(),
           youtubeUrl: zod.string().nullable(),
+          duration: zod
+            .int()
+            .nullable()
+            .describe(
+              'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+            ),
           artist: zod.string(),
           artwork: zod.string(),
           artworkBlurhash: zod
@@ -424,6 +430,12 @@ export const SectionControllerFindAll200Response = zod.object({
               textFileUrl: zod.string().nullable(),
               audioUrl: zod.string().nullable(),
               youtubeUrl: zod.string().nullable(),
+              duration: zod
+                .int()
+                .nullable()
+                .describe(
+                  'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+                ),
               artist: zod.string(),
               artwork: zod.string(),
               artworkBlurhash: zod
@@ -705,6 +717,12 @@ export const SectionControllerFindOne200Response = zod.object({
           textFileUrl: zod.string().nullable(),
           audioUrl: zod.string().nullable(),
           youtubeUrl: zod.string().nullable(),
+          duration: zod
+            .int()
+            .nullable()
+            .describe(
+              'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+            ),
           artist: zod.string(),
           artwork: zod.string(),
           artworkBlurhash: zod
@@ -987,6 +1005,12 @@ export const SectionControllerUpdate200Response = zod.object({
           textFileUrl: zod.string().nullable(),
           audioUrl: zod.string().nullable(),
           youtubeUrl: zod.string().nullable(),
+          duration: zod
+            .int()
+            .nullable()
+            .describe(
+              'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+            ),
           artist: zod.string(),
           artwork: zod.string(),
           artworkBlurhash: zod

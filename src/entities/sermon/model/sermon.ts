@@ -16,6 +16,8 @@ export const sermonSchema = z.object({
   chapter: z.union([z.number(), z.array(z.number())]).nullish(),
   cover: coverDataSchema.nullable().optional(),
   description: z.string().optional(),
+  // API `duration` в секундах; null/undefined остаются как есть (легаси-данные без поля валидны)
+  durationSeconds: z.number().int().nonnegative().nullable().optional(),
   id: z.string(),
   playlists: z.lazy(() => z.array(playlistDataSchema)).optional(),
   textFileUrl: z.string().nullable().optional(),

@@ -58,6 +58,7 @@ export interface SermonShape {
   chapter?: null | number | number[] | undefined
   cover?: CoverShape | null | undefined
   description?: string | undefined
+  durationSeconds?: null | number | undefined
   id: string
   playlists?: PlaylistShape[] | undefined
   textFileUrl?: null | string | undefined

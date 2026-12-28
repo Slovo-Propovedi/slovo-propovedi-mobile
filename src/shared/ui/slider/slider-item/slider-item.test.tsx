@@ -60,6 +60,9 @@ const readCardTitleTextStyle = (title: string) =>
 
 const iconStub = <Text>icon</Text>
 
+const readIconBackgroundStyle = () =>
+  StyleSheet.flatten(screen.getByText('icon').parent?.props.style)
+
 describe('<SliderItem/>', () => {
   beforeEach(() => {
     isKeyboardFocusAtom(getSharedTestCtx(), true)
@@ -376,6 +379,67 @@ describe('<SliderItem/>', () => {
     expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
   })
 
+  test('applies an explicit numeric borderRadius to the icon artwork', async () => {
+    await renderWithProviders(
+      <SliderItem artwork={null} borderRadius={40} artworkIcon={iconStub} />,
+    )
+
+    expect(readIconBackgroundStyle()).toEqual(expect.objectContaining({ borderRadius: 40 }))
+  })
+
+  test('keeps the boolean borderRadius presets when no numeric radius is given', async () => {
+    const { rerender } = await renderWithProviders(
+      <SliderItem borderRadius artwork={null} artworkIcon={iconStub} />,
+    )
+
+    expect(readIconBackgroundStyle()).toEqual(
+      expect.objectContaining({ borderRadius: RADIUSES.slider }),
+    )
+
+    await rerender(<SliderItem artwork={null} borderRadius={false} artworkIcon={iconStub} />)
+    expect(readIconBackgroundStyle()).toEqual(expect.objectContaining({ borderRadius: 0 }))
+
+    await rerender(<SliderItem artwork={null} artworkIcon={iconStub} />)
+    expect(readIconBackgroundStyle()).toEqual(
+      expect.objectContaining({ borderRadius: RADIUSES.slider }),
+    )
+  })
+
+  test('applies a numeric borderRadius to the card only and keeps the caption radius default', async () => {
+    await renderWithProviders(
+      <SliderItem borderRadius={40} title={propsStub.title} artwork={propsStub.artwork} />,
+    )
+
+    const captionPlate = screen.getByText(propsStub.title).parent
+    const card = captionPlate?.parent
+
+    expect(StyleSheet.flatten(card?.props.style)).toEqual(
+      expect.objectContaining({ borderRadius: 40 }),
+    )
+    expect(StyleSheet.flatten(captionPlate?.props.style)).toEqual(
+      expect.objectContaining({
+        borderBottomLeftRadius: RADIUSES.slider,
+        borderBottomRightRadius: RADIUSES.slider,
+      }),
+    )
+  })
+
+  test('keeps the zero caption radius when borderRadius is false', async () => {
+    await renderWithProviders(
+      <SliderItem borderRadius={false} title={propsStub.title} artwork={propsStub.artwork} />,
+    )
+
+    const captionPlate = screen.getByText(propsStub.title).parent
+    const card = captionPlate?.parent
+
+    expect(StyleSheet.flatten(card?.props.style)).toEqual(
+      expect.objectContaining({ borderRadius: 0 }),
+    )
+    expect(StyleSheet.flatten(captionPlate?.props.style)).toEqual(
+      expect.objectContaining({ borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }),
+    )
+  })
+
   test('never mounts the focus overlay on ios', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios')
     await renderWithProviders(
@@ -403,6 +467,26 @@ describe('<SliderItem/>', () => {
       borderRadius: RADIUSES.slider,
       borderWidth: 2,
     })
+  })
+
+  test('paints the under-card caption with an explicit textColor override', async () => {
+    await renderWithProviders(
+      <SliderItem textColor='#112233' title={propsStub.title} artwork={propsStub.artwork} />,
+    )
+
+    expect(StyleSheet.flatten(screen.getByText(propsStub.title).props.style)).toEqual(
+      expect.objectContaining({ color: '#112233' }),
+    )
+  })
+
+  test('keeps the themed caption color when textColor is not given', async () => {
+    const { ctx } = await renderWithProviders(
+      <SliderItem title={propsStub.title} artwork={propsStub.artwork} />,
+    )
+
+    expect(StyleSheet.flatten(screen.getByText(propsStub.title).props.style)).toEqual(
+      expect.objectContaining({ color: ctx.get(currentThemeAtom).text }),
+    )
   })
 
   test('hugs the android card ring to the card content, not the column stride', async () => {

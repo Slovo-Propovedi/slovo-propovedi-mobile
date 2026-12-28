@@ -58,6 +58,8 @@
 | [`features/book-reader.md`](./features/book-reader.md)                 | Чтение FB2-книг (в разработке)                                              |
 | [`screens/listen.md`](./screens/listen.md)                             | Таб «Слушать» и его экраны                                                  |
 | [`screens/playlist.md`](./screens/playlist.md)                         | Экран плейлиста                                                             |
+| [`screens/playlist-preachers.md`](./screens/playlist-preachers.md)     | Страница «Проповедники плейлиста»                                           |
+| [`screens/preacher-playlist.md`](./screens/preacher-playlist.md)       | Страница проповедника-плейлиста                                             |
 | [`screens/playlist-edit.md`](./screens/playlist-edit.md)               | Экран редактирования локального плейлиста                                   |
 | [`screens/playlist-list.md`](./screens/playlist-list.md)               | Экран списка плейлистов                                                     |
 | [`screens/my-playlists.md`](./screens/my-playlists.md)                 | Экран «Мои плейлисты» (редактирование порядка)                              |

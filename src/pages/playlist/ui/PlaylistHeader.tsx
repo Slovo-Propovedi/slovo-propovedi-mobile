@@ -40,7 +40,8 @@ export const PlaylistHeader = ({
   artwork: null | string | undefined
   /** Playlist cover BlurHash for the hero while the artwork loads. */
   blurhash?: null | string
-  controls: ReactElement
+  /** Composed hero controls row; omitted when the screen hides the hero buttons. */
+  controls?: ReactElement
   description?: string
   headerImageHeight: number
   /** Original cover height; decodes the placeholder at the source aspect. */

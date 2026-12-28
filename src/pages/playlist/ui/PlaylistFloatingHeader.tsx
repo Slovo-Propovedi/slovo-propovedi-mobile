@@ -14,6 +14,7 @@ import { type TracksListData } from './usePlaylistNavigationOptions'
  * actions share one baseline. On other platforms it renders nothing and the
  * native header islands stay unchanged.
  * @param props - Playlist menu inputs and theme for the right actions island.
+ * @param props.buildShareUrl - Page-specific link builder threaded to the actions island.
  * @param props.cacheStatus - Shared cache-status snapshot for the menu tracks.
  * @param props.isLight - Active theme, selecting the shared glass recipe.
  * @param props.onAddAllToPlaylist - Opens the batch add-to-playlist modal.
@@ -22,6 +23,7 @@ import { type TracksListData } from './usePlaylistNavigationOptions'
  * @param props.tracksData - Tracks the menu caches.
  */
 export const PlaylistFloatingHeader = ({
+  buildShareUrl,
   cacheStatus,
   isLight,
   onAddAllToPlaylist,
@@ -29,6 +31,7 @@ export const PlaylistFloatingHeader = ({
   playlistTitle,
   tracksData,
 }: {
+  buildShareUrl?: (playlist: PlaylistData) => string
   cacheStatus: PlaylistCacheStatus
   isLight: boolean
   onAddAllToPlaylist: (playlist: PlaylistData) => void
@@ -58,6 +61,7 @@ export const PlaylistFloatingHeader = ({
         tracksData={tracksData}
         cacheStatus={cacheStatus}
         playlistTitle={playlistTitle}
+        buildShareUrl={buildShareUrl}
         onAddAllToPlaylist={onAddAllToPlaylist}
       />
     </View>

@@ -25,6 +25,7 @@ import { PlaylistPullBlock } from './PlaylistPullBlock'
  * @param props.headerImageHeight - Capped visible hero cover height.
  * @param props.imageHeight - Original cover height; decodes the placeholder at the source aspect.
  * @param props.imageWidth - Original cover width; decodes the placeholder at the source aspect.
+ * @param props.isHeroControlsHidden - Hides the hero action buttons row (preacher page).
  * @param props.isPlayAllDisabled - Whether there is no playable target.
  * @param props.onActionFocus - Reports a focused hero action for chrome scroll.
  * @param props.onInfoBlockLayout - Reports the title+description block height for the TV focus viewport trim.
@@ -47,6 +48,7 @@ export const PlaylistScreenHeader = ({
   headerImageHeight,
   imageHeight,
   imageWidth,
+  isHeroControlsHidden,
   isPlayAllDisabled,
   onActionFocus,
   onInfoBlockLayout,
@@ -71,6 +73,8 @@ export const PlaylistScreenHeader = ({
   imageHeight?: null | number
   /** Original cover width; decodes the placeholder at the source aspect. */
   imageWidth?: null | number
+  /** Hides the hero action buttons row (the preacher page shows no hero buttons). */
+  isHeroControlsHidden?: boolean
   isPlayAllDisabled: boolean
   onActionFocus?: (event: FocusEvent) => void
   onInfoBlockLayout?: (event: LayoutChangeEvent) => void
@@ -100,17 +104,19 @@ export const PlaylistScreenHeader = ({
       onInfoBlockLayout={onInfoBlockLayout}
       headerImageHeight={headerImageHeight}
       controls={
-        <PlaylistHeroControls
-          theme={theme}
-          palette={palette}
-          tracksData={tracksData}
-          cacheStatus={cacheStatus}
-          playlistTitle={playlistTitle}
-          onActionFocus={onActionFocus}
-          onPressPlayAll={onPressPlayAll}
-          onScrollToList={onScrollToList}
-          isPlayAllDisabled={isPlayAllDisabled}
-        />
+        isHeroControlsHidden ? undefined : (
+          <PlaylistHeroControls
+            theme={theme}
+            palette={palette}
+            tracksData={tracksData}
+            cacheStatus={cacheStatus}
+            playlistTitle={playlistTitle}
+            onActionFocus={onActionFocus}
+            onPressPlayAll={onPressPlayAll}
+            onScrollToList={onScrollToList}
+            isPlayAllDisabled={isPlayAllDisabled}
+          />
+        )
       }
     />
   </PlaylistPullBlock>

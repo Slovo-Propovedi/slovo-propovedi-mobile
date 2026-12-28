@@ -28,7 +28,23 @@ const SearchStackLayout = () => {
           title: '',
         }}
       />
+      <Stack.Screen
+        name='playlist-preachers'
+        options={{
+          headerStyle: { backgroundColor: 'transparent' },
+          headerTransparent: true,
+          title: '',
+        }}
+      />
       <Stack.Screen name='preacher' options={{ title: '' }} />
+      <Stack.Screen
+        name='preacher-playlist'
+        options={{
+          headerStyle: { backgroundColor: 'transparent' },
+          headerTransparent: true,
+          title: '',
+        }}
+      />
     </Stack>
   )
 }

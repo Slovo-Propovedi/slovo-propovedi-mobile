@@ -54,8 +54,13 @@ export const SermonMediaFields = ({
         kind='audio'
         value={values.audioUrl}
         label='Аудио (MP3, M4A)'
-        onChange={value => onChange('audioUrl', value)}
         hint='MP3 или M4A. M4A появляется при импорте из YouTube/Invidious.'
+        onUploaded={uploaded => onChange('durationSeconds', uploaded.durationSeconds ?? null)}
+        onChange={value => {
+          onChange('audioUrl', value)
+          // Ручная смена URL: старая длительность невалидна; новая вычислится при upload.
+          onChange('durationSeconds', null)
+        }}
       />
       <FileUploadField
         kind='text'

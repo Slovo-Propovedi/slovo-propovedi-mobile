@@ -33,6 +33,7 @@ describe('BLUR_TARGET_ROUTES', () => {
       playlist: '/listen/playlist',
       playlistEdit: '/listen/playlist-edit',
       playlistList: '/listen/playlist-list',
+      playlistPreachers: '/listen/playlist-preachers',
       read: '/read',
     })
   })

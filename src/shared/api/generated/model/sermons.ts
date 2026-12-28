@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.6
+ * OpenAPI spec version: 0.25.0
  */
 import * as zod from 'zod'
 
@@ -25,6 +25,8 @@ export const sermonControllerCreateBodyAudioUrlRegExp = new RegExp('^https?://[^
 export const sermonControllerCreateBodyYoutubeUrlMax = 2048
 
 export const sermonControllerCreateBodyYoutubeUrlRegExp = new RegExp('^https?://.+$')
+export const sermonControllerCreateBodyDurationMin = 0
+
 export const sermonControllerCreateBodyArtistMax = 200
 
 export const sermonControllerCreateBodyArtworkMax = 2048
@@ -64,6 +66,11 @@ export const SermonControllerCreateBody = zod.object({
     .regex(sermonControllerCreateBodyYoutubeUrlRegExp)
     .nullable()
     .describe('Только http(s)-ссылки — схемы `javascript:`/`data:` отклоняются (защита от XSS).'),
+  duration: zod
+    .int()
+    .min(sermonControllerCreateBodyDurationMin)
+    .nullish()
+    .describe('Длительность аудиозаписи в секундах; null — неизвестна.'),
   artist: zod.string().max(sermonControllerCreateBodyArtistMax),
   artwork: zod
     .string()
@@ -183,6 +190,12 @@ export const SermonControllerCreate200Response = zod.object({
   textFileUrl: zod.string().nullable(),
   audioUrl: zod.string().nullable(),
   youtubeUrl: zod.string().nullable(),
+  duration: zod
+    .int()
+    .nullable()
+    .describe(
+      'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+    ),
   artist: zod.string(),
   artwork: zod.string(),
   artworkBlurhash: zod
@@ -466,6 +479,12 @@ export const SermonControllerCreate200Response = zod.object({
                   textFileUrl: zod.string().nullable(),
                   audioUrl: zod.string().nullable(),
                   youtubeUrl: zod.string().nullable(),
+                  duration: zod
+                    .int()
+                    .nullable()
+                    .describe(
+                      'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+                    ),
                   artist: zod.string(),
                   artwork: zod.string(),
                   artworkBlurhash: zod
@@ -606,6 +625,12 @@ export const SermonControllerCreate200Response = zod.object({
           textFileUrl: zod.string().nullable(),
           audioUrl: zod.string().nullable(),
           youtubeUrl: zod.string().nullable(),
+          duration: zod
+            .int()
+            .nullable()
+            .describe(
+              'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+            ),
           artist: zod.string(),
           artwork: zod.string(),
           artworkBlurhash: zod
@@ -861,6 +886,12 @@ export const SermonControllerFindAll200Response = zod.object({
       textFileUrl: zod.string().nullable(),
       audioUrl: zod.string().nullable(),
       youtubeUrl: zod.string().nullable(),
+      duration: zod
+        .int()
+        .nullable()
+        .describe(
+          'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+        ),
       artist: zod.string(),
       artwork: zod.string(),
       artworkBlurhash: zod
@@ -1152,6 +1183,12 @@ export const SermonControllerFindAll200Response = zod.object({
                       textFileUrl: zod.string().nullable(),
                       audioUrl: zod.string().nullable(),
                       youtubeUrl: zod.string().nullable(),
+                      duration: zod
+                        .int()
+                        .nullable()
+                        .describe(
+                          'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+                        ),
                       artist: zod.string(),
                       artwork: zod.string(),
                       artworkBlurhash: zod
@@ -1296,6 +1333,12 @@ export const SermonControllerFindAll200Response = zod.object({
               textFileUrl: zod.string().nullable(),
               audioUrl: zod.string().nullable(),
               youtubeUrl: zod.string().nullable(),
+              duration: zod
+                .int()
+                .nullable()
+                .describe(
+                  'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+                ),
               artist: zod.string(),
               artwork: zod.string(),
               artworkBlurhash: zod
@@ -1518,6 +1561,12 @@ export const SermonControllerFindOne200Response = zod.object({
   textFileUrl: zod.string().nullable(),
   audioUrl: zod.string().nullable(),
   youtubeUrl: zod.string().nullable(),
+  duration: zod
+    .int()
+    .nullable()
+    .describe(
+      'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+    ),
   artist: zod.string(),
   artwork: zod.string(),
   artworkBlurhash: zod
@@ -1803,6 +1852,12 @@ export const SermonControllerFindOne200Response = zod.object({
                   textFileUrl: zod.string().nullable(),
                   audioUrl: zod.string().nullable(),
                   youtubeUrl: zod.string().nullable(),
+                  duration: zod
+                    .int()
+                    .nullable()
+                    .describe(
+                      'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+                    ),
                   artist: zod.string(),
                   artwork: zod.string(),
                   artworkBlurhash: zod
@@ -1943,6 +1998,12 @@ export const SermonControllerFindOne200Response = zod.object({
           textFileUrl: zod.string().nullable(),
           audioUrl: zod.string().nullable(),
           youtubeUrl: zod.string().nullable(),
+          duration: zod
+            .int()
+            .nullable()
+            .describe(
+              'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+            ),
           artist: zod.string(),
           artwork: zod.string(),
           artworkBlurhash: zod
@@ -2085,6 +2146,8 @@ export const sermonControllerUpdateBodyAudioUrlRegExp = new RegExp('^https?://[^
 export const sermonControllerUpdateBodyYoutubeUrlMax = 2048
 
 export const sermonControllerUpdateBodyYoutubeUrlRegExp = new RegExp('^https?://.+$')
+export const sermonControllerUpdateBodyDurationMin = 0
+
 export const sermonControllerUpdateBodyArtistMax = 200
 
 export const sermonControllerUpdateBodyArtworkMax = 2048
@@ -2124,6 +2187,11 @@ export const SermonControllerUpdateBody = zod.object({
     .regex(sermonControllerUpdateBodyYoutubeUrlRegExp)
     .nullable()
     .describe('Только http(s)-ссылки — схемы `javascript:`/`data:` отклоняются (защита от XSS).'),
+  duration: zod
+    .int()
+    .min(sermonControllerUpdateBodyDurationMin)
+    .nullish()
+    .describe('Длительность аудиозаписи в секундах; null — неизвестна.'),
   artist: zod.string().max(sermonControllerUpdateBodyArtistMax),
   artwork: zod
     .string()

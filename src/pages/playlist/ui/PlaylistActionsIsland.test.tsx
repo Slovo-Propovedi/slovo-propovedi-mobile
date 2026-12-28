@@ -254,4 +254,48 @@ describe('<PlaylistActionsIsland>', () => {
       expect.objectContaining({ menuKeyFallback: false }),
     )
   })
+
+  test('threads the page share builder to the share button', async () => {
+    const buildShareUrl = () => 'https://example.test/share'
+
+    await render(
+      <PlaylistActionsIsland
+        isLight
+        tracksData={[]}
+        playlist={PLAYLIST}
+        cacheStatus={CACHE_STATUS}
+        buildShareUrl={buildShareUrl}
+        onAddAllToPlaylist={jest.fn()}
+        playlistTitle={PLAYLIST.title}
+      />,
+    )
+
+    expect(mockShareButton).toHaveBeenLastCalledWith(expect.objectContaining({ buildShareUrl }))
+  })
+
+  test('arms the MENU-key fallback on the preacher playlist routes', async () => {
+    const renderIsland = () =>
+      render(
+        <PlaylistActionsIsland
+          isLight
+          tracksData={[]}
+          playlist={PLAYLIST}
+          cacheStatus={CACHE_STATUS}
+          onAddAllToPlaylist={jest.fn()}
+          playlistTitle={PLAYLIST.title}
+        />,
+      )
+
+    mockPathname = '/listen/preacher-playlist'
+    await renderIsland()
+    expect(mockHeaderMenu).toHaveBeenLastCalledWith(
+      expect.objectContaining({ menuKeyFallback: true }),
+    )
+
+    mockPathname = '/search/preacher-playlist'
+    await renderIsland()
+    expect(mockHeaderMenu).toHaveBeenLastCalledWith(
+      expect.objectContaining({ menuKeyFallback: true }),
+    )
+  })
 })

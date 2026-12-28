@@ -42,6 +42,7 @@ beforeEach(() => {
 
 const RESERVE = 158
 const LIST_TEST_ID = 'playlist-track-list'
+const SEPARATOR_COLOR = 'rgba(255,255,255,0.2)'
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
 
 const buildTrack = (id: string, title: string): TracksListData[number] => ({
@@ -80,32 +81,51 @@ const listElement = ({
   emptyMessageColor,
   headerBlockHeight,
   headerElement = <Text>Заголовок</Text>,
+  isSummaryFooterHidden,
   onContainerFocus,
+  onEndReached,
+  onPressPreacher,
+  onPressPreachersTitle,
   renderItem = renderRow,
   reserveHeight = RESERVE,
+  sermons = data.map(row => row.sermon),
+  textColor = '#ffffff',
 }: {
   contentPull?: number
   data?: TracksListData
   emptyMessageColor?: string
   headerBlockHeight?: number
   headerElement?: ReactElement
+  isSummaryFooterHidden?: boolean
   onContainerFocus?: () => void
+  onEndReached?: () => void
+  onPressPreacher?: (artist: string) => void
+  onPressPreachersTitle?: () => void
   renderItem?: ListRenderItem<TracksListData[number]>
   reserveHeight?: number
+  sermons?: TracksListData[number]['sermon'][]
+  textColor?: string
 } = {}) => (
   <PlaylistTrackList
     data={data}
+    sermons={sermons}
     style={{ flex: 1 }}
     emptyMessage='Пусто'
     onScroll={jest.fn()}
+    textColor={textColor}
     renderItem={renderItem}
     pullGesture={Gesture.Pan()}
+    onEndReached={onEndReached}
     reserveHeight={reserveHeight}
     headerElement={headerElement}
+    separatorColor={SEPARATOR_COLOR}
     contentPull={shared(contentPull)}
+    onPressPreacher={onPressPreacher}
     onContainerFocus={onContainerFocus}
     headerBlockHeight={headerBlockHeight}
     emptyMessageColor={emptyMessageColor}
+    isSummaryFooterHidden={isSummaryFooterHidden}
+    onPressPreachersTitle={onPressPreachersTitle}
   />
 )
 
@@ -171,29 +191,30 @@ describe('<PlaylistTrackList>', () => {
   test('moves every sermon row and its separator with the pull', async () => {
     const { container } = await renderWithProviders(listElement({ contentPull: 42 }))
 
-    expect(translations(container)).toEqual([42, 42, 42])
+    // 2 rows + 1 separator + summary footer, all translated as pull blocks.
+    expect(translations(container)).toEqual([42, 42, 42, 42])
   })
 
   test('keeps the header at its anchor while the cells translate', async () => {
     const { container, getByText } = await renderWithProviders(listElement({ contentPull: 42 }))
 
     expect(StyleSheet.flatten(getByText('Заголовок').props.style)?.transform).toBeUndefined()
-    expect(translations(container)).toEqual([42, 42, 42])
+    expect(translations(container)).toEqual([42, 42, 42, 42])
   })
 
   test('clamps the cells to the cover reserve, like the hero', async () => {
     const { container } = await renderWithProviders(listElement({ contentPull: RESERVE * 4 }))
 
-    expect(translations(container)).toEqual([RESERVE, RESERVE, RESERVE])
+    expect(translations(container)).toEqual([RESERVE, RESERVE, RESERVE, RESERVE])
   })
 
   test('returns the cells to rest when the pull collapses to zero', async () => {
     const { container, rerender } = await renderWithProviders(listElement({ contentPull: 42 }))
-    expect(translations(container)).toEqual([42, 42, 42])
+    expect(translations(container)).toEqual([42, 42, 42, 42])
 
     await rerender(listElement())
 
-    expect(translations(container)).toEqual([0, 0, 0])
+    expect(translations(container)).toEqual([0, 0, 0, 0])
   })
 
   test('translates the empty message with the pull', async () => {
@@ -221,6 +242,80 @@ describe('<PlaylistTrackList>', () => {
     await rerender(listElement())
 
     expect(footerHeights(container)).not.toContain(42)
+  })
+
+  test('shows the playlist summary in the footer', async () => {
+    await renderWithProviders(
+      listElement({
+        sermons: [
+          { ...buildTrack('s1', 'A').sermon, durationSeconds: 1800 },
+          { ...buildTrack('s2', 'B').sermon, durationSeconds: 1200 },
+        ],
+      }),
+    )
+
+    expect(screen.getByText('2 проповеди, 50 минут')).toBeTruthy()
+  })
+
+  test('hides the summary footer block while keeping the pull-end reserve', async () => {
+    const { container } = await renderWithProviders(
+      listElement({
+        contentPull: 42,
+        isSummaryFooterHidden: true,
+        sermons: [
+          { ...buildTrack('s1', 'A').sermon, durationSeconds: 1800 },
+          { ...buildTrack('s2', 'B').sermon, durationSeconds: 1800 },
+        ],
+      }),
+    )
+
+    expect(screen.queryByText('2 проповеди, 1 час')).toBeNull()
+    expect(footerHeights(container)).toContain(42)
+  })
+
+  test('forwards reaching the list end to the owner', async () => {
+    const onEndReached = jest.fn()
+    const { getByTestId } = await renderWithProviders(listElement({ onEndReached }))
+
+    await act(async () => {
+      getByTestId(LIST_TEST_ID).props.onEndReached()
+    })
+
+    expect(onEndReached).toHaveBeenCalledTimes(1)
+  })
+
+  test('forwards a preacher title press to the owner', async () => {
+    const onPressPreachersTitle = jest.fn()
+    await renderWithProviders(
+      listElement({
+        onPressPreachersTitle,
+        sermons: [{ ...buildTrack('s1', 'A').sermon, durationSeconds: 60 }],
+      }),
+    )
+
+    await fireEvent.press(screen.getByLabelText('Проповедники в этом плейлисте'))
+
+    expect(onPressPreachersTitle).toHaveBeenCalledTimes(1)
+  })
+
+  test('forwards a preacher card press to the owner', async () => {
+    const onPressPreacher = jest.fn()
+    await renderWithProviders(
+      listElement({
+        onPressPreacher,
+        sermons: [
+          {
+            ...buildTrack('s1', 'A').sermon,
+            artist: 'Вовк Андрей Александрович',
+            durationSeconds: 60,
+          },
+        ],
+      }),
+    )
+
+    await fireEvent.press(screen.getByText('Вовк А.А'))
+
+    expect(onPressPreacher).toHaveBeenCalledWith('Вовк Андрей Александрович')
   })
 
   test('colors the empty message from the palette', async () => {

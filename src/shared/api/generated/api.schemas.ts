@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.6
+ * OpenAPI spec version: 0.25.0
  */
 export interface HealthResponse {
   status: string
@@ -286,6 +286,11 @@ export interface PlaylistSermon {
   /** Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена. */
   cover: CoverDto | null
   description: string
+  /**
+   * Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.
+   * @nullable
+   */
+  duration: number | null
   id: string
   playlists: PlaylistSermonPlaylistsItem[]
   position: number
@@ -368,6 +373,11 @@ export interface SermonEntity {
   /** Дата добавления проповеди */
   createdAt: string
   description: string
+  /**
+   * Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.
+   * @nullable
+   */
+  duration: number | null
   id: string
   playlists: PlaylistEntity[]
   /** @nullable */
@@ -548,6 +558,12 @@ export interface CreateSermonDto {
    * @nullable
    */
   description: string | null
+  /**
+   * Длительность аудиозаписи в секундах; null — неизвестна.
+   * @minimum 0
+   * @nullable
+   */
+  duration?: number | null
   /** @maxItems 1000 */
   playlistsIds?: string[]
   /**
@@ -616,6 +632,12 @@ export interface UpdateSermonDto {
    * @nullable
    */
   description: string | null
+  /**
+   * Длительность аудиозаписи в секундах; null — неизвестна.
+   * @minimum 0
+   * @nullable
+   */
+  duration?: number | null
   /** @maxItems 1000 */
   playlistsIds: string[]
   /**

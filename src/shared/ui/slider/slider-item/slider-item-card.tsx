@@ -21,7 +21,7 @@ interface SliderItemCardProps {
   artwork: null | string | undefined
   artworkIcon?: ReactNode
   blurhash?: null | string
-  borderRadius?: boolean
+  borderRadius?: boolean | number
   conditionSize: number
   description?: string
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
@@ -32,6 +32,8 @@ interface SliderItemCardProps {
   radius: number
   size: SliderItemSize
   style?: StyleProp<ViewStyle>
+  textColor?: string
+  textRadius?: number
   title?: string
   titleTextAlign?: SliderItemTextAlign
   transform?: SliderItemTransform
@@ -53,6 +55,8 @@ export const SliderItemCard = ({
   radius,
   size,
   style,
+  textColor,
+  textRadius = radius,
   title,
   titleTextAlign,
   transform,
@@ -91,7 +95,9 @@ export const SliderItemCard = ({
         <SliderItemText
           maxLines={2}
           title={title ?? ''}
+          textColor={textColor}
           borderRadius={borderRadius}
+          textBorderRadius={textRadius}
           style={styles.underCardTitle}
           titleTextAlign={titleTextAlign}
           backgroundStyle={descriptionBackgroundStyle}

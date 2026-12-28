@@ -2,6 +2,7 @@ import { type ReactElement } from 'react'
 import { type ColorValue, type ListRenderItem, type StyleProp, type ViewStyle } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
+import { type SermonData } from 'entities/sermon'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
 export interface PlaylistTrackListProps {
@@ -14,8 +15,16 @@ export interface PlaylistTrackListProps {
   /** Measured title+description block above the rows; trims the TV focus viewport. */
   headerBlockHeight?: number
   headerElement: ReactElement
+  /** Hides the summary footer block (preacher page) while keeping the pull-end reserve. */
+  isSummaryFooterHidden?: boolean
   /** Called when the unentered list container gains D-pad focus. */
   onContainerFocus?: () => void
+  /** Called when the list scrolls near its end (infinity-scroll pagination). */
+  onEndReached?: () => void
+  /** Opens the preacher page from a summary slider card. */
+  onPressPreacher?: (artist: string) => void
+  /** Opens the playlist preachers page from the summary slider title. */
+  onPressPreachersTitle?: () => void
   onScroll: ReturnType<typeof useAnimatedScrollHandler>
   /** Pull-to-reveal pan that must not be handed to the list while pulling. */
   pullGesture: GestureType
@@ -23,8 +32,12 @@ export interface PlaylistTrackListProps {
   /** Cover top reserve: the translation ceiling shared with the hero. */
   reserveHeight: number
   /** Palette separator color; falls back to the themed divider. */
-  separatorColor?: ColorValue
+  separatorColor: ColorValue
   /** Playlist-only right margin so the divider stops on the content gutter. */
   separatorRightInset?: number
+  /** Full sermon list for the footer summary (count/duration). */
+  sermons: SermonData[]
   style: StyleProp<ViewStyle>
+  /** Palette text color for the summary line. */
+  textColor: string
 }

@@ -4,11 +4,15 @@ import { renderWithProviders } from 'shared/mocks'
 import { PlaylistShareButton } from './PlaylistShareButton'
 
 jest.mock('react-native-qrcode-svg', () => {
-  const { View } = jest.requireActual('react-native')
+  const { Text, View } = jest.requireActual('react-native')
 
   return {
     __esModule: true,
-    default: () => <View testID='qr-code' />,
+    default: ({ value }: { value: string }) => (
+      <View testID='qr-code'>
+        <Text>{value}</Text>
+      </View>
+    ),
   }
 })
 
@@ -72,5 +76,20 @@ describe('<PlaylistShareButton>', () => {
     fireEvent.press(button)
 
     expect(screen.queryByText(COPY_TEXT)).toBeNull()
+  })
+
+  test('shares a non-shareable page through the provided URL builder', async () => {
+    const url = 'https://example.test/listen/preacher-playlist?artist=1'
+    await renderWithProviders(
+      <PlaylistShareButton buildShareUrl={() => url} playlist={makePlaylist('preacher:Вовк')} />,
+    )
+
+    const button = screen.getByRole('button', { name: SHARE_LABEL })
+    expect(button).not.toBeDisabled()
+
+    fireEvent.press(button)
+
+    await waitFor(() => expect(screen.getByText(COPY_TEXT)).toBeTruthy())
+    expect(screen.getByText(url)).toBeTruthy()
   })
 })

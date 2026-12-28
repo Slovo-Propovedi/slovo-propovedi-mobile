@@ -1,6 +1,9 @@
 import { screen } from '@testing-library/react-native'
 import { Appearance, StyleSheet } from 'react-native'
 import { renderWithProviders } from '../../../mocks/renderWithProviders'
+import { COLORS } from '../../theme/colors'
+import { currentThemeAtom } from '../../theme/model'
+import { RADIUSES } from '../../theme/themed'
 import { SliderItemText } from './slider-item-text'
 import { SliderItemTextBackgroundStyle } from './slider-item-text.types'
 
@@ -121,5 +124,59 @@ describe('<SliderItemText/>', () => {
 
     expect(titleStyle).not.toHaveProperty('textShadowColor')
     expect(titleStyle).not.toHaveProperty('textShadowRadius')
+  })
+
+  test('applies an explicit numeric borderRadius to the title plate corners', async () => {
+    await renderWithProviders(<SliderItemText borderRadius={40} title={propsStub.title} />)
+
+    const plate = screen.getByText(propsStub.title).parent
+
+    expect(StyleSheet.flatten(plate?.props.style)).toEqual(
+      expect.objectContaining({ borderBottomLeftRadius: 40, borderBottomRightRadius: 40 }),
+    )
+  })
+
+  test('applies an explicit textColor override to the title', async () => {
+    await renderWithProviders(<SliderItemText textColor='#112233' title={propsStub.title} />)
+
+    expect(screen.getByText(propsStub.title)).toHaveStyle({ color: '#112233' })
+  })
+
+  test('keeps the themed title color when textColor is not given', async () => {
+    const { ctx } = await renderWithProviders(<SliderItemText title={propsStub.title} />)
+
+    expect(screen.getByText(propsStub.title)).toHaveStyle({
+      color: ctx.get(currentThemeAtom).text,
+    })
+  })
+
+  test('keeps the white title color on a dark plate when textColor is not given', async () => {
+    await renderWithProviders(
+      <SliderItemText
+        title={propsStub.title}
+        backgroundStyle={SliderItemTextBackgroundStyle.Dark}
+      />,
+    )
+
+    expect(screen.getByText(propsStub.title)).toHaveStyle({ color: COLORS.white })
+  })
+
+  test('prefers textBorderRadius over a numeric plate borderRadius', async () => {
+    await renderWithProviders(
+      <SliderItemText
+        borderRadius={40}
+        title={propsStub.title}
+        textBorderRadius={RADIUSES.slider}
+      />,
+    )
+
+    const plate = screen.getByText(propsStub.title).parent
+
+    expect(StyleSheet.flatten(plate?.props.style)).toEqual(
+      expect.objectContaining({
+        borderBottomLeftRadius: RADIUSES.slider,
+        borderBottomRightRadius: RADIUSES.slider,
+      }),
+    )
   })
 })

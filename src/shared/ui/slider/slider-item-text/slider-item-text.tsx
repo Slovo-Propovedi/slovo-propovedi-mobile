@@ -24,18 +24,22 @@ export const SliderItemText = ({
   style,
   subTitle,
   subTitleTextAlign = 'left',
+  textBorderRadius,
+  textColor,
   title,
   titleFontSize = FONT_SIZES.md,
   titleStyle,
   titleTextAlign = 'left',
 }: {
   backgroundStyle?: SliderItemTextBackgroundStyle
-  borderRadius?: boolean
+  borderRadius?: boolean | number
   isOnArtwork?: boolean
   maxLines?: number
   style?: StyleProp<ViewStyle>
   subTitle?: string
   subTitleTextAlign?: SliderItemTextAlign
+  textBorderRadius?: number
+  textColor?: string
   title: string
   titleFontSize?: number
   titleStyle?: StyleProp<TextStyle>
@@ -47,16 +51,18 @@ export const SliderItemText = ({
   const isDarkBackground = backgroundStyle === SliderItemTextBackgroundStyle.Dark
   const isDarkBlurBackground = backgroundStyle === SliderItemTextBackgroundStyle.DarkBlur
   const isOnPlate = isDarkBackground || isDarkBlurBackground
-  const textColor = isOnPlate ? COLORS.white : currentTheme.text
-  const isRounded = borderRadius ?? true
+  const resolvedTextColor = textColor ?? (isOnPlate ? COLORS.white : currentTheme.text)
+  const bottomRadius =
+    textBorderRadius ??
+    (typeof borderRadius === 'number' ? borderRadius : borderRadius === false ? 0 : RADIUSES.slider)
 
   return (
     <View
       style={[
         styles.component,
         {
-          borderBottomLeftRadius: isRounded ? RADIUSES.slider : 0,
-          borderBottomRightRadius: isRounded ? RADIUSES.slider : 0,
+          borderBottomLeftRadius: bottomRadius,
+          borderBottomRightRadius: bottomRadius,
         },
         isDarkBackground && styles.darkBackground,
         isDarkBlurBackground && styles.blurBackground,
@@ -68,9 +74,9 @@ export const SliderItemText = ({
         numberOfLines={maxLines}
         style={[
           { fontSize: titleFontSize },
-          { color: textColor },
+          { color: resolvedTextColor },
           { textAlign: titleTextAlign },
-          isOnArtwork && !isOnPlate && getTitleTextShadow(textColor),
+          isOnArtwork && !isOnPlate && getTitleTextShadow(resolvedTextColor),
           styles.titleBold,
           titleStyle,
         ]}

@@ -1,10 +1,11 @@
-import { type ReactNode, useCallback } from 'react'
+import { type ReactNode, type RefObject, useMemo } from 'react'
 import {
   findNodeHandle,
   type FocusEvent,
   Platform,
   type StyleProp,
   View,
+  type ViewInstance,
   type ViewStyle,
 } from 'react-native'
 import { isOwnFocusEvent } from '../../lib/focus-visibility/focusEventTarget'
@@ -17,6 +18,14 @@ import { useListFocusContainerTarget } from './useListFocusContainerTarget'
 
 const CONTAINER_RING_RADIUS = 0
 
+const createOwnViewFocusHandler =
+  (nodeRef: RefObject<null | ViewInstance>, handler?: (event: FocusEvent) => void) =>
+  (event: FocusEvent) => {
+    const ownViewId = nodeRef.current === null ? null : (findNodeHandle(nodeRef.current) ?? null)
+    if (!isOwnFocusEvent(event, ownViewId)) return
+    handler?.(event)
+  }
+
 /**
  * Wrapper of a keyboard/TV focus list: a plain View on web/iOS, the native
  * D-pad entry target on Android gates (OK/Enter enters, inert afterwards).
@@ -24,6 +33,7 @@ const CONTAINER_RING_RADIUS = 0
  * @param props.ariaHidden - Marks the list subtree hidden from the tab cycle.
  * @param props.bindings - Container props of `useListFocusRows`.
  * @param props.children - The wrapped list.
+ * @param props.collapsable - View-flattening opt-out (GestureDetector injects false).
  * @param props.onRestoreFocus - Restore target override after Back exit.
  * @param props.registerSheetListTarget - Publishes the tag in the sheet slot.
  * @param props.requestFocus - Requests native focus once mounted.
@@ -34,6 +44,7 @@ export const ListFocusContainer = ({
   ariaHidden = undefined,
   bindings,
   children,
+  collapsable = undefined,
   onRestoreFocus,
   registerSheetListTarget = false,
   requestFocus = false,
@@ -43,6 +54,7 @@ export const ListFocusContainer = ({
   ariaHidden?: boolean
   bindings: ListFocusContainerBindings
   children: ReactNode
+  collapsable?: boolean
   onRestoreFocus?: () => void
   registerSheetListTarget?: boolean
   requestFocus?: boolean
@@ -52,32 +64,18 @@ export const ListFocusContainer = ({
   const { keyTarget, onKeyDown, ref } = bindings
   const { focusTargetId, nodeRef, setNativeRef } =
     useListFocusContainerTarget(registerSheetListTarget)
-  const isFocusRestoreRequested = keyTarget?.focusRestoreRequest === true
   useListFocusContainerFocusEffects({
-    focusRestoreRequest: isFocusRestoreRequested,
+    focusRestoreRequest: keyTarget?.focusRestoreRequest === true,
     nodeRef,
     onRestoreFocus,
     requestFocus,
   })
-
-  const handleFocus = useCallback(
-    (event: FocusEvent) => {
-      const ownViewId = nodeRef.current === null ? null : (findNodeHandle(nodeRef.current) ?? null)
-      if (!isOwnFocusEvent(event, ownViewId)) return
-
-      keyTarget?.onFocus(event)
-    },
-    [keyTarget, nodeRef],
-  )
-
-  const handleBlur = useCallback(
-    (event: FocusEvent) => {
-      const ownViewId = nodeRef.current === null ? null : (findNodeHandle(nodeRef.current) ?? null)
-      if (!isOwnFocusEvent(event, ownViewId)) return
-
-      keyTarget?.onBlur(event)
-    },
-    [keyTarget, nodeRef],
+  const focusHandlers = useMemo(
+    () => ({
+      onBlur: createOwnViewFocusHandler(nodeRef, keyTarget?.onBlur),
+      onFocus: createOwnViewFocusHandler(nodeRef, keyTarget?.onFocus),
+    }),
+    [keyTarget?.onBlur, keyTarget?.onFocus, nodeRef],
   )
 
   // No key target: web and iOS keep the exact pre-extension layout node.
@@ -89,6 +87,7 @@ export const ListFocusContainer = ({
           style={style}
           onKeyDown={onKeyDown}
           aria-hidden={ariaHidden}
+          collapsable={collapsable}
           accessibilityRole={Platform.OS === 'web' ? 'list' : undefined}
         >
           {children}
@@ -102,9 +101,10 @@ export const ListFocusContainer = ({
         <View
           style={style}
           ref={setNativeRef}
-          onBlur={handleBlur}
-          onFocus={handleFocus}
           aria-hidden={ariaHidden}
+          collapsable={collapsable}
+          onBlur={focusHandlers.onBlur}
+          onFocus={focusHandlers.onFocus}
           // The entry state owns focusability; OK/Enter enters via the fork's
           // remote press events (a Pressable would steal touches from the list).
           focusable={keyTarget.focusable}

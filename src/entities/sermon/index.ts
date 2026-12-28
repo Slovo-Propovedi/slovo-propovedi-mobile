@@ -1,6 +1,7 @@
 export { formatSermonReference } from './lib/formatSermonReference'
 export { mapAllSermonsResponse } from './lib/mappers/mapAllSermonsResponse'
 export { mapSermonEntityToSermonData } from './lib/mappers/mapSermonEntityToSermonData'
+export { getPreacherInitials, getPreacherShortName } from './lib/preacherDisplay'
 export {
   isVerseRangeTuple,
   parseChapter,

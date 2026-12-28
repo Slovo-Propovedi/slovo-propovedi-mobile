@@ -45,6 +45,7 @@ export const buildTracksListData = (
   })
 
 export const usePlaylistHeaderChrome = ({
+  buildShareUrl,
   cacheStatus,
   isLight,
   onAddAllToPlaylist,
@@ -52,6 +53,7 @@ export const usePlaylistHeaderChrome = ({
   title,
   tracksListData,
 }: {
+  buildShareUrl?: (playlist: PlaylistData) => string
   cacheStatus: PlaylistCacheStatus
   isLight: boolean
   onAddAllToPlaylist: (playlist: PlaylistData) => void
@@ -82,6 +84,7 @@ export const usePlaylistHeaderChrome = ({
                 playlistTitle={title}
                 cacheStatus={cacheStatus}
                 tracksData={tracksListData}
+                buildShareUrl={buildShareUrl}
                 onAddAllToPlaylist={onAddAllToPlaylist}
               />
             ),
@@ -96,6 +99,7 @@ export const usePlaylistHeaderChrome = ({
       })
     }
   }, [
+    buildShareUrl,
     navigation,
     title,
     tracksListData,
@@ -115,6 +119,7 @@ export const usePlaylistHeaderChrome = ({
       playlistTitle={title}
       cacheStatus={cacheStatus}
       tracksData={tracksListData}
+      buildShareUrl={buildShareUrl}
       onAddAllToPlaylist={onAddAllToPlaylist}
     />
   )

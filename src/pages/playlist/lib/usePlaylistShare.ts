@@ -11,7 +11,17 @@ import { buildPlaylistShareUrl } from './buildPlaylistShareUrl'
 const COPIED_MESSAGE = 'Ссылка скопирована'
 const SHARE_ERROR_MESSAGE = 'Не удалось поделиться. Попробуйте ещё раз'
 
-export const usePlaylistShare = (playlist: PlaylistData) => {
+/**
+ * Share state of a playlist page: modal visibility, the shareable link and the
+ * copy/send handlers.
+ * @param playlist - Playlist whose link is shared.
+ * @param buildShareUrl - Page-specific link builder; overrides the playlist-id
+ *   links (the preacher page shares its own artist URL through the same modal).
+ */
+export const usePlaylistShare = (
+  playlist: PlaylistData,
+  buildShareUrl?: (playlist: PlaylistData) => string,
+) => {
   const [localPlaylists] = useAtom(myPlaylistsAtom)
   const showToastAction = useAction(showToast)
   const [isShareModalVisible, setShareModalVisible] = useState(false)
@@ -19,15 +29,17 @@ export const usePlaylistShare = (playlist: PlaylistData) => {
   const localPlaylist = localPlaylists.find(item => item.id === playlist.id)
   const isServerPlaylist = uuidValidate(playlist.id)
   const isLocalPlaylist = localPlaylist !== undefined && playlist.id !== FAVORITES_PLAYLIST.id
-  const canShare = isServerPlaylist || isLocalPlaylist
-  const shareUrl = canShare
-    ? isLocalPlaylist
-      ? buildCustomPlaylistShareUrl({
-          sermonIds: localPlaylist?.sermonIds ?? [],
-          title: playlist.title,
-        })
-      : buildPlaylistShareUrl(playlist.id)
-    : null
+  const canShare = buildShareUrl !== undefined || isServerPlaylist || isLocalPlaylist
+  const shareUrl = !canShare
+    ? null
+    : buildShareUrl !== undefined
+      ? buildShareUrl(playlist)
+      : isLocalPlaylist
+        ? buildCustomPlaylistShareUrl({
+            sermonIds: localPlaylist?.sermonIds ?? [],
+            title: playlist.title,
+          })
+        : buildPlaylistShareUrl(playlist.id)
 
   const openShareModal = useCallback(() => {
     if (!canShare) return

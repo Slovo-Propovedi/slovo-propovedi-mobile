@@ -64,44 +64,32 @@ describe('onboarding scenario data', () => {
     expect(Object.keys(whatsNewScenarioData)).toEqual(['whatsNewScenario'])
   })
 
-  test('whats-new announces the round-29 novelties with their platform gates', () => {
+  test('whats-new announces the playlist summary and preachers cards', () => {
     const whatsNew = scenariosById.whatsNew
 
     // A notable release replaces the cards with its own novelties; old cards are
-    // dropped, not accumulated. This unreleased cycle ships the TV refresh button,
-    // the four non-touch features and the continuation queue.
-    expect(whatsNew.steps).toHaveLength(8)
+    // dropped, not accumulated. This unreleased cycle ships the playlist summary
+    // footer, preachers slider, player history and smooth player expand.
+    expect(whatsNew.steps).toHaveLength(4)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
-      'Кнопка «Обновить» на TV',
-      'Стрелки плеера',
-      'Поиск в плейлисте всегда виден',
-      'Сердечко в стрелках строки',
-      'Перестановка с клавиатуры',
-      'Очередь-продолжение',
+      'Сводка в конце плейлиста',
+      'Проповедники в этом плейлисте',
       'История в плеере',
       'Плавный разворот плеера',
     ])
 
-    // The tour opens with plain cards: no target and no route, so they show on any
-    // screen and never navigate or tap by themselves.
-    expect(whatsNew.steps.every(step => step.targetId === undefined)).toBe(true)
-    expect(whatsNew.steps.every(step => step.route === undefined)).toBe(true)
-    expect(whatsNew.steps.every(step => step.tapTargetId === undefined)).toBe(true)
-    expect(whatsNew.steps.every(step => step.tapActionId === undefined)).toBe(true)
-    expect(whatsNew.steps[0].text).toContain('Обновить')
-    expect(whatsNew.steps[0].skipIf).toBeUndefined()
-    // The non-touch cards are filtered out on touch platforms; the continuation
-    // queue is visible on every platform.
-    const touchPlatform = { isNonTouch: false, isTv: false, isWeb: false }
-    whatsNew.steps.slice(1, 5).forEach(step => {
-      expect(step.skipIf?.(touchPlatform)).toBe(true)
-      expect(step.skipIf?.({ isNonTouch: true, isTv: false, isWeb: true })).toBe(false)
+    // All cards are plain: no target and no route, so the tour starts wherever the
+    // user is and never navigates (a playlist route needs an id).
+    whatsNew.steps.forEach(step => {
+      expect(step.route).toBeUndefined()
+      expect(step.targetId).toBeUndefined()
+      expect(step.tapTargetId).toBeUndefined()
+      expect(step.tapActionId).toBeUndefined()
     })
-    expect(whatsNew.steps[5].skipIf).toBeUndefined()
-    expect(whatsNew.steps[6].skipIf).toBeUndefined()
-    expect(whatsNew.steps[6].text).toContain('Очередь')
-    expect(whatsNew.steps[7].skipIf).toBeUndefined()
-    expect(whatsNew.steps[7].text).toContain('Обложка')
+    expect(whatsNew.steps[0].text).toContain('сводка')
+
+    // No platform gates: every card shows on every platform.
+    expect(whatsNew.steps.every(step => step.skipIf === undefined)).toBe(true)
   })
 
   test('share scenario falls back globally and leads from «Ещё» into the QR code, copy button and link contents', () => {
@@ -148,8 +136,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(8)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    expect(whatsNewDeck).toHaveLength(4)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })

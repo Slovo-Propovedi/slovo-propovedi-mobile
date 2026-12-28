@@ -18,18 +18,22 @@ const SHARE_TARGET_ID = 'playlist.share'
  * rows) directly; the system share sheet stays available inside it via
  * «Отправить ссылку».
  * @param props - Sharing source and icon tint.
+ * @param props.buildShareUrl - Page-specific link builder; omitted uses the
+ *   playlist-id links.
  * @param props.iconColor - Icon tint; defaults to the theme text color.
  * @param props.playlist - Playlist whose link is shared.
  */
 export const PlaylistShareButton = ({
+  buildShareUrl,
   iconColor,
   playlist,
 }: {
+  buildShareUrl?: (playlist: PlaylistData) => string
   iconColor?: ColorValue
   playlist: PlaylistData
 }) => {
   const { currentTheme } = useTheme()
-  const share = usePlaylistShare(playlist)
+  const share = usePlaylistShare(playlist, buildShareUrl)
 
   usePlaylistShareTourActions(share.openShareModal, share.closeShareModal)
 

@@ -37,6 +37,7 @@ export const SliderItem = ({
   style,
   tabIndex,
   testID,
+  textColor,
   title,
   titleTextAlign,
   transform,
@@ -51,7 +52,9 @@ export const SliderItem = ({
   } = useSliderItemFocus({ dpadChainRef, focusGate, itemRef, onItemFocus, onSlideFocus })
   const conditionSize =
     cardWidth ?? getSliderCardLayout(size, getSliderLayoutViewport(baseWidth)).cardWidth
-  const radius = (borderRadius ?? true) ? RADIUSES.slider : 0
+  const radius =
+    typeof borderRadius === 'number' ? borderRadius : borderRadius === false ? 0 : RADIUSES.slider
+  const textRadius = typeof borderRadius === 'number' ? RADIUSES.slider : radius
   const focusRingElement = isItemFocused ? <SliderFocusRing radius={radius} /> : null
   const card = (
     <SliderItemCard
@@ -62,6 +65,8 @@ export const SliderItem = ({
       artwork={artwork}
       blurhash={blurhash}
       transform={transform}
+      textColor={textColor}
+      textRadius={textRadius}
       imageWidth={imageWidth}
       artworkIcon={artworkIcon}
       description={description}

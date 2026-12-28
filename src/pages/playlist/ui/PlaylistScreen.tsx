@@ -4,6 +4,7 @@ import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-h
 import { useScreenTransitionTracking } from 'shared/routing'
 import { BlurBackdrop, FocusRingSurfaceProvider } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
+import { useListenNavigation } from '../../listen/lib/useListenNavigation'
 import { EMPTY_PLAYLIST } from '../lib/emptyPlaylist'
 import { getPlaylistScreenStatusBarStyle } from '../lib/playlistHeaderPresentation'
 import { useArtworkPalette } from '../lib/useArtworkPalette'
@@ -24,10 +25,10 @@ import { usePlaylistSearchScreen } from './usePlaylistSearchScreen'
 export const PlaylistScreen = () => {
   useScreenTransitionTracking()
   // The blur target is keyed by the CURRENT path: the screen is mounted from
-  // both the listen stack and the search route, and the chrome resolves the
-  // target by `usePathname()`.
+  // both the listen stack and the search route; `usePathname()` resolves it.
   const pathname = usePathname()
   const { currentTheme, isLight } = useTheme()
+  const { navigateToPlaylistPreachers, navigateToPreacherPlaylist } = useListenNavigation()
   const {
     isImportingCustomPlaylist,
     isLoading,
@@ -117,6 +118,8 @@ export const PlaylistScreen = () => {
             listStyle={screenStyles.transparentList}
             imageHeight={playlist.cover?.imageHeight}
             isPlayAllDisabled={playAllTarget === null}
+            onPressPreacher={navigateToPreacherPlaylist}
+            onPressPreachersTitle={() => navigateToPlaylistPreachers(playlist)}
             onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
           />
         )}

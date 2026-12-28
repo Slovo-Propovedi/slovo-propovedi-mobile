@@ -16,6 +16,7 @@ export const mapSermonEntityToSermonData = (apiSermon: APITypes.SermonEntity): S
   chapter: apiSermon.chapter,
   cover: mapCoverToCoverData(apiSermon.cover),
   description: apiSermon.description ?? undefined,
+  durationSeconds: apiSermon.duration ?? null,
   id: apiSermon.id,
   playlists: apiSermon.playlists?.map(mapPlaylistEntityToPlaylistData),
   textFileUrl: apiSermon.textFileUrl ?? null,

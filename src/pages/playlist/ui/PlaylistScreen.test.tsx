@@ -8,6 +8,7 @@ import {
   myPlaylistsAtom,
   myPlaylistsLoadedAtom,
   type PlaylistData,
+  playlistHandoffAtom,
 } from 'entities/playlist'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { type AudioPlayerData, toAudioPlayerData } from 'entities/sermon'
@@ -75,6 +76,7 @@ const mockUseScreenTransitionTracking = jest.fn()
 const mockCanGoBack = jest.fn(() => false)
 const mockPathname = jest.fn(() => '/listen')
 const mockRouterBack = jest.fn()
+const mockRouterPush = jest.fn()
 const mockRouterReplace = jest.fn()
 const mockOpenShareModal = jest.fn()
 const mockUsePlaylistCacheStatus = jest.fn(() => ({
@@ -133,7 +135,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useNavigation: () => ({ setOptions: mockSetOptions }),
   usePathname: () => mockPathname(),
-  useRouter: () => ({ replace: mockReplace, setParams: jest.fn() }),
+  useRouter: () => ({ push: mockRouterPush, replace: mockReplace, setParams: jest.fn() }),
 }))
 
 jest.mock('../lib/usePlaylistShare', () => ({
@@ -567,9 +569,14 @@ describe('<PlaylistScreen>', () => {
         node.type === 'View' &&
         StyleSheet.flatten(node.props.style)?.borderTopWidth === StyleSheet.hairlineWidth,
     )
+    // The summary footer adds its own hairline at the list end; the header
+    // divider is the one carrying the info-block top margin.
+    const headerDividers = dividers.filter(
+      divider => StyleSheet.flatten(divider.props.style)?.marginTop !== undefined,
+    )
 
-    expect(dividers).toHaveLength(1)
-    expect(StyleSheet.flatten(dividers[0].props.style)).toMatchObject({
+    expect(headerDividers).toHaveLength(1)
+    expect(StyleSheet.flatten(headerDividers[0].props.style)).toMatchObject({
       borderTopColor: PALETTE_SEPARATOR,
       marginHorizontal: SLIDER_REST_INSET,
     })
@@ -598,6 +605,33 @@ describe('<PlaylistScreen>', () => {
     expect(getByText(SERMON_1.title)).toBeTruthy()
     expect(getByText(SERMON_2.title)).toBeTruthy()
     expect(mockUseScreenTransitionTracking).toHaveBeenCalledTimes(1)
+  })
+
+  test('opens the playlist preachers page from the summary slider title', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { getByLabelText } = await renderScreen(ctx)
+    await fireEvent.press(getByLabelText('Проповедники в этом плейлисте'))
+
+    expect(mockRouterPush).toHaveBeenCalledWith({
+      params: { playlist: PLAYLIST_ID },
+      pathname: '/listen/playlist-preachers',
+    })
+    expect(ctx.get(playlistHandoffAtom)[PLAYLIST_ID]).toEqual(PLAYLIST)
+  })
+
+  test('opens the preacher playlist from a summary slider card', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { getByText } = await renderScreen(ctx)
+    await fireEvent.press(getByText(SERMON_1.artist))
+
+    expect(mockRouterPush).toHaveBeenCalledWith({
+      params: { artist: SERMON_1.artist },
+      pathname: '/listen/preacher-playlist',
+    })
   })
 
   test('sweeps the playlist cache status once for the whole screen', async () => {

@@ -34,8 +34,8 @@ export interface SliderItemProps {
   artworkIcon?: ReactNode
   /** BlurHash обложки: заглушка, пока картинка грузится. */
   blurhash?: null | string
-  /** Радиус карточки; `undefined` трактуется как `true`. */
-  borderRadius?: boolean
+  /** Радиус карточки; число — явный радиус, `undefined` трактуется как `true`. */
+  borderRadius?: boolean | number
   /** Точная ширина от слайдера после замера; без неё — оценка по дефолтному вьюпорту. */
   cardWidth?: number
   /** Описание плейлиста на карточке; пустая строка не рендерится. */
@@ -70,6 +70,8 @@ export interface SliderItemProps {
   /** Web tab stop: 0 for the slider's first slide, -1 for every other slide. */
   tabIndex?: -1 | 0
   testID?: string
+  /** Переопределяет цвет подписи карточки (например, цвет палитры страницы). */
+  textColor?: string
   /** Заголовок карточки. */
   title?: string
   titleTextAlign?: SliderItemTextAlign
