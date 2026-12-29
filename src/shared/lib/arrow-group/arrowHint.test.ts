@@ -1,6 +1,7 @@
 import {
   ARROW_HINT_ATTRIBUTE,
   ARROW_HINT_CONTENT_ATTRIBUTE,
+  ARROW_HINT_SCOPE_ATTRIBUTE,
   clearArrowHintGroup,
   markArrowHintContent,
   markArrowHintGroup,
@@ -54,6 +55,40 @@ describe('resolveArrowHintOwner', () => {
       }
       expect(resolveArrowHintOwner(container)).toBeNull()
     }
+  })
+
+  test('resolves a scoped member root to the canonical group container', () => {
+    const island = groupContainer('pill')
+    const scope = {
+      getAttribute: (name: string) => (name === ARROW_HINT_SCOPE_ATTRIBUTE ? 'pill' : null),
+    }
+    const member = {
+      closest: (selector: string) =>
+        selector === `[${ARROW_HINT_ATTRIBUTE}]`
+          ? null
+          : selector === `[${ARROW_HINT_SCOPE_ATTRIBUTE}]`
+            ? scope
+            : null,
+      ownerDocument: {
+        querySelector: (selector: string) =>
+          selector === `[${ARROW_HINT_ATTRIBUTE}="pill"]` ? island : null,
+      },
+    }
+
+    expect(resolveArrowHintOwner(member)).toEqual({ container: island, group: 'pill' })
+  })
+
+  test('returns null for a scoped member when the canonical container is absent', () => {
+    const scope = {
+      getAttribute: (name: string) => (name === ARROW_HINT_SCOPE_ATTRIBUTE ? 'pill' : null),
+    }
+    const member = {
+      closest: (selector: string) =>
+        selector === `[${ARROW_HINT_SCOPE_ATTRIBUTE}]` ? scope : null,
+      ownerDocument: { querySelector: () => null },
+    }
+
+    expect(resolveArrowHintOwner(member)).toBeNull()
   })
 })
 

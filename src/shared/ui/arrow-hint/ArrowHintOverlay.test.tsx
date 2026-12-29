@@ -303,6 +303,58 @@ describe('<ArrowHintOverlay>', () => {
     expect(screen.queryByText('←/→')).toBeNull()
   })
 
+  test('compact non-touch pill counts the persistent transport scope in its chip', async () => {
+    mockWindowWidth = 390
+    mockWindowHeight = 844
+    await renderWithProviders(<ArrowHintOverlay />)
+    const scope = {
+      querySelectorAll: () => [{ getBoundingClientRect: () => PILL_BUTTON_2_RECT }],
+    }
+    const container = {
+      getAttribute: (name: string) => (name === ARROW_ATTRIBUTE ? 'pill' : null),
+      getBoundingClientRect: () => PILL_RECT,
+      ownerDocument: { querySelectorAll: () => [scope] },
+      querySelectorAll: () => [{ getBoundingClientRect: () => PILL_BUTTON_RECT }],
+    }
+    const member = {
+      closest: (selector: string) => (selector === `[${ARROW_ATTRIBUTE}]` ? container : null),
+      getBoundingClientRect: () => PILL_BUTTON_RECT,
+    }
+    setActive(member)
+    await fire('focusin')
+
+    expect(screen.getByText(PILL_ACTION)).toBeTruthy()
+    expect(findChipLayerStyle(screen.getByText(PILL_ACTION))).toMatchObject({
+      left: PILL_RECT.left,
+      top: PILL_RECT.top - 46,
+    })
+  })
+
+  test('compact non-touch pill hides the chip when the scope adds only inert members', async () => {
+    mockWindowWidth = 390
+    mockWindowHeight = 844
+    await renderWithProviders(<ArrowHintOverlay />)
+    const inertMember = {
+      closest: (selector: string) => (selector.includes('inert') ? {} : null),
+      getBoundingClientRect: () => PILL_BUTTON_2_RECT,
+    }
+    const scope = { querySelectorAll: () => [inertMember] }
+    const container = {
+      getAttribute: (name: string) => (name === ARROW_ATTRIBUTE ? 'pill' : null),
+      getBoundingClientRect: () => PILL_RECT,
+      ownerDocument: { querySelectorAll: () => [scope] },
+      querySelectorAll: () => [{ getBoundingClientRect: () => PILL_BUTTON_RECT }],
+    }
+    const member = {
+      closest: (selector: string) => (selector === `[${ARROW_ATTRIBUTE}]` ? container : null),
+      getBoundingClientRect: () => PILL_BUTTON_RECT,
+    }
+    setActive(member)
+    await fire('focusin')
+
+    expect(screen.queryByText(PILL_ACTION)).toBeNull()
+  })
+
   test('compact tab bar anchors its chip above the mini player', async () => {
     mockWindowWidth = 390
     mockWindowHeight = 844

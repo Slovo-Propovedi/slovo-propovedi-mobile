@@ -154,6 +154,18 @@ describe('useMiniPillDpadGate', () => {
     })
   })
 
+  test('a compact non-touch gate roves play and expand in visual order', async () => {
+    const { result } = await renderGate(2, false)
+    await enterViaHost(result.current)
+
+    const targets = [0, 1].map(index => result.current.getElementTarget(index))
+    for (const [index, id] of [100, 101].entries()) await assignSlot(targets, index, id)
+
+    const fresh = [0, 1].map(index => result.current.getElementTarget(index))
+    expect(fresh[0]).toMatchObject({ nextFocusLeft: 101, nextFocusRight: 101 })
+    expect(fresh[1]).toMatchObject({ nextFocusLeft: 100, nextFocusRight: 100 })
+  })
+
   test('Down on the focused host enters the player and focuses the first control', async () => {
     const { result } = await renderGate()
     await focusHost(result.current)

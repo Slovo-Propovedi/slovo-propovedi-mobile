@@ -3,6 +3,7 @@ import { Platform, type ViewInstance } from 'react-native'
 import { getSharedTestCtx, renderHookWithProviders } from '../../mocks/renderWithProviders'
 import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { createKeyEvent } from '../testing/createKeyEvent'
+import { installFakeDom } from '../testing/installFakeDom'
 import { useArrowGroup } from './useArrowGroup'
 import { useDomArrowGroup } from './useDomArrowGroup'
 import { useMenuArrowFocus } from './useMenuArrowFocus'
@@ -469,6 +470,124 @@ describe('useDomArrowGroup', () => {
     })
     expect(onShiftTab).toHaveBeenCalledTimes(1)
     expect(backwardTab.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  const createVisualNode = (left: number, inert = false) => ({
+    ...createNode(),
+    closest: (selector: string) => (inert && selector.includes('inert') ? {} : null),
+    getBoundingClientRect: () => ({ height: 36, left, top: 0, width: 36 }),
+  })
+
+  const attachScopedGroup = async (container: unknown, memberRootRef?: { current: unknown }) => {
+    const rendered = await renderHookWithProviders(
+      (_props: { tick?: number }) =>
+        useDomArrowGroup({
+          containerTabStop: false,
+          hintGroup: 'pill',
+          memberRootRef,
+          orientation: 'horizontal',
+        }),
+      { initialProps: {} },
+    )
+    ;(rendered.result.current.containerRef as { current: unknown }).current = container
+    await act(async () => {
+      rendered.rerender({ tick: 1 })
+    })
+
+    return rendered
+  }
+
+  test('joins the member root in visual order and drops inert members', async () => {
+    const expand = createVisualNode(340)
+    const play = createVisualNode(300)
+    const inertPrev = createVisualNode(260, true)
+    const transport = createContainer([inertPrev, play])
+    const { result } = await attachScopedGroup(createContainer([expand]), { current: transport })
+
+    expect(play.tabIndex).toBe(0)
+    expect(expand.tabIndex).toBe(-1)
+    expect(inertPrev.tabIndex).toBe(0)
+
+    const right = createKeyEvent({ key: 'ArrowRight', target: play })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(right)
+    })
+
+    expect(expand.focus).toHaveBeenCalledTimes(1)
+    expect(right.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('disarmed group leaves member-root members untouched', async () => {
+    const expand = createVisualNode(340)
+    const play = createVisualNode(300)
+    const memberRootRef = { current: createContainer([play]) }
+    const rendered = await renderHookWithProviders(
+      (props: { disarmed: boolean }) =>
+        useDomArrowGroup({
+          containerTabStop: false,
+          disarmed: props.disarmed,
+          hintGroup: 'pill',
+          memberRootRef,
+          orientation: 'horizontal',
+        }),
+      { initialProps: { disarmed: true } },
+    )
+    const container = createContainer([expand])
+    ;(rendered.result.current.containerRef as { current: unknown }).current = container
+    await act(async () => {
+      rendered.rerender({ disarmed: true })
+    })
+
+    expect(container.tabIndex).toBe(-1)
+    expect(expand.tabIndex).toBe(-1)
+    expect(play.tabIndex).toBe(0)
+
+    const right = createKeyEvent({ key: 'ArrowRight', target: expand })
+    await act(async () => {
+      rendered.result.current.containerProps.onKeyDown(right)
+    })
+    expect(play.focus).not.toHaveBeenCalled()
+    expect(right.preventDefault).not.toHaveBeenCalled()
+  })
+
+  test('routes arrows from a member-root member through the document keydown listener', async () => {
+    const expand = createVisualNode(340)
+    const play = createVisualNode(300)
+    const memberRootRef = { current: createContainer([play]) }
+    const dom = installFakeDom()
+    try {
+      await attachScopedGroup(createContainer([expand]), memberRootRef)
+      const right = createKeyEvent({ key: 'ArrowRight', target: play })
+      await act(async () => {
+        dom.dispatchKeyDown(right)
+      })
+
+      expect(expand.focus).toHaveBeenCalledTimes(1)
+      expect(right.preventDefault).toHaveBeenCalledTimes(1)
+    } finally {
+      dom.restore()
+    }
+  })
+
+  test('ignores document keydown events already consumed by the island handler', async () => {
+    const expand = createVisualNode(340)
+    const play = createVisualNode(300)
+    const memberRootRef = { current: createContainer([play]) }
+    const dom = installFakeDom()
+    try {
+      await attachScopedGroup(createContainer([expand]), memberRootRef)
+      const consumed = {
+        ...createKeyEvent({ key: 'ArrowRight', target: expand }),
+        defaultPrevented: true,
+      }
+      await act(async () => {
+        dom.dispatchKeyDown(consumed)
+      })
+
+      expect(expand.focus).not.toHaveBeenCalled()
+    } finally {
+      dom.restore()
+    }
   })
 })
 

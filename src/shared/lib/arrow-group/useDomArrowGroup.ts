@@ -8,9 +8,16 @@ import {
 } from './arrowGroup.lib'
 import { type ArrowHintGroup, syncArrowHintGroup } from './arrowHint'
 import { handleGroupArrow, handleGroupTab } from './domArrowGroup.lib'
+import { isExposedArrowMember, orderArrowMembers } from './domArrowGroupMembers'
 import { createDomArrowGroupState, type DomArrowGroupState } from './domArrowGroupMemory.lib'
 import { armDomArrowGroupTabStops, disarmDomArrowGroupTabStops } from './domArrowGroupTabStops'
 import { DEFAULT_DOM_FOCUSABLE_SELECTOR, queryDomNodes } from './domQuery'
+import { observeArrowGroupTargets } from './observeArrowGroupTargets'
+import { useArrowGroupDocumentKeys } from './useArrowGroupDocumentKeys'
+
+interface MemberRootRef {
+  current: unknown
+}
 
 /**
  * Container-level arrow roving driven by a DOM query (browser menus, tab
@@ -31,6 +38,7 @@ import { DEFAULT_DOM_FOCUSABLE_SELECTOR, queryDomNodes } from './domQuery'
  *   and every member leave the tab order and key events are ignored.
  * @param options.hintGroup - Marks the container for the per-element arrow hint chip.
  * @param options.isSuspended - Whether another surface owns the arrow keys.
+ * @param options.memberRootRef - Ref to a sibling DOM subtree whose members join the group, such as the persistent transport layer.
  * @param options.onShiftTabFromContainer - Optional backward exit when Shift+Tab lands on the container itself (and, in roving-member mode, on any member).
  * @param options.orientation - Axis whose arrows navigate the group.
  * @param options.selector - CSS selector of the group's focusable members.
@@ -41,6 +49,7 @@ export const useDomArrowGroup = ({
   disarmed = false,
   hintGroup,
   isSuspended = false,
+  memberRootRef,
   onShiftTabFromContainer,
   orientation,
   selector = DEFAULT_DOM_FOCUSABLE_SELECTOR,
@@ -52,6 +61,8 @@ export const useDomArrowGroup = ({
   /** Marks the container for the per-element arrow hint chip. */
   hintGroup?: ArrowHintGroup
   isSuspended?: boolean
+  /** Sibling DOM subtree whose focusable members join the group (ignored when disarmed). */
+  memberRootRef?: MemberRootRef
   /** Optional backward exit when Shift+Tab lands on the container itself. */
   onShiftTabFromContainer?: () => boolean
   orientation: ArrowGroupOrientation
@@ -60,34 +71,35 @@ export const useDomArrowGroup = ({
   const containerRef = useRef<null | ViewInstance>(null)
   const stateRef = useRef<DomArrowGroupState>(createDomArrowGroupState(containerTabStop))
 
+  const queryMembers = useCallback(() => {
+    const roots: unknown[] = [containerRef.current]
+    const memberRoot = memberRootRef?.current
+    if (!disarmed && memberRoot != null && memberRoot !== containerRef.current)
+      roots.push(memberRoot)
+    const nodes = roots.flatMap(root => queryDomNodes(root, selector))
+
+    return orderArrowMembers(nodes.filter(isExposedArrowMember))
+  }, [disarmed, memberRootRef, selector])
+
   const armTabStops = useCallback(() => {
     stateRef.current.containerTabStop = containerTabStop
-    const nodes = queryDomNodes(containerRef.current, selector)
+    const nodes = queryMembers()
     if (disarmed) {
       disarmDomArrowGroupTabStops(containerRef.current, nodes)
 
       return
     }
     armDomArrowGroupTabStops(containerRef.current, nodes, stateRef.current)
-  }, [containerTabStop, disarmed, selector])
+  }, [containerTabStop, disarmed, queryMembers])
 
   // Runs after every render and re-arms on DOM mutations: a native Tab must land
   // only the container even before the first arrow key was ever pressed.
   useEffect(() => {
     syncArrowHintGroup(containerRef.current, hintGroup ?? null)
     armTabStops()
-    const container = containerRef.current
-    if (typeof MutationObserver !== 'function' || typeof Node === 'undefined') return
-    if (!(container instanceof Node)) return
-    const observer = new MutationObserver(armTabStops)
-    observer.observe(container, {
-      attributeFilter: ['tabindex'],
-      attributes: true,
-      childList: true,
-      subtree: true,
-    })
+    const memberRoot = disarmed ? null : (memberRootRef?.current ?? null)
 
-    return () => observer.disconnect()
+    return observeArrowGroupTargets([containerRef.current, memberRoot], armTabStops)
   })
 
   const handleKeyDown = useCallback(
@@ -96,7 +108,7 @@ export const useDomArrowGroup = ({
       if (!isArrowGroupKeyEvent(event)) return
       if (isModifiedArrowKey(event)) return
       const container = containerRef.current
-      const nodes = queryDomNodes(container, selector)
+      const nodes = queryMembers()
       if (event.key === 'Tab') {
         handleGroupTab(container, nodes, event, stateRef.current, onShiftTabFromContainer)
 
@@ -106,8 +118,9 @@ export const useDomArrowGroup = ({
       if (step === null) return
       handleGroupArrow(container, nodes, event, step, stateRef.current)
     },
-    [disarmed, isSuspended, onShiftTabFromContainer, orientation, selector],
+    [disarmed, isSuspended, onShiftTabFromContainer, orientation, queryMembers],
   )
+  useArrowGroupDocumentKeys(handleKeyDown)
 
   return { containerProps: { onKeyDown: handleKeyDown }, containerRef }
 }

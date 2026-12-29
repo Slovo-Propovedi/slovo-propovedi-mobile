@@ -10,7 +10,7 @@ import { GlassIsland } from 'shared/ui'
 import { useIsWideLayout, useLayoutBaseWidth, WIDE_MINI_PLAYER_MAX_WIDTH } from 'shared/ui/layout'
 import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
 import { miniPillColumnStyle } from './commonStyles'
-import { MiniPillFocusProvider } from './miniPillFocusContext'
+import { MiniPillFocusProvider, useMiniPillMemberRoot } from './miniPillFocusContext'
 import { MiniPlayerContent } from './MiniPlayerContent'
 import { type MiniPlayerProps } from './MiniPlayerProps'
 import { MINI_PLAYER_ROW_ROLE } from './miniPlayerRole'
@@ -56,12 +56,15 @@ export const MiniPlayerView = forwardRef<
 
       return focusPreviousCycleStopFromPill(pill)
     }, [barCollapsed, isWideLayout])
-    // The persistent play lives in the container DOM layer, outside this pill
-    // group: arrows skip it and Tab reaches it (see docs/debt.md).
+    // The persistent transport layer is a DOM sibling: it joins this group
+    // through the shared member root, keeping the pill island the canonical
+    // container, tab stop and hint anchor.
+    const memberRootRef = useMiniPillMemberRoot()
     const webArrowGroup = useDomArrowGroup({
       containerTabStop: !isNonTouch,
       disarmed: isCovered,
       hintGroup: 'pill',
+      memberRootRef: memberRootRef ?? undefined,
       onShiftTabFromContainer: focusPrecedingRegionEntry,
       orientation: 'horizontal',
     })

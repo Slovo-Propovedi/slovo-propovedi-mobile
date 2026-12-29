@@ -1,10 +1,11 @@
+import { useRef } from 'react'
 import { type StyleProp } from 'react-native'
 import { useExpandablePillFocusGate } from '../../lib/useExpandablePillFocusGate'
 import { type UseExpandAnimationResult } from '../../model/useExpandAnimation.types'
 import { CollapsedMiniPlayer } from './CollapsedMiniPlayer'
 import { ContainerView } from './ContainerView'
 import { type NonGeometricStyle } from './ContainerViewProps'
-import { MiniPillFocusProvider } from './miniPillFocusContext'
+import { MiniPillFocusProvider, MiniPillMemberRootProvider } from './miniPillFocusContext'
 import { PlayerBackdrop } from './PlayerBackdrop'
 import { type createStyles } from './styles'
 import { type UseExpandablePlayerGestureResult } from './useExpandablePlayerGesture'
@@ -39,6 +40,7 @@ export const ExpandablePlayerStage = ({
 }) => {
   const { audio, currentTheme, expanded, isBarCollapsed, isLight, playlist, tabBarHeight } = state
   const focusGate = useExpandablePillFocusGate(expanded || state.isPillTucked)
+  const memberRootRef = useRef<unknown>(null)
   if (!audio) return null
 
   return (
@@ -50,43 +52,45 @@ export const ExpandablePlayerStage = ({
         backdropStyle={animation.backdropStyle}
       />
       <MiniPillFocusProvider value={focusGate.getElementTarget}>
-        <CollapsedMiniPlayer
-          audio={audio}
-          isLight={isLight}
-          playlist={playlist}
-          focusGate={focusGate}
-          isExpanded={expanded}
-          miniPan={gesture.miniPan}
-          currentTheme={currentTheme}
-          tabBarHeight={tabBarHeight}
-          progress={animation.progress}
-          barCollapsed={isBarCollapsed}
-          onPress={gesture.handleMiniTap}
-          miniBarStyle={animation.miniBarStyle}
-          miniBarRestingStyle={animation.miniBarRestingStyle}
-        />
-        <ContainerView
-          {...gesture.containerProps}
-          audio={audio}
-          style={style}
-          styles={styles}
-          expanded={expanded}
-          playlist={playlist}
-          currentTheme={currentTheme}
-          tabBarHeight={tabBarHeight}
-          progress={animation.progress}
-          fullStyle={animation.fullStyle}
-          onAddToPlaylist={onAddToPlaylist}
-          screenWidth={animation.screenWidth}
-          containerStyle={animation.containerStyle}
-          fullScreenHeight={animation.fullScreenHeight}
-          isExpandedSettled={animation.settledExpanded}
-          settledExpandedSv={animation.settledExpandedSv}
-          expandedGlassStyle={animation.expandedGlassStyle}
-          collapsedGlassStyle={animation.collapsedGlassStyle}
-          sheetVisibilityStyle={animation.sheetVisibilityStyle}
-          restingTransformStyle={animation.restingTransformStyle}
-        />
+        <MiniPillMemberRootProvider value={memberRootRef}>
+          <CollapsedMiniPlayer
+            audio={audio}
+            isLight={isLight}
+            playlist={playlist}
+            focusGate={focusGate}
+            isExpanded={expanded}
+            miniPan={gesture.miniPan}
+            currentTheme={currentTheme}
+            tabBarHeight={tabBarHeight}
+            progress={animation.progress}
+            barCollapsed={isBarCollapsed}
+            onPress={gesture.handleMiniTap}
+            miniBarStyle={animation.miniBarStyle}
+            miniBarRestingStyle={animation.miniBarRestingStyle}
+          />
+          <ContainerView
+            {...gesture.containerProps}
+            audio={audio}
+            style={style}
+            styles={styles}
+            expanded={expanded}
+            playlist={playlist}
+            currentTheme={currentTheme}
+            tabBarHeight={tabBarHeight}
+            progress={animation.progress}
+            fullStyle={animation.fullStyle}
+            onAddToPlaylist={onAddToPlaylist}
+            screenWidth={animation.screenWidth}
+            containerStyle={animation.containerStyle}
+            fullScreenHeight={animation.fullScreenHeight}
+            isExpandedSettled={animation.settledExpanded}
+            settledExpandedSv={animation.settledExpandedSv}
+            expandedGlassStyle={animation.expandedGlassStyle}
+            collapsedGlassStyle={animation.collapsedGlassStyle}
+            sheetVisibilityStyle={animation.sheetVisibilityStyle}
+            restingTransformStyle={animation.restingTransformStyle}
+          />
+        </MiniPillMemberRootProvider>
       </MiniPillFocusProvider>
     </>
   )

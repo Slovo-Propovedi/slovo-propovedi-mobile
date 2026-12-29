@@ -4,7 +4,8 @@ import {
   type ArrowHintGroup,
   resolveArrowHintOwner,
 } from '../../lib/arrow-group/arrowHint'
-import { queryDomNodes } from '../../lib/arrow-group/domQuery'
+import { queryArrowGroupMembers } from '../../lib/arrow-group/domArrowGroupMembers'
+import { DEFAULT_DOM_FOCUSABLE_SELECTOR } from '../../lib/arrow-group/domQuery'
 import { type DomRectBox, readDomRect } from '../../lib/dom/readDomRect'
 import {
   FULLSCREEN_PLAYER_ATTRIBUTE,
@@ -66,7 +67,12 @@ export const readArrowHintTarget = (): ArrowHintTarget | null => {
   const rect = readDomRect(owner.container)
   if (rect === null) return null
   // A single-member group has no arrows to hint at.
-  if (queryDomNodes(owner.container).length < 2) return null
+  const members = queryArrowGroupMembers(
+    owner.container,
+    DEFAULT_DOM_FOCUSABLE_SELECTOR,
+    owner.group,
+  )
+  if (members.length < 2) return null
   const content = readContentNode(owner.container, owner.group)
   const contentRect = content === null ? null : readDomRect(content)
 

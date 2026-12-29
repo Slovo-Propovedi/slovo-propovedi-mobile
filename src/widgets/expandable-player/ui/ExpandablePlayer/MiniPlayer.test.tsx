@@ -504,7 +504,12 @@ describe('<MiniPlayer>', () => {
 
       expect(host.props.tabIndex).toBe(-1)
       expect(host.props.focusable).toBe(false)
-      expect(arrowGroupOptions()).toMatchObject({ containerTabStop: false, disarmed: false })
+      expect(arrowGroupOptions()).toMatchObject({
+        containerTabStop: false,
+        disarmed: false,
+        hintGroup: 'pill',
+        orientation: 'horizontal',
+      })
       fireEvent.press(host)
       expect(mockOnPress).toHaveBeenCalledTimes(1)
     } finally {

@@ -15,6 +15,20 @@ const readQuerySelectorAll = (container: unknown): ((selector: string) => unknow
 }
 
 /**
+ * Queries DOM nodes under a root (browser document/element or a test double
+ * exposing `querySelectorAll`).
+ * @param root - Query root node.
+ * @param selector - CSS selector of the wanted nodes.
+ * @returns Ordered nodes.
+ */
+export const queryDomElements = (root: unknown, selector: string): unknown[] => {
+  const query = readQuerySelectorAll(root)
+  if (query === null) return []
+
+  return query(selector)
+}
+
+/**
  * Queries focusable member nodes inside a DOM container (browser) or a test
  * double exposing `querySelectorAll`.
  * @param container - Menu/pill container node.
@@ -24,9 +38,4 @@ const readQuerySelectorAll = (container: unknown): ((selector: string) => unknow
 export const queryDomNodes = (
   container: unknown,
   selector: string = DEFAULT_DOM_FOCUSABLE_SELECTOR,
-): unknown[] => {
-  const query = readQuerySelectorAll(container)
-  if (query === null) return []
-
-  return query(selector)
-}
+): unknown[] => queryDomElements(container, selector)

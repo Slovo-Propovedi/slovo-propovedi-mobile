@@ -2,6 +2,7 @@ export type ArrowHintGroup = 'pill' | 'tabbar'
 
 export const ARROW_HINT_ATTRIBUTE = 'data-arrow-hint'
 export const ARROW_HINT_CONTENT_ATTRIBUTE = 'data-arrow-hint-content'
+export const ARROW_HINT_SCOPE_ATTRIBUTE = 'data-arrow-hint-scope'
 
 interface ArrowHintOwner {
   container: unknown
@@ -55,6 +56,17 @@ export const syncArrowHintGroup = (node: unknown, group: ArrowHintGroup | null):
 }
 
 /**
+ * Marks a sibling member container, such as the persistent transport layer, as
+ * part of a hint group so its focused members resolve back to the group's
+ * canonical container.
+ * @param node - Member root DOM node; non-DOM nodes are ignored.
+ * @param group - Group kind the root belongs to.
+ */
+export const markArrowHintScope = (node: unknown, group: ArrowHintGroup): void => {
+  markGroupAttribute(node, ARROW_HINT_SCOPE_ATTRIBUTE, group)
+}
+
+/**
  * Marks the group's inner content box (the tab bar's island) so the chip's
  * left edge aligns with the content instead of the full-width group container.
  * @param node - Inner content DOM node; non-DOM nodes are ignored.
@@ -62,6 +74,28 @@ export const syncArrowHintGroup = (node: unknown, group: ArrowHintGroup | null):
  */
 export const markArrowHintContent = (node: unknown, group: ArrowHintGroup): void => {
   markGroupAttribute(node, ARROW_HINT_CONTENT_ATTRIBUTE, group)
+}
+
+const readCanonicalContainer = (activeElement: unknown, group: ArrowHintGroup): unknown => {
+  if (!isRecord(activeElement)) return null
+  const ownerDocument = activeElement.ownerDocument
+  if (!isRecord(ownerDocument)) return null
+  const query = ownerDocument.querySelector
+  if (typeof query !== 'function') return null
+
+  return query.call(ownerDocument, `[${ARROW_HINT_ATTRIBUTE}="${group}"]`)
+}
+
+const resolveScopedOwner = (
+  activeElement: unknown,
+  group: ArrowHintGroup,
+): ArrowHintOwner | null => {
+  const container = readCanonicalContainer(activeElement, group)
+  if (!isRecord(container) || typeof container.getAttribute !== 'function') return null
+  if (container.getAttribute(ARROW_HINT_ATTRIBUTE) !== group) return null
+  if (container === activeElement) return null
+
+  return { container, group }
 }
 
 /**
@@ -74,10 +108,18 @@ export const markArrowHintContent = (node: unknown, group: ArrowHintGroup): void
 export const resolveArrowHintOwner = (activeElement: unknown): ArrowHintOwner | null => {
   if (!isRecord(activeElement) || typeof activeElement.closest !== 'function') return null
   const container = activeElement.closest(`[${ARROW_HINT_ATTRIBUTE}]`)
-  if (!isRecord(container) || typeof container.getAttribute !== 'function') return null
-  const kind = container.getAttribute(ARROW_HINT_ATTRIBUTE)
-  if (kind !== 'pill' && kind !== 'tabbar') return null
-  if (container === activeElement) return null
+  if (container !== null) {
+    if (!isRecord(container) || typeof container.getAttribute !== 'function') return null
+    const kind = container.getAttribute(ARROW_HINT_ATTRIBUTE)
+    if (kind !== 'pill' && kind !== 'tabbar') return null
+    if (container === activeElement) return null
 
-  return { container, group: kind }
+    return { container, group: kind }
+  }
+  const scope = activeElement.closest(`[${ARROW_HINT_SCOPE_ATTRIBUTE}]`)
+  if (!isRecord(scope) || typeof scope.getAttribute !== 'function') return null
+  const kind = scope.getAttribute(ARROW_HINT_SCOPE_ATTRIBUTE)
+  if (kind !== 'pill' && kind !== 'tabbar') return null
+
+  return resolveScopedOwner(activeElement, kind)
 }

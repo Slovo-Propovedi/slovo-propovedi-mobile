@@ -1,14 +1,17 @@
 import { useAtom } from '@reatom/npm-react'
-import { StyleSheet, View } from 'react-native'
+import { useCallback } from 'react'
+import { StyleSheet, View, type ViewInstance } from 'react-native'
 import Animated, { type SharedValue } from 'react-native-reanimated'
 import { useOnboardingTargetRef } from 'features/onboarding'
 import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import { SermonPlayerControls } from 'entities/player'
+import { markArrowHintScope } from 'shared/lib/arrow-group/arrowHint'
 import { PLAYER_TRANSPORT_ATTRIBUTE, useDomMarkerRef } from 'shared/lib/tab-cycle'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { useExpandFocusInert } from '../FullscreenContent/expandStagingContext'
 import { type FullscreenControlsFocus } from '../FullscreenContent/fullscreenControlsFocus.types'
 import { getTransportHitSlop } from './getTransportHitSlop'
+import { useMiniPillMemberRoot } from './miniPillFocusContext'
 import { usePersistentTransportFocus } from './usePersistentTransportFocus'
 import { usePersistentTransportSeek } from './usePersistentTransportSeek'
 import { usePersistentTransportStyle } from './usePersistentTransportStyle'
@@ -54,6 +57,15 @@ export const PersistentTransport = ({
   const controlsTargetRef = useOnboardingTargetRef('player-fullscreen.controls')
   const playTargetRef = useOnboardingTargetRef('player.mini-play-pause')
   const transportMarkerRef = useDomMarkerRef(PLAYER_TRANSPORT_ATTRIBUTE)
+  const memberRootRef = useMiniPillMemberRoot()
+  const setLayerRef = useCallback(
+    (node: null | ViewInstance) => {
+      transportMarkerRef(node)
+      if (memberRootRef !== null) memberRootRef.current = node
+      if (node !== null) markArrowHintScope(node, 'pill')
+    },
+    [memberRootRef, transportMarkerRef],
+  )
   const hiddenSide = !isWideLayout && !expanded
   const sideSlot = (style: typeof prevStyle) => ({
     accessibilityElementsHidden: hiddenSide,
@@ -67,7 +79,7 @@ export const PersistentTransport = ({
 
   return (
     <Animated.View
-      ref={transportMarkerRef}
+      ref={setLayerRef}
       {...inertProps}
       style={styles.layer}
       pointerEvents={pointerEvents}

@@ -52,6 +52,22 @@ const MiniPillFocusContext = createContext<((slot: number) => DpadFocusTarget | 
 
 export const MiniPillFocusProvider = MiniPillFocusContext.Provider
 
+/** Shared ref of the persistent transport layer that joins the pill DOM arrow group. */
+interface MiniPillMemberRootRef {
+  current: unknown
+}
+
+const MiniPillMemberRootContext = createContext<MiniPillMemberRootRef | null>(null)
+
+export const MiniPillMemberRootProvider = MiniPillMemberRootContext.Provider
+
+/**
+ * Reads the shared persistent-transport member root ref of the active stage.
+ * @returns The ref, or null when the pill renders outside the player stage.
+ */
+export const useMiniPillMemberRoot = (): MiniPillMemberRootRef | null =>
+  useContext(MiniPillMemberRootContext)
+
 /** Gate returned by `useMiniPillDpadGate`, shared by the pill and persistent transport. */
 export interface MiniPillFocusGate {
   getElementTarget: (index: number) => DpadFocusTarget | undefined
