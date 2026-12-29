@@ -40,7 +40,7 @@
     <td align="center"><img src="assets/screenshots/6-menu-in-fullscreen-player.png" width="200" alt="Player menu" /><br/>Player menu</td>
   </tr>
   <tr>
-    <td align="center"><img src="assets/screenshots/7-playlist-in-bottomsheet.png" width="200" alt="Playlist sheet" /><br/>Playlist sheet</td>
+    <td align="center"><img src="assets/screenshots/7-playback-queue.png" width="200" alt="Playback queue" /><br/>Playback queue</td>
     <td align="center"><img src="assets/screenshots/8-search-screen-dark.png" width="200" alt="Search" /><br/>Search</td>
     <td align="center"><img src="assets/screenshots/9-more-screen.png" width="200" alt="More" /><br/>More</td>
   </tr>

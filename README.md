@@ -40,7 +40,7 @@
     <td align="center"><img src="assets/screenshots/6-menu-in-fullscreen-player.png" width="200" alt="Меню плеера" /><br/>Меню плеера</td>
   </tr>
   <tr>
-    <td align="center"><img src="assets/screenshots/7-playlist-in-bottomsheet.png" width="200" alt="Плейлист в шторке" /><br/>Плейлист в шторке</td>
+    <td align="center"><img src="assets/screenshots/7-playback-queue.png" width="200" alt="Очередь воспроизведения" /><br/>Очередь воспроизведения</td>
     <td align="center"><img src="assets/screenshots/8-search-screen-dark.png" width="200" alt="Поиск" /><br/>Поиск</td>
     <td align="center"><img src="assets/screenshots/9-more-screen.png" width="200" alt="Ещё" /><br/>Ещё</td>
   </tr>
