@@ -121,7 +121,6 @@ describe('<PlaylistSummaryFooter>', () => {
 
     expect(screen.getByTestId('title')).toHaveStyle({ color: '#112233' })
     expect(screen.getByText(PREACHER_SHORT_NAME)).toHaveStyle({ color: '#112233' })
-    expect(screen.getByText('АА')).toHaveStyle({ color: '#112233' })
   })
 
   test('renders preachers slider title when at least one preacher exists', async () => {

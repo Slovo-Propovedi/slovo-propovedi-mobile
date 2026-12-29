@@ -12,9 +12,11 @@ import {
 } from 'shared/ui'
 import { FONT_SIZES, useTheme } from 'shared/ui/theme'
 import { withAlpha } from 'shared/ui/theme/withAlpha'
+import { deriveTileTextColor } from '../lib/paletteColors'
 import { type FooterSummary } from '../lib/playlistScreenSummary'
 
 const TITLE = 'Проповедники в этом плейлисте'
+const TILE_ALPHA = 0.18
 
 type PreacherItem = SliderItemsElement<SliderPreacher>
 
@@ -42,10 +44,13 @@ const buildPreacherTarget = ({ avatar, id, name }: SliderPreacher): PreacherPres
 const buildItems = (
   preachers: SummaryPreacher[],
   cardWidth: number,
-  avatarColor: string,
-  textColor: string,
-) =>
-  preachers.map(preacher => {
+  primary: string,
+  surface: string,
+) => {
+  const tileColor = withAlpha(primary, TILE_ALPHA)
+  const tileTextColor = deriveTileTextColor(primary, TILE_ALPHA, surface)
+
+  return preachers.map(preacher => {
     const item = toSliderPreacher(preacher)
     const artworkIcon =
       item.avatar === null ? (
@@ -53,14 +58,14 @@ const buildItems = (
           style={[
             styles.avatar,
             {
-              backgroundColor: withAlpha(avatarColor, 0.18),
+              backgroundColor: tileColor,
               borderRadius: cardWidth / 2,
               height: cardWidth,
               width: cardWidth,
             },
           ]}
         >
-          <Text style={[styles.initials, { color: textColor }]}>{item.initials}</Text>
+          <Text style={[styles.initials, { color: tileTextColor }]}>{item.initials}</Text>
         </View>
       ) : undefined
 
@@ -71,6 +76,7 @@ const buildItems = (
       title: item.shortName,
     }
   })
+}
 
 export const PlaylistPreachersSlider = ({
   onPressPreacher,
@@ -90,8 +96,8 @@ export const PlaylistPreachersSlider = ({
     getSliderLayoutViewport(baseWidth),
   ).cardWidth
   const items: PreacherItem[] = useMemo(
-    () => buildItems(preachers, cardWidth, currentTheme.primary, textColor),
-    [cardWidth, currentTheme.primary, preachers, textColor],
+    () => buildItems(preachers, cardWidth, currentTheme.primary, currentTheme.surface),
+    [cardWidth, currentTheme.primary, currentTheme.surface, preachers],
   )
 
   if (items.length === 0) return null
