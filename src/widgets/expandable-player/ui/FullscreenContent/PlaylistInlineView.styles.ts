@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native'
 import { INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 import { headerControlTop } from './expandedControlsStyles'
-import { playerLateralGutter, playerLateralGutterEdge } from './playerLateralGutter'
+import { playerLateralGutter } from './playerLateralGutter'
 
 // Enlarged (from 64) so the compact cover reads as a real square beside the
 // two-line block; the fallback slot and the row layout share this one value.
@@ -22,14 +22,6 @@ const PLAYLIST_INLINE_BOTTOM_AIR = 80
 // also the content Y at which the playlist header cell pins: the gate offset.
 export const PLAYLIST_INLINE_COVER_BLOCK_HEIGHT = PLAYLIST_COMPACT_COVER_SIZE + INDENTS.medium
 
-// Square slot of the compact cover in the middle area. Shared by the row layout
-// and the morph's fallback geometry, so the artwork lands before measurement.
-export const compactCoverSlot = (insets: { left: number; top: number }) => ({
-  left: playerLateralGutterEdge(insets.left),
-  size: PLAYLIST_COMPACT_COVER_SIZE,
-  top: headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low,
-})
-
 // Window offset of the queue viewport origin: the root padding clears the
 // top-corner chrome and applies the lateral gutter; the band copy is shifted by it.
 export const playlistInlineViewportOffset = (insets: {
@@ -39,7 +31,10 @@ export const playlistInlineViewportOffset = (insets: {
 }) => {
   const gutter = playerLateralGutter(insets)
 
-  return { left: gutter.left, top: compactCoverSlot(insets).top }
+  return {
+    left: gutter.left,
+    top: headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low,
+  }
 }
 
 export const playlistInlineStyles = StyleSheet.create({

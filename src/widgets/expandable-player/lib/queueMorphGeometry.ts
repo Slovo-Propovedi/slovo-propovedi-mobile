@@ -16,17 +16,10 @@ export interface QueueRect {
   width: number
 }
 
-/** Screen geometry of a square slot. */
-export interface QueueSquare {
-  left: number
-  size: number
-  top: number
-}
-
 /** Compact-row slots plus the panel clip edge, in window coordinates. */
 interface QueueCompactSlots {
   clipTop: number
-  cover: QueueSquare
+  cover: { left: number; size: number; top: number }
   favorites: QueueRect
   title: QueueRect
 }
