@@ -6,6 +6,7 @@ import { audioCacheService } from 'entities/offline-cache/@x/player'
 import { type PlaylistData } from 'entities/playlist/@x/player'
 import { mapAllSermonsResponse } from 'entities/sermon'
 import { type AudioPlayerData } from 'entities/sermon/@x/player'
+import { type APITypes } from 'shared/api'
 import { playlistsMocks, sermonsMocks } from 'shared/api/generated'
 import { PLAYER_STARTUP_ATTEMPTS } from 'shared/config'
 import { ctx } from 'shared/lib/reatom-ctx'
@@ -135,9 +136,14 @@ const buildMappedSermonWithCover = () => {
     id: SERMON_ID,
     playlists: [coverPlaylist],
   })
-  const sermon = mapAllSermonsResponse(
-    sermonsMocks.getSermonControllerFindAllResponseMock({ sermons: [apiSermon] }),
-  )[0]
+  // The response envelope carries no faker content: building it with the
+  // generated factory eagerly generates a full discarded sermon graph (~17s).
+  const allSermons: APITypes.AllSermonsResponse = {
+    count: null,
+    nextCursor: null,
+    sermons: [apiSermon],
+  }
+  const sermon = mapAllSermonsResponse(allSermons)[0]
   const cover = sermon.playlists?.[0]
   if (!cover) throw new Error('expected the mapped sermon to keep its playlist')
 
