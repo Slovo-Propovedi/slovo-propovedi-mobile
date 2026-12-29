@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-29
+
 ### Added
 
 - The fullscreen player's queue is now a two-page vertical pager: one pull down at the top of the queue (touch drag with an 80 dp switch threshold or the mouse wheel on web at the top edge) slides the queue down and brings in a History page above it — listening history in a chat-style bottom-up list (newest entry at the bottom, opened scrolled to it, older entries above; the current sermon excluded), rows reusing the queue row and the history play flow, a shared backdrop band with «Очистить» (disabled while empty, with «История пуста») and `clearHistoryAction` behind a confirmation dialog. On non-touch platforms focusable «История»/«Очередь» buttons in the bands stand in for the pull; Back/Escape now returns history → queue → cover, and tapping the playlist toggle returns the pager to the queue before morphing. Covered by a «Что нового» card.
@@ -2296,6 +2298,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add AGENTS.md
 - Remove old packages and notifications for correct app running
 
+[0.43.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.43.0
 [0.42.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.42.0
 [0.41.2]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.41.2
 [0.41.1]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.41.1

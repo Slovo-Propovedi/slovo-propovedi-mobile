@@ -1,1 +1,3 @@
 Web/TV: Tab cont→tab→pill→search/arr/keys, X+/+/Save. Queue: band, ↓History (pgr), aligned, cover/title/♥＋ fly; close→pill. Player: arc, blurhash, title+10%, glass, cancel/SVG, transp., favs, landsc., clip, taps, turn, crash, drag 1:1, flight, pill row, tuck glass, white icons/1st fade. Scr: white thumb (queue/hist, dark pages), sys in light. Preach: admin/links/avatars/ID. Sum: aggs
+
+Full changelog: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md
