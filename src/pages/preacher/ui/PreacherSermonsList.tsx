@@ -5,6 +5,7 @@ import { SearchResultsRow, SearchRowSeparator, useSermonPlayback } from 'feature
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { type SermonData } from 'entities/sermon'
 import { useListFocusRows } from 'shared/lib/list-focus-rows'
+import { useThemedScrollThumbColor } from 'shared/lib/scrollbar-tint'
 import { EmptyState, webScrollHostProps } from 'shared/ui'
 import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
@@ -41,6 +42,7 @@ export const PreacherSermonsList = ({
   // content-size signal to re-baseline instead of reading the shift as a scroll.
   const { onContentSizeChange, onScroll } = useBarCollapseOnScroll()
   const listRef = useRef<FlatList<SermonData>>(null)
+  useThemedScrollThumbColor(listRef)
   const { containerProps, getRowFocus } = useListFocusRows({
     elementCount: items.length * STOPS_PER_ROW,
     elementsPerRow: STOPS_PER_ROW,

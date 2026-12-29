@@ -64,6 +64,14 @@ stack: CodedError ← applyMetadata ← anonymous (setInterval retry callback)
 - **Деградация:** на iOS/web и в сборке без модуля JS-обёртка рендерит обычный `View` с полным (top+left+right) Yoga-паддингом из кэша (нативного моста там нет); ошибка резолва нативного view логируется и не роняет приложение.
 - **Тесты:** JS-обёртка — `src/shared/ui/inset-sync/InsetSyncView.test.tsx` (полный Yoga-паддинг `top/left/right`, `paddingInsets` в px, px → dp, device-событие через `DeviceEventEmitter.emit`) и `InsetSyncView.fallback.test.tsx` (тот же полный паддинг, без записи в кэш от device-события); нативная часть — компиляция `:inset-sync:compileDebugKotlin` и device-проверка (нативный layout в jest не виден).
 
+## scrollbar-tint контракт
+
+`modules/scrollbar-tint` — локальный Expo-модуль (Kotlin) для цвета вертикального индикатора прокрутки на Android; JS-обёртка — `modules/scrollbar-tint/index.ts` (`setVerticalScrollThumbColor(viewTag, color)`), обвязка — `src/shared/lib/scrollbar-tint`.
+
+- `setVerticalScrollThumbColor(viewTag: Int, color: Int?)`: синхронный `Function`; `color` — signed ARGB int, `null` возвращает исходный drawable. Вью ищется Fabric-safe через `appContext.findView<View>(viewTag)` на main-thread; `Build.VERSION.SDK_INT < 29` — no-op; вызовы `setVerticalScrollbarThumbDrawable` и `findView` защищены try/catch (косметика никогда не роняет приложение). Исходный drawable кэшируется в `WeakHashMap<View, Drawable?>` (одна запись на view, сбрасывается при `null` и GC вместе с вью).
+- JS-граница: `requireOptionalNativeModule('ScrollbarTint')`; нет модуля (iOS/web/старый APK) или нет метода — no-op, системный индикатор по умолчанию. На web `findNodeHandle` не вызывается (в react-native-web он бросает).
+- Граница JS→native валидирует ref: `FlatList.getNativeScrollRef?.()` → `ScrollView.getNativeScrollRef?.()` → `findNodeHandle`, `null`-узлы пропускаются.
+
 ## expo-secure-store контракт
 
 `src/shared/api/secureTokenStorage.native.ts` — JWT-токены и кэш профиля администратора.

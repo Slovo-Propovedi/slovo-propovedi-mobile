@@ -7,6 +7,7 @@ import {
   useListScrollEnabled,
 } from 'shared/lib/list-focus-rows'
 import { useDpadListFocusBack, useExitListOnBlur } from 'shared/lib/list-navigation'
+import { useThemedScrollThumbColor } from 'shared/lib/scrollbar-tint'
 import { type PlaylistListItemData } from '../model'
 
 // A list with the trailing create row adds one roving stop after its rows.
@@ -32,6 +33,7 @@ export const usePlaylistListFocus = ({
   hasFooter?: boolean
   listRef: RefObject<FlatList<PlaylistListItemData> | null>
 }) => {
+  useThemedScrollThumbColor(listRef)
   const footerIndex = hasFooter ? elementCount : undefined
   const totalStops = elementCount + (hasFooter ? FOOTER_STOP_COUNT : 0)
   const focusListRef = useMemo<RefObject<ListFocusScrollHandle | null>>(

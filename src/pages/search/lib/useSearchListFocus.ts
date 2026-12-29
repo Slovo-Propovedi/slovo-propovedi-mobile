@@ -12,6 +12,7 @@ import {
   useDpadListFocusBack,
   useExitListOnBlur,
 } from 'shared/lib/list-navigation'
+import { useThemedScrollThumbColor, useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
 import { useListFocusViewportMeasurement } from 'shared/ui'
 
 export interface SearchResultsFocus {
@@ -43,9 +44,11 @@ export const useSearchListFocus = ({
   suggestionCount: number
 }) => {
   const resultsRef = useRef<ListFocusScrollHandle | null>(null)
-  const setListRef = useCallback((node: ListFocusScrollHandle | null) => {
+  const trackListRef = useCallback((node: ListFocusScrollHandle | null) => {
     resultsRef.current = node
   }, [])
+  const setListRef = useThemedScrollThumbRef(trackListRef)
+  useThemedScrollThumbColor(resultsRef)
   const rowStops = useMemo(
     () => [
       ...Array.from({ length: suggestionCount }, () => 1),

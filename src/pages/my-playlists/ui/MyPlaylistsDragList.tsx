@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist'
 import { currentAudioAtom, isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type LocalPlaylistData } from 'entities/playlist'
+import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
 import { webScrollHostProps } from 'shared/ui'
 import { nextBarCollapsedState, setBarCollapsed, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
@@ -45,6 +46,7 @@ export const MyPlaylistsDragList = ({
   const [currentAudio] = useAtom(currentAudioAtom)
   const applyBarCollapsed = useAction(setBarCollapsed)
   const wasBarCollapsedRef = useRef(false)
+  const scrollThumbRef = useThemedScrollThumbRef()
   const { containerProps, getRowFocus } = useMyPlaylistsDragFocus(items.length)
 
   // DraggableFlatList owns its internal animated `onScroll`; `onScrollOffsetChange`
@@ -70,6 +72,7 @@ export const MyPlaylistsDragList = ({
       <DraggableFlatList
         {...webScrollHostProps()}
         data={items}
+        ref={scrollThumbRef}
         ListEmptyComponent={listEmpty}
         ListFooterComponent={listFooter}
         ListHeaderComponent={listHeader}

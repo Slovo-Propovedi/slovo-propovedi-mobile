@@ -3,6 +3,7 @@ import { type FlatList } from 'react-native'
 import { type ListeningHistoryEntry } from 'entities/listening-history'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows } from 'shared/lib/list-focus-rows'
+import { useThemedScrollThumbColor } from 'shared/lib/scrollbar-tint'
 import { useListFocusViewportMeasurement } from 'shared/ui'
 
 // Every history row has three roving stops: the row, its favorite heart and its ⋯ menu.
@@ -18,6 +19,7 @@ const STOPS_PER_ROW = 3
 export const useHistoryListFocus = (entryCount: number, tourScrollableRef: Ref<unknown>) => {
   const listRef = useRef<FlatList<ListeningHistoryEntry>>(null)
   const setListRef = useMergedRef(listRef, tourScrollableRef)
+  useThemedScrollThumbColor(listRef)
   const { containerProps, getRowFocus, listFocusModel } = useListFocusRows({
     elementCount: entryCount * STOPS_PER_ROW,
     elementsPerRow: STOPS_PER_ROW,

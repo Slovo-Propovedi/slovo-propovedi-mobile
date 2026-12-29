@@ -56,6 +56,7 @@ const config: Config = {
     './__mocks__/react-native-gesture-handler.js',
     './__mocks__/react-native-reanimated.js',
     './__mocks__/react-native-worklets.js',
+    './__mocks__/scrollbar-tint.js',
   ],
   transform: {
     '^.+\\.mjs$': 'babel-jest',

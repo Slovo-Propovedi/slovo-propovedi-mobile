@@ -6,6 +6,7 @@ import { HelpHeaderButton, OnboardingTarget, useTourScrollable } from 'features/
 import { authStatusAtom, authUserAtom, canAccessAdmin, restoreSession } from 'entities/auth'
 import { APP_NAME, APP_VERSION } from 'shared/config'
 import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
+import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
 import {
   BLUR_TARGET_ROUTES,
   BlurBackdrop,
@@ -32,6 +33,7 @@ export const MoreScreen = () => {
   const [status] = useAtom(authStatusAtom)
   const [user] = useAtom(authUserAtom)
   const tourScrollableRef = useTourScrollable()
+  const scrollThumbRef = useThemedScrollThumbRef(tourScrollableRef)
   const { containerProps, getRowFocus } = useMoreMenuFocus(MENU_ITEM_COUNT)
   const registerPageAction = useFocusTargetRegistration('pageAction')
   const pageActionRef = useCallback(
@@ -54,7 +56,7 @@ export const MoreScreen = () => {
           <View style={styles.body}>
             <ScrollView
               {...webScrollHostProps()}
-              ref={tourScrollableRef}
+              ref={scrollThumbRef}
               contentContainerStyle={{ paddingTop: topChromeScrollInset }}
             >
               {/* Wide drops the row: the island inset is the gap, actions float above. */}

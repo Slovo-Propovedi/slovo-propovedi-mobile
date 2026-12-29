@@ -4,6 +4,7 @@ import { useCallback, useRef } from 'react'
 import { useIsKeyboardFocus } from 'shared/lib/focus-visibility'
 import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-focus-rows'
 import { useDpadListFocusBack, useExitListOnBlur } from 'shared/lib/list-navigation'
+import { useThemedScrollThumbColor } from 'shared/lib/scrollbar-tint'
 import { useListFocusViewportMeasurement } from 'shared/ui'
 
 // Row, delete action and drag handle are the three roving stops of one row.
@@ -19,6 +20,7 @@ export const PLAYLIST_EDIT_HANDLE_STOP = 2
  */
 export const usePlaylistEditDragFocus = (rowCount: number) => {
   const listRef = useRef<ListFocusScrollHandle | null>(null)
+  useThemedScrollThumbColor(listRef)
   const { containerProps, getRowFocus, handleScrollToIndexFailed, listFocusModel } =
     useListFocusRows({
       elementCount: rowCount * PLAYLIST_EDIT_STOPS_PER_ROW,

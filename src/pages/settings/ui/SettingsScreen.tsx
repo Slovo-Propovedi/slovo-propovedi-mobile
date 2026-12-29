@@ -8,6 +8,7 @@ import {
   type BackupSectionControls,
 } from 'features/settings-backup'
 import { isWebVibrationSupported } from 'shared/lib/haptics'
+import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, isMaterialYouSupported, useTheme } from 'shared/ui/theme'
 import { useSettingsOpenFocus } from '../lib/useSettingsOpenFocus'
@@ -32,6 +33,7 @@ export const SettingsScreen = () => {
   const [tour] = useAtom(onboardingTourAtom)
   const { currentTheme } = useTheme()
   const tourScrollableRef = useTourScrollable()
+  const scrollThumbRef = useThemedScrollThumbRef(tourScrollableRef)
   const backupControlsRef = useRef<BackupSectionControls | null>(null)
   const firstItemRef = useSettingsOpenFocus()
   const showHapticsItem = Platform.OS !== 'web' || isWebVibrationSupported()
@@ -57,7 +59,7 @@ export const SettingsScreen = () => {
   return (
     <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
       <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-        <ScrollView ref={tourScrollableRef} contentContainerStyle={styles.content}>
+        <ScrollView ref={scrollThumbRef} contentContainerStyle={styles.content}>
           <SettingsItem
             ref={firstItemRef}
             title='Тема оформления'

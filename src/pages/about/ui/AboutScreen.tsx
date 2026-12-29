@@ -11,6 +11,7 @@ import {
   LICENSE_URL,
   PROJECT_URL,
 } from 'shared/config'
+import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { LinkButton } from './LinkButton'
@@ -28,10 +29,12 @@ export const AboutScreen = () => {
   const handleOpenLicenseLink = () => void openURL(LICENSE_URL)
   const { currentTheme } = useTheme()
   const insets = useSafeAreaInsets()
+  const scrollThumbRef = useThemedScrollThumbRef()
 
   return (
     <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
       <ScrollView
+        ref={scrollThumbRef}
         testID={SCROLL_TEST_ID}
         style={[styles.container, { backgroundColor: currentTheme.background }]}
         contentContainerStyle={[

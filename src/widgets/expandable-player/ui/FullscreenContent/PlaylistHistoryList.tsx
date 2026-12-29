@@ -1,18 +1,16 @@
 import { useMemo, useRef } from 'react'
-import { type FlatList, Platform } from 'react-native'
+import { type FlatList } from 'react-native'
 import Animated, { type SharedValue, useAnimatedScrollHandler } from 'react-native-reanimated'
 import { type ListeningHistoryEntry } from 'entities/listening-history'
 import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-focus-rows'
+import { SCROLLBAR_THUMB_WHITE, useScrollThumbColor } from 'shared/lib/scrollbar-tint'
 import { ListFocusContainer, ListFocusHintChip, useListFocusViewportMeasurement } from 'shared/ui'
 import { FULLSCREEN_QUEUE_HINTS } from 'shared/ui/list-focus-container/webHintPresets'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
-import { PlayerListScrollbar } from './PlayerListScrollbar'
-import { PLAYLIST_INLINE_STICKY_BAND_HEIGHT } from './PlaylistInlineHeader.styles'
 import { INLINE_PLAYER_LIST_TUNING } from './playlistInlineListConfig'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
 import { useHistoryPageOpenReset } from './useHistoryPageOpenReset'
 import { type HistoryListRow, useHistoryPageRowRenderer } from './useHistoryPageRowRenderer'
-import { useListScrollbarMetrics } from './useListScrollbarMetrics'
 
 /**
  * Scrollable history rows of the player history page, wired to the shared
@@ -70,8 +68,7 @@ export const PlaylistHistoryList = ({
     listRef: listHandle,
   })
   const { onLayout: handleListLayout, viewport } = useListFocusViewportMeasurement()
-  const { contentHeight, handleContentSizeChange, handleLayout, viewportHeight } =
-    useListScrollbarMetrics(handleListLayout)
+  useScrollThumbColor(listRef, isShown ? SCROLLBAR_THUMB_WHITE : null)
   const handleScroll = useAnimatedScrollHandler(
     createPlaylistInlineScrollHandler({ scrollY: historyScrollY }),
   )
@@ -93,23 +90,13 @@ export const PlaylistHistoryList = ({
         indicatorStyle='white'
         onScroll={handleScroll}
         renderItem={renderItem}
-        onLayout={handleLayout}
         scrollEventThrottle={16}
+        onLayout={handleListLayout}
+        showsVerticalScrollIndicator={isShown}
         keyExtractor={item => item.row.item.id}
         style={playlistInlineStyles.listContainer}
-        onContentSizeChange={handleContentSizeChange}
         contentContainerStyle={playlistInlineStyles.listContent}
-        showsVerticalScrollIndicator={isShown && Platform.OS !== 'android'}
       />
-      {Platform.OS === 'android' && isShown ? (
-        <PlayerListScrollbar
-          inverted
-          scrollY={historyScrollY}
-          contentHeight={contentHeight}
-          viewportHeight={viewportHeight}
-          top={PLAYLIST_INLINE_STICKY_BAND_HEIGHT}
-        />
-      ) : null}
       <ListFocusHintChip
         clampTarget='player'
         model={listFocusModel}

@@ -5,6 +5,7 @@ import { type FlatList } from 'react-native'
 import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { useListFocusRows, useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { useDpadListFocusBack, useExitListOnBlur } from 'shared/lib/list-navigation'
+import { useThemedScrollThumbColor } from 'shared/lib/scrollbar-tint'
 import { isTVPlatform } from 'shared/lib/tv'
 import { useListFocusViewportMeasurement } from 'shared/ui'
 import { type TracksListData } from './usePlaylistNavigationOptions'
@@ -26,6 +27,7 @@ export const usePlaylistTrackListFocus = ({
   listRef: RefObject<FlatList<TracksListData[number]> | null>
   onContainerFocus?: () => void
 }) => {
+  useThemedScrollThumbColor(listRef)
   const { containerProps, getRowFocus, handleScrollToIndexFailed, isFocusGated, listFocusModel } =
     useListFocusRows({
       elementCount: dataLength * ROVING_STOPS_PER_ROW,

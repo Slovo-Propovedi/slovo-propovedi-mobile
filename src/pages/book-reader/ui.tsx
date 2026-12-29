@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { parseFb2BookToObject } from './lib/parseFb2BookToObject'
 import { parseObjectToStylizedElements } from './lib/parseObjectToStylizedElements'
@@ -8,6 +9,7 @@ import { testFb2String } from './testFiles/testFb2'
 
 export const BookReaderScreen = () => {
   const { currentTheme } = useTheme()
+  const scrollThumbRef = useThemedScrollThumbRef()
   const book = parseFb2BookToObject(testFb2String)
 
   if (!book) return null
@@ -21,7 +23,7 @@ export const BookReaderScreen = () => {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: currentTheme.background }]}>
       <View style={styles.content}>
-        <ScrollView>
+        <ScrollView ref={scrollThumbRef}>
           {body &&
             parseObjectToStylizedElements({
               element: body as XMLElementElement,

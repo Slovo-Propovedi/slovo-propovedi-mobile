@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { type BookData, booksArraySchema } from 'entities/sermon'
+import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
 import { getParseJsonWithSchema } from 'shared/model'
 import { ListItemSize, type OnPressTouchableListItem, TouchableListItem } from 'shared/ui'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
@@ -16,6 +17,7 @@ export const BooksListScreen = () => {
 
   const books = parseBooks(params.books ?? null) ?? []
   const title = params.title || ''
+  const scrollThumbRef = useThemedScrollThumbRef()
 
   const onPressListItem: OnPressTouchableListItem<BookData> = data => {
     router.push({
@@ -25,7 +27,10 @@ export const BooksListScreen = () => {
   }
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: currentTheme.background }]}>
+    <ScrollView
+      ref={scrollThumbRef}
+      style={[styles.container, { backgroundColor: currentTheme.background }]}
+    >
       <View style={[styles.titleContainer, { top }]}>
         <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
       </View>

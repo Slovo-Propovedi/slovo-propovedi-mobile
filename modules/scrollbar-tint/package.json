@@ -1,0 +1,10 @@
+{
+  "name": "scrollbar-tint",
+  "version": "0.1.0",
+  "description": "Native Android vertical scrollbar thumb tint bridge",
+  "main": "index.ts",
+  "license": "GPL-3.0-or-later",
+  "peerDependencies": {
+    "expo": "*"
+  }
+}

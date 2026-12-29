@@ -4,6 +4,7 @@ import { type OfflineSermonItem } from 'features/offline-sermons'
 import { useTourScrollable } from 'features/onboarding'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows } from 'shared/lib/list-focus-rows'
+import { useThemedScrollThumbColor } from 'shared/lib/scrollbar-tint'
 import { useListFocusViewportMeasurement } from 'shared/ui'
 
 // Every offline row has three roving stops: the row, its favorite heart and its ⋯ menu.
@@ -19,6 +20,7 @@ export const useOfflineListFocus = (itemCount: number) => {
   const tourScrollableRef = useTourScrollable()
   const listRef = useRef<FlatList<OfflineSermonItem>>(null)
   const setListRef = useMergedRef(listRef, tourScrollableRef)
+  useThemedScrollThumbColor(listRef)
   const { containerProps, getRowFocus, listFocusModel } = useListFocusRows({
     elementCount: itemCount * STOPS_PER_ROW,
     elementsPerRow: STOPS_PER_ROW,

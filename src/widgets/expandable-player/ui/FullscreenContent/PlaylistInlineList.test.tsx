@@ -3,6 +3,7 @@ import { createRef, useEffect } from 'react'
 import { FlatList, Platform, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
+import { setVerticalScrollThumbColor } from 'scrollbar-tint'
 import { type TestInstance } from 'test-renderer'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
@@ -15,7 +16,7 @@ import {
 import { createKeyDownEvent, createKeyEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID, useListFocusTargetId } from 'shared/ui'
-import { COLORS, INDENTS } from 'shared/ui/theme'
+import { INDENTS } from 'shared/ui/theme'
 import { inlineListFocusAtom } from '../../model/inlineListFocusAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { PlaylistInlineList } from './PlaylistInlineList'
@@ -37,6 +38,8 @@ jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
   findNodeHandle: (node: unknown) =>
     node === null || node === undefined ? null : ((node as { id?: number }).id ?? 77),
 }))
+
+const mockSetVerticalScrollThumbColor = jest.mocked(setVerticalScrollThumbColor)
 
 jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
   __esModule: true,
@@ -1202,21 +1205,6 @@ describe('<PlaylistInlineList> sheet container Up chain', () => {
   })
 })
 
-const SCROLLBAR_THUMB_ID = 'player-list-scrollbar'
-const getScrollbarThumb = () =>
-  screen.root?.queryAll(node => node.props.testID === SCROLLBAR_THUMB_ID) ?? []
-
-const measureQueueList = async (contentHeight: number, viewportHeight: number) => {
-  const list = getScrollView()
-  if (!list) throw new Error('queue list was not found')
-  await act(async () => {
-    list.props.onLayout?.({
-      nativeEvent: { layout: { height: viewportHeight, width: 320, x: 0, y: 0 } },
-    })
-    list.props.onContentSizeChange?.(320, contentHeight)
-  })
-}
-
 describe('<PlaylistInlineList> scrollbar visibility', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -1241,7 +1229,6 @@ describe('<PlaylistInlineList> scrollbar visibility', () => {
       await view.rerender(<ListHarness isOpen playlist={PLAYLIST} isListSettled={false} />)
 
       expect(getScrollView()?.props.showsVerticalScrollIndicator).toBe(false)
-      expect(getScrollbarThumb()).toHaveLength(0)
     } finally {
       restorePlatform.restore()
     }
@@ -1259,7 +1246,7 @@ describe('<PlaylistInlineList> scrollbar visibility', () => {
     }
   })
 
-  test('draws a white Android scrollbar only while the queue is open and settled', async () => {
+  test('uses the native Android indicator with a white thumb tint only while open and settled', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     try {
       const view = await renderWithProviders(
@@ -1267,23 +1254,22 @@ describe('<PlaylistInlineList> scrollbar visibility', () => {
       )
 
       expect(getScrollView()?.props.showsVerticalScrollIndicator).toBe(false)
-      expect(getScrollbarThumb()).toHaveLength(0)
+      expect(mockSetVerticalScrollThumbColor).not.toHaveBeenCalledWith(expect.any(Number), -1)
 
       await view.rerender(<ListHarness isOpen playlist={PLAYLIST} isListSettled={false} />)
-      expect(getScrollbarThumb()).toHaveLength(0)
-
-      await view.rerender(<ListHarness isOpen isListSettled playlist={PLAYLIST} />)
       expect(getScrollView()?.props.showsVerticalScrollIndicator).toBe(false)
-      expect(getScrollbarThumb()).toHaveLength(1)
+      expect(mockSetVerticalScrollThumbColor).not.toHaveBeenCalledWith(expect.any(Number), -1)
 
-      await measureQueueList(1600, 400)
+      mockSetVerticalScrollThumbColor.mockClear()
+      await view.rerender(<ListHarness isOpen isListSettled playlist={PLAYLIST} />)
+      expect(getScrollView()?.props.showsVerticalScrollIndicator).toBe(true)
+      expect(getScrollView()?.props.indicatorStyle).toBe('white')
+      expect(mockSetVerticalScrollThumbColor).toHaveBeenCalledWith(expect.any(Number), -1)
 
-      const thumb = getScrollbarThumb()[0]
-      const thumbStyle = StyleSheet.flatten(thumb?.props.style)
-      expect(thumbStyle).toEqual(
-        expect.objectContaining({ backgroundColor: COLORS.white, opacity: 1 }),
-      )
-      expect(Number(thumbStyle?.height)).toBeGreaterThan(0)
+      mockSetVerticalScrollThumbColor.mockClear()
+      await view.rerender(<ListHarness isListSettled isOpen={false} playlist={PLAYLIST} />)
+      expect(getScrollView()?.props.showsVerticalScrollIndicator).toBe(false)
+      expect(mockSetVerticalScrollThumbColor).toHaveBeenLastCalledWith(expect.any(Number), null)
     } finally {
       restorePlatform.restore()
     }

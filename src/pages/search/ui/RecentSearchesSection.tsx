@@ -9,6 +9,7 @@ import {
   searchHistoryAtom,
 } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
+import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
 import { webScrollHostProps } from 'shared/ui'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
@@ -38,6 +39,7 @@ export const RecentSearchesSection = ({
   const { bottomChromeSpaceStyle } = useScreenChromePadding()
   useIsBarCollapseSuspended()
   const { onContentSizeChange, onScroll } = useBarCollapseOnScroll()
+  const scrollThumbRef = useThemedScrollThumbRef()
   const [isDialogVisible, setDialogVisible] = useState(false)
 
   const handleRemove = useCallback(
@@ -80,6 +82,7 @@ export const RecentSearchesSection = ({
       <Animated.ScrollView
         {...webScrollHostProps()}
         onScroll={onScroll}
+        ref={scrollThumbRef}
         scrollEventThrottle={16}
         keyboardDismissMode='on-drag'
         keyboardShouldPersistTaps='handled'

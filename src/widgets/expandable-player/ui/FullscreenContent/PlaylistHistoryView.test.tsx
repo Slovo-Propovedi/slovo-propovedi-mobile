@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
+import { setVerticalScrollThumbColor } from 'scrollbar-tint'
 import {
   HISTORY_PLAYBACK_ERROR_MESSAGE,
   HISTORY_PLAYBACK_ORIGIN_LABEL,
@@ -18,11 +19,17 @@ const HISTORY_BAND_TITLE = 'История'
 const isInvertedList = (props: Record<string, unknown>) => props.isInvertedVirtualizedList === true
 const mockOpenChoice = jest.fn()
 const mockResolvePlaylist = jest.fn()
+const mockSetVerticalScrollThumbColor = jest.mocked(setVerticalScrollThumbColor)
 const mockPlaybackChoiceParams: Array<{ errorMessage: string; originLabel?: string }> = []
 const mockRowProps: Array<{
   item: { id: string; subtitle?: string; title: string }
   onPress: () => void
 }> = []
+
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (node: unknown) => (node === null || node === undefined ? null : 77),
+}))
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
@@ -319,48 +326,40 @@ describe('<PlaylistHistoryView>', () => {
     }
   })
 
-  test('draws a white Android scrollbar on the shown history page only', async () => {
+  test('uses the native Android indicator with a white thumb tint on the shown history page only', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     try {
-      const view = await renderView({ entries: [makeEntry('a', 1000)], isShown: false })
-
-      expect(getScrollbarThumb()).toHaveLength(0)
-      expect(getHistoryList()?.props.showsVerticalScrollIndicator).toBe(false)
-
-      await view.rerender(
+      const renderHistoryPage = (isShown: boolean) => (
         <PlaylistHistoryView
-          isShown
           isHistoryReady
           insets={INSETS}
+          isShown={isShown}
           audioId='current'
           onBackToQueue={jest.fn()}
           historyScrollY={makeMutable(0)}
-        />,
+        />
       )
+      const view = await renderWithProviders(renderHistoryPage(false))
 
       expect(getHistoryList()?.props.showsVerticalScrollIndicator).toBe(false)
-      expect(getScrollbarThumb()).toHaveLength(1)
+      expect(mockSetVerticalScrollThumbColor).not.toHaveBeenCalledWith(expect.any(Number), -1)
 
-      const list = getHistoryList()
-      await act(async () => {
-        list?.props.onLayout?.({
-          nativeEvent: { layout: { height: 400, width: 320, x: 0, y: 0 } },
-        })
-        list?.props.onContentSizeChange?.(320, 1600)
-      })
+      mockSetVerticalScrollThumbColor.mockClear()
+      await view.rerender(renderHistoryPage(true))
 
-      const thumbStyle = StyleSheet.flatten(getScrollbarThumb()[0]?.props.style)
-      expect(thumbStyle).toEqual(
-        expect.objectContaining({ backgroundColor: COLORS.white, opacity: 1 }),
-      )
-      expect(Number(thumbStyle?.height)).toBeGreaterThan(0)
+      expect(getHistoryList()?.props.showsVerticalScrollIndicator).toBe(true)
+      expect(getHistoryList()?.props.indicatorStyle).toBe('white')
+      expect(mockSetVerticalScrollThumbColor).toHaveBeenCalledWith(expect.any(Number), -1)
+
+      mockSetVerticalScrollThumbColor.mockClear()
+      await view.rerender(renderHistoryPage(false))
+
+      expect(getHistoryList()?.props.showsVerticalScrollIndicator).toBe(false)
+      expect(mockSetVerticalScrollThumbColor).toHaveBeenLastCalledWith(expect.any(Number), null)
     } finally {
       restorePlatform.restore()
     }
   })
 })
 
-const SCROLLBAR_THUMB_ID = 'player-list-scrollbar'
 const getHistoryList = () => screen.root?.queryAll(node => isInvertedList(node.props))[0] ?? null
-const getScrollbarThumb = () =>
-  screen.root?.queryAll(node => node.props.testID === SCROLLBAR_THUMB_ID) ?? []

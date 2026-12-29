@@ -7,6 +7,7 @@ import { useSermonLink } from 'features/sermon-link'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { authStatusAtom, authUserAtom, canAccessAdmin, restoreSession } from 'entities/auth'
 import { useListScrollEnabled } from 'shared/lib/list-focus-rows'
+import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
 import {
   BLUR_TARGET_ROUTES,
   BlurBackdrop,
@@ -47,6 +48,7 @@ export const ListenScreen = () => {
   const restore = useAction(restoreSession)
   const { isRefreshing, refresh } = usePullToRefresh()
   const tourScrollableRef = useTourScrollable()
+  const scrollThumbRef = useThemedScrollThumbRef(tourScrollableRef)
   const { dialog, picker } = useSermonLink()
   const sectionsDpad = useListenSectionsDpadGate()
   const { hints: sliderHints, isRegionFocused: isSliderRegionFocused } = useListenSliderRegion()
@@ -81,7 +83,7 @@ export const ListenScreen = () => {
             <Animated.ScrollView
               {...webScrollHostProps(createPageScrollStyle(currentTheme.background))}
               onScroll={onScroll}
-              ref={tourScrollableRef}
+              ref={scrollThumbRef}
               scrollEventThrottle={16}
               keyboardDismissMode='on-drag'
               keyboardShouldPersistTaps='handled'

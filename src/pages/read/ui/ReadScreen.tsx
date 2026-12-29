@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { HelpHeaderButton, useTourScrollable } from 'features/onboarding'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { useFeatureFlag } from 'entities/feature-flags'
+import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
 import {
   BLUR_TARGET_ROUTES,
   BlurBackdrop,
@@ -22,6 +23,7 @@ export const ReadScreen = () => {
   const isWide = useIsWideLayout()
   const { currentTheme } = useTheme()
   const tourScrollableRef = useTourScrollable()
+  const scrollThumbRef = useThemedScrollThumbRef(tourScrollableRef)
   useIsBarCollapseSuspended()
   // Called before the flag gate below: hooks must run on every render.
   const { onContentSizeChange, onScroll } = useBarCollapseOnScroll()
@@ -43,7 +45,7 @@ export const ReadScreen = () => {
           <Animated.ScrollView
             {...webScrollHostProps([styles.content, { backgroundColor: currentTheme.background }])}
             onScroll={onScroll}
-            ref={tourScrollableRef}
+            ref={scrollThumbRef}
             scrollEventThrottle={16}
             onContentSizeChange={onContentSizeChange}
           >
