@@ -189,6 +189,12 @@ jobs:
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
 
+    # Backstop for the wait-ci poll below: the poll itself is verdict-driven
+    # (no attempt budget), CI posts its verdict within ~91 min worst case
+    # (dispatcher RUN_TIMEOUT_MIN=90 + gate), 125 gives the rest of the job
+    # headroom.
+    timeout-minutes: 125
+
     outputs:
       version: ${{ steps.version.outputs.version }}
 
@@ -210,15 +216,20 @@ jobs:
           } | scripts/ci/step-summary.sh
 
           URL="${{ github.server_url }}/api/v1/repos/${{ github.repository }}/commits/${{ github.sha }}/status"
-          # 120 x 15s = 30 min: a real GitHub-hosted run (queue + checks) measured ~21 min; the old 15-min budget timed out 6 min before CI passed.
-          TOTAL=120
+          # Verdict-driven wait, no attempt budget: CI always posts a final
+          # `CI / checks` verdict (gate runs with if: always(); the dispatcher
+          # cancels a run at 30 min queue / 90 min total, then the local
+          # fallback still reports). 480 x 15s = 120 min sits above every
+          # guaranteed-verdict path; the job timeout-minutes above is the only
+          # hard cap.
+          TOTAL=480
 
           # Runner capacity is 2, so this job holding a runner slot while
           # polling no longer starves the CI workflow of a runner to run on.
-          # 120 x 15s = 30 min (TOTAL below): CI / checks is posted by ci.yml's
-          # gate job only after the GitHub-hosted run finished, and the GitHub
-          # queue can add several minutes on top of the run itself (a live run
-          # measured ~21 min). Only the manual
+          # Verdict-driven wait (TOTAL below) capped by the job timeout: CI /
+          # checks is posted by ci.yml's gate job only after the GitHub-hosted
+          # run finished, and the GitHub queue can add several minutes on top
+          # of the run itself (a live run measured ~21 min). Only the manual
           # "CI / checks" entry matches (the automatic contexts are
           # CI / dco, CI / remote, CI / local, CI / gate; Forgejo may append the
           # event, e.g. "CI / checks (push)", hence the prefix match).
@@ -228,7 +239,22 @@ jobs:
             # `[]?` + `|| true`: the first polls hit a commit that either has no
             # statuses yet (`.statuses: null`) or a body we cannot parse — that
             # must mean "keep waiting", not abort under `set -e`.
-            STATE=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "$URL" | jq -r '.statuses[]? | select(.context | startswith("CI / checks")) | .status' 2>/dev/null | head -1 || true)
+            STATUS_BODY=$(mktemp)
+            HTTP_CODE=$(curl -s -o "$STATUS_BODY" -w '%{http_code}' -H "Authorization: token $GITHUB_TOKEN" "$URL" || true)
+            # The built-in token may lack status-read scope on some instances
+            # (403 even on a public repo) — fall back to anonymous, which works
+            # whenever the repo is publicly readable.
+            if [ "$HTTP_CODE" != "200" ]; then
+              HTTP_CODE=$(curl -s -o "$STATUS_BODY" -w '%{http_code}' "$URL" || true)
+            fi
+            # Visible diagnostics: a machine that cannot reach the server, or a
+            # token scope quirk, must not look identical to "status still
+            # pending" in the job log.
+            if [ "$HTTP_CODE" != "200" ]; then
+              echo "note: CI status read failed (HTTP ${HTTP_CODE:-none}) — retried anonymous; retrying poll"
+            fi
+            STATE=$(jq -r '.statuses[]? | select(.context | startswith("CI / checks")) | .status' "$STATUS_BODY" 2>/dev/null | head -1 || true)
+            rm -f "$STATUS_BODY"
 
             case "$STATE" in
               success) echo "CI passed for ${{ github.sha }}"; summary_row "- CI status on \`${{ github.sha }}\`: ✅ passed"; exit 0 ;;
@@ -240,7 +266,7 @@ jobs:
             sleep 15
           done
 
-          echo "::error::Timed out waiting for CI status on ${{ github.sha }} — if CI / checks is green by now, re-run this job (the release creation tolerates an already existing release)"
+          echo "::error::No CI verdict for ${{ github.sha }} within 120 min — CI never posted a final CI / checks status (see the gate job of the ci.yml run); if it is green by now, re-run this job (the release creation tolerates an already existing release)"
           summary_row "- CI status on \`${{ github.sha }}\`: ❌ timed out"
           exit 1
 

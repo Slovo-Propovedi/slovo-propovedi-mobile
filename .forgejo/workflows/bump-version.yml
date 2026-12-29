@@ -71,7 +71,7 @@ name: Bump version (manual)
 # Why main is pushed before the CI wait and the tag after it: a commit status
 # exists only for a pushed commit, so CI cannot run on a local-only bump
 # commit. And release.yml's `create-release` waits for `CI / checks` for at
-# most 30 minutes, a budget that starts when the tag lands — tagging only
+# most 120 minutes, a budget that starts when the tag lands — tagging only
 # after CI passed leaves it to what it was designed for (the GitHub build
 # queue) instead of spending it on the whole check run.
 #
@@ -182,7 +182,7 @@ jobs:
 
           # The bump commit must land where `CI / checks` is actually posted:
           # ci.yml runs on pushes to `main` only, so a bump anywhere else would
-          # wait out release.yml's 30-minute CI budget and fail.
+          # wait out release.yml's 120-minute CI budget and fail.
           if [ "$REF_TYPE" != 'branch' ] || [ "$REF_NAME" != 'main' ]; then
             echo "::error::run this workflow on the main branch (current ref: $REF_NAME, type: $REF_TYPE) — ci.yml posts 'CI / checks' only for pushes to main"
             summary_row "- Guard: ❌ blocked (ref \`$REF_NAME\`, type \`$REF_TYPE\`; expected branch \`main\`)"
@@ -362,9 +362,9 @@ jobs:
     if: needs.bump.result == 'success'
     runs-on: ubuntu-latest
 
-    # The wait must not hold a runner slot indefinitely: 40 min covers the
-    # 120×15s (30 min) poll budget plus checkout; the default would be hours.
-    timeout-minutes: 40
+    # The wait must not hold a runner slot indefinitely: 125 min covers the
+    # 480×15s (120 min) poll budget plus checkout/push; the default would be hours.
+    timeout-minutes: 125
 
     steps:
       - name: Checkout repository
@@ -429,7 +429,7 @@ jobs:
           git config user.email "$EMAIL"
           summary_row "- Identity: ✅ \`$ACTOR\` <\`$EMAIL\`>"
 
-      # Same mechanics and budget as release.yml's create-release: 120 x 15s (30 min).
+      # Same mechanics and budget as release.yml's create-release: 480 x 15s (120 min).
       # Forgejo appends the triggering event to the context, e.g.
       # "CI / checks (push)", so match by prefix — the automatic contexts
       # (CI / dco, CI / remote, CI / local, CI / gate) never start with it.
@@ -448,14 +448,34 @@ jobs:
           HEAD_SHA="$BUMP_SHA"
           SHORT_SHA="${HEAD_SHA:0:7}"
           URL="${{ github.server_url }}/api/v1/repos/${{ github.repository }}/commits/$HEAD_SHA/status"
-          # 120 x 15s = 30 min: a real GitHub-hosted run (queue + checks) measured ~21 min; the old 15-min budget timed out 6 min before CI passed.
-          TOTAL=120
+          # Verdict-driven wait, no attempt budget: CI always posts a final
+          # `CI / checks` verdict (gate runs with if: always(); the dispatcher
+          # cancels a run at 30 min queue / 90 min total, then the local
+          # fallback still reports). 480 x 15s = 120 min sits above every
+          # guaranteed-verdict path; the job timeout-minutes above is the only
+          # hard cap.
+          TOTAL=480
 
           for i in $(seq 1 "$TOTAL"); do
             # `[]?` + `|| true`: the first polls hit a commit that either has no
             # statuses yet (`.statuses: null`) or a body we cannot parse — that
             # must mean "keep waiting", not abort under `set -e`.
-            STATE=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "$URL" | jq -r '.statuses[]? | select(.context | startswith("CI / checks")) | .status' 2>/dev/null | head -1 || true)
+            STATUS_BODY=$(mktemp)
+            HTTP_CODE=$(curl -s -o "$STATUS_BODY" -w '%{http_code}' -H "Authorization: token $GITHUB_TOKEN" "$URL" || true)
+            # The built-in token may lack status-read scope on some instances
+            # (403 even on a public repo) — fall back to anonymous, which works
+            # whenever the repo is publicly readable.
+            if [ "$HTTP_CODE" != "200" ]; then
+              HTTP_CODE=$(curl -s -o "$STATUS_BODY" -w '%{http_code}' "$URL" || true)
+            fi
+            # Visible diagnostics: a machine that cannot reach the server, or a
+            # token scope quirk, must not look identical to "status still
+            # pending" in the job log.
+            if [ "$HTTP_CODE" != "200" ]; then
+              echo "note: CI status read failed (HTTP ${HTTP_CODE:-none}) — retried anonymous; retrying poll"
+            fi
+            STATE=$(jq -r '.statuses[]? | select(.context | startswith("CI / checks")) | .status' "$STATUS_BODY" 2>/dev/null | head -1 || true)
+            rm -f "$STATUS_BODY"
 
             case "$STATE" in
               success)
@@ -557,7 +577,7 @@ jobs:
           elif [ "$WAIT_CI_RESULT" = 'failed' ] || [ "$WAIT_CI_RESULT" = 'warning' ]; then
             VERDICT="❌ failed at wait-ci — CI is red or superseded on the bump commit (see the step log); the tag for v$VERSION was NOT pushed. Fix main, then tag manually (git push origin v$VERSION) once CI is green."
           elif [ "$WAIT_CI_RESULT" = 'timeout' ]; then
-            VERDICT="❌ failed at wait-ci — no CI status within 30 min; the tag for v$VERSION was NOT pushed (see the recovery notes in the header)"
+            VERDICT="❌ failed at wait-ci — no CI verdict within 120 min; the tag for v$VERSION was NOT pushed (see the recovery notes in the header)"
           elif [ "$WAIT_CI_OUTCOME" = 'failure' ]; then
             VERDICT="❌ failed at wait-ci — the status poll errored (see the log); the tag for v$VERSION was NOT pushed"
           elif [ "$TAG_SKIPPED" = 'true' ]; then
