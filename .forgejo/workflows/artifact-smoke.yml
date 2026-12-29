@@ -1,9 +1,11 @@
 name: Artifact smoke (Forgejo runner)
 
-# Manual smoke for the Forgejo-side artifact actions: upload v7 + download v8
-# with the isGhes() hostname override (see docs/features/ci-orchestration.md,
-# «Артефакт-actions»). Run it after Renovate bumps these actions or before a
-# release to catch runner/server incompatibilities outside the release run.
+# Manual smoke for the Forgejo-side artifact steps: official Forgejo forks
+# upload v5 + download v7 (isGhes() check disabled, NOT a hostname override;
+# see docs/features/ci-orchestration.md, «Артефакт-actions»). The forks are not
+# tracked by Renovate — run this after runner/server upgrades or fork pin
+# refreshes, and before a release, to catch runner/server incompatibilities
+# outside the release run.
 
 on:
   workflow_dispatch: {}
@@ -18,20 +20,16 @@ jobs:
           mkdir -p smoke
           printf 'artifact-smoke-%s' "${{ github.run_id }}" > smoke/payload.txt
 
-      - name: Upload (v7, hostname override)
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        env:
-          GITHUB_SERVER_URL: https://github.com
+      - name: Upload (fork v5)
+        uses: https://data.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
         with:
           name: artifact-smoke-payload
           path: smoke/payload.txt
           if-no-files-found: error
           retention-days: 1
 
-      - name: Download (v8, hostname override)
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        env:
-          GITHUB_SERVER_URL: https://github.com
+      - name: Download (fork v7)
+        uses: https://data.forgejo.org/forgejo/download-artifact@769f970437aa3291b13f35dc23fc87967d7fb19f # v7
         with:
           name: artifact-smoke-payload
           path: smoke-out/
@@ -44,4 +42,4 @@ jobs:
             echo "::error::artifact round-trip mismatch (expected '$expected', got '$actual')"
             exit 1
           fi
-          echo "Artifact smoke passed: content round-trips through v7 upload + v8 download"
+          echo "Artifact smoke passed: content round-trips through fork v5 upload + fork v7 download"
