@@ -1,6 +1,12 @@
 export const DEFAULT_DOM_FOCUSABLE_SELECTOR =
   'button:not([disabled]), [role="button"]:not([aria-disabled="true"]), [role="tab"]:not([aria-disabled="true"]), [role="menuitem"]:not([aria-disabled="true"])'
 
+const isArrayLike = (value: unknown): value is ArrayLike<unknown> =>
+  typeof value === 'object' &&
+  value !== null &&
+  'length' in value &&
+  typeof Reflect.get(value, 'length') === 'number'
+
 const readQuerySelectorAll = (container: unknown): ((selector: string) => unknown[]) | null => {
   if (typeof container !== 'object' || container === null) return null
   if (!('querySelectorAll' in container)) return null
@@ -9,8 +15,10 @@ const readQuerySelectorAll = (container: unknown): ((selector: string) => unknow
 
   return (selector: string) => {
     const result: unknown = query.call(container, selector)
+    if (Array.isArray(result)) return result
+    if (!isArrayLike(result)) return []
 
-    return Array.isArray(result) ? result : Array.from(result as ArrayLike<unknown>)
+    return Array.from(result)
   }
 }
 

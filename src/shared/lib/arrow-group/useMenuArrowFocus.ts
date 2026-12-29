@@ -11,37 +11,9 @@ import {
   matchesArrowGroupNode,
   stepArrowGroupNodes,
 } from './arrowGroup.lib'
+import { queryDomNodes } from './domQuery'
 
 const DEFAULT_MENU_ITEM_SELECTOR = '[role="menuitem"]'
-
-const readQuerySelectorAll = (container: unknown): ((selector: string) => unknown[]) | null => {
-  if (typeof container !== 'object' || container === null) return null
-  if (!('querySelectorAll' in container)) return null
-  const query = Reflect.get(container, 'querySelectorAll')
-  if (typeof query !== 'function') return null
-
-  return (selector: string) => {
-    const result: unknown = query.call(container, selector)
-
-    return Array.isArray(result) ? result : Array.from(result as ArrayLike<unknown>)
-  }
-}
-
-/**
- * Collects the focusable members of an open menu through the DOM container.
- * @param container - Menu container node (an HTMLElement in the browser).
- * @param selector - CSS selector marking menu items.
- * @returns Ordered menu item nodes.
- */
-const queryMenuItems = (
-  container: unknown,
-  selector: string = DEFAULT_MENU_ITEM_SELECTOR,
-): unknown[] => {
-  const query = readQuerySelectorAll(container)
-  if (query === null) return []
-
-  return query(selector)
-}
 
 /**
  * Web keyboard lifecycle of one open menu: focuses the first item when the menu
@@ -68,7 +40,7 @@ export const useMenuArrowFocus = ({
   const wasVisibleRef = useRef(false)
   const pendingFocusRef = useRef(false)
 
-  const readItems = useCallback(() => queryMenuItems(containerRef.current, selector), [selector])
+  const readItems = useCallback(() => queryDomNodes(containerRef.current, selector), [selector])
 
   const focusPending = useCallback(() => {
     if (!pendingFocusRef.current) return
