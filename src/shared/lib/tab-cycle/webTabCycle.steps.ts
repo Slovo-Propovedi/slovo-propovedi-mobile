@@ -18,6 +18,7 @@ const focusFirstStop = (plan: CyclePlan, root: unknown): boolean => {
 const focusLastStop = (plan: CyclePlan): boolean => {
   const last = plan.stops[plan.stops.length - 1]
   if (last === undefined) return false
+  if (last.kind === 'pill') return focusDomNode(plan.pillEntry ?? backwardStepTarget(last.node))
 
   return focusStopNode(plan, last)
 }
@@ -59,7 +60,8 @@ export const focusNextStop = (plan: CyclePlan, fromIndex: number, root: unknown)
 export const focusPreviousStop = (plan: CyclePlan, fromIndex: number): boolean => {
   const previous = plan.stops[fromIndex - 1]
   if (previous === undefined) return focusLastStop(plan)
-  if (previous.kind === 'pill') return focusDomNode(backwardStepTarget(previous.node))
+  if (previous.kind === 'pill')
+    return focusDomNode(plan.pillEntry ?? backwardStepTarget(previous.node))
 
   return focusStopNode(plan, previous)
 }
@@ -73,7 +75,7 @@ const isListStopNode = (node: unknown): boolean => {
 /**
  * Web Tab exit of a roving list: jumps to the cycle stop right after or before
  * the list's own stop so the remaining rows are skipped and the page order
- * (pill → back → tab bar → cluster → wrap) holds.
+ * (tab bar → pill → back → cluster → wrap) holds.
  * @param root - Page root the plan is resolved from.
  * @param container - List wrapper element whose rows are skipped.
  * @param shift - True for Shift+Tab (backward exit).
@@ -118,7 +120,9 @@ export const focusPreviousCycleStopFromPill = (
 ): boolean => {
   const plan = resolveCyclePlan(root)
   const index = plan.stops.findIndex(
-    stop => stop.kind === 'pill' && (stop.node === anchor || containsOrEquals(stop.node, anchor)),
+    stop =>
+      stop.kind === 'pill' &&
+      (containsOrEquals(stop.node, anchor) || containsOrEquals(plan.pill, anchor)),
   )
   if (index < 0) return false
 

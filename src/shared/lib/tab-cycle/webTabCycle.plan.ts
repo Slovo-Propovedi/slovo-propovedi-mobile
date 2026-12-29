@@ -1,12 +1,12 @@
 import { queryArrowGroupScopes } from '../arrow-group/domArrowGroupMembers'
-import { findTabCycleTabbables, firstRendered, focusablesIn } from './webTabCycle.dom'
+import { findTabCycleTabbables, firstRendered, focusablesIn, readQuery } from './webTabCycle.dom'
 import {
   FULLSCREEN_PLAYER_SELECTOR,
   isMergedBottomBarMarked,
-  isWideTabbarMarked,
+  PLAYER_TRANSPORT_ATTRIBUTE,
 } from './webTabCycle.markers'
 import { resolveMergedBottomLine } from './webTabCycle.merged'
-import { findPill, resolvePillStop } from './webTabCycle.pill'
+import { findPill, findPillEntry, resolvePillStop } from './webTabCycle.pill'
 import { buildScreenNodes, resolveFullscreenPlayerPlan } from './webTabCycle.screenNodes'
 import { findTabCycleClusterControls } from './webTabCycle.targets'
 import { sortStopsByVisualLeft } from './webTabCycle.visualOrder'
@@ -19,6 +19,8 @@ export interface CyclePlan {
   back: null | unknown
   cluster: unknown[]
   pill: null | unknown
+  /** Remembered roving entry member of the pill group, when present. */
+  pillEntry: null | unknown
   /** Expanded fullscreen player surface when it owns the cycle; null on a page. */
   playerRoot: null | unknown
   screenNodes: unknown[]
@@ -44,23 +46,21 @@ const buildPageStops = (
   screenNodes: unknown[],
   tabbarStop: null | unknown,
   pill: null | unknown,
+  pillEntry: null | unknown,
   back: null | unknown,
   cluster: unknown[],
-  isWideBar: boolean,
 ): CycleStop[] => {
   const screenStops = screenNodes.map(node => ({ kind: 'screen' as const, node }))
-  const pillStop = resolvePillStop(pill)
-  const pillStops = pillStop === null ? [] : [{ kind: 'pill' as const, node: pillStop }]
   const tabbarStops = tabbarStop === null ? [] : [{ kind: 'tabbar' as const, node: tabbarStop }]
+  const pillStop = resolvePillStop(pill, pillEntry)
+  const pillStops = pillStop === null ? [] : [{ kind: 'pill' as const, node: pillStop }]
   const backStops = back === null ? [] : [{ kind: 'back' as const, node: back }]
   const clusterStops = cluster.map(node => ({ kind: 'cluster' as const, node }))
-  // Wide keeps the top row left-to-right (Back → tab bar → cluster); compact
-  // puts the bottom tab bar before the header row (Back → cluster).
-  const chromeStops = isWideBar
-    ? [...backStops, ...tabbarStops, ...clusterStops]
-    : [...tabbarStops, ...sortStopsByVisualLeft([...backStops, ...clusterStops])]
+  // Canonical order: content → active tab → mini player → search → trailing
+  // back + top-right cluster. One-line visual alignment drives the order.
+  const trailingStops = sortStopsByVisualLeft([...backStops, ...clusterStops])
 
-  return [...screenStops, ...pillStops, ...chromeStops]
+  return [...screenStops, ...tabbarStops, ...pillStops, ...trailingStops]
 }
 
 const buildMergedStops = (
@@ -91,23 +91,35 @@ export const resolveCyclePlan = (root: unknown): CyclePlan => {
   const playerRoot = firstRendered(root, FULLSCREEN_PLAYER_SELECTOR)
   if (playerRoot !== null) return resolveFullscreenPlayerPlan(playerRoot, root)
   const tabbar = firstRendered(root, TABBAR_SELECTOR)
-  const pill = findPill(root)
-  const pillStop = resolvePillStop(pill)
+  const pillEntry = findPillEntry(root)
+  const pill = findPill(root, pillEntry)
+  const pillStop = resolvePillStop(pill, pillEntry)
   const back = firstRendered(root, BACK_BUTTON_SELECTOR)
   const cluster = findTabCycleClusterControls(root)
   const merged = isMergedBottomBarMarked(tabbar) ? resolveMergedBottomLine(tabbar, pillStop) : null
   const tabbarStop = merged === null ? findStandardTabbarStop(tabbar) : merged.tabbarStop
-  // K1: the pill group spans its scoped sibling layer (persistent transport),
-  // so its roving tab stop/marked member must stay out of the screen stops.
+  // The pill group spans the scoped persistent-transport layer: its roving
+  // members (and the transport layer itself) stay out of the screen stops.
   const scopedPillRoots = pill === null ? [] : queryArrowGroupScopes(pill, 'pill')
-  const excluded = [tabbar, pill, back, ...scopedPillRoots, ...cluster].filter(
+  const transportRoots = readQuery(root, `[${PLAYER_TRANSPORT_ATTRIBUTE}="true"]`)
+  const excluded = [tabbar, pill, back, ...scopedPillRoots, ...transportRoots, ...cluster].filter(
     node => node !== null,
   )
   const screenNodes = buildScreenNodes(findTabCycleTabbables(root), excluded)
   const stops =
     merged === null
-      ? buildPageStops(screenNodes, tabbarStop, pill, back, cluster, isWideTabbarMarked(tabbar))
+      ? buildPageStops(screenNodes, tabbarStop, pill, pillEntry, back, cluster)
       : buildMergedStops(screenNodes, merged.bottomStops, back, cluster)
 
-  return { back, cluster, pill, playerRoot: null, screenNodes, stops, tabbar, tabbarStop }
+  return {
+    back,
+    cluster,
+    pill,
+    pillEntry,
+    playerRoot: null,
+    screenNodes,
+    stops,
+    tabbar,
+    tabbarStop,
+  }
 }

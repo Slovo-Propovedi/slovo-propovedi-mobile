@@ -1,5 +1,6 @@
 import { isInsideListFocus } from './webTabCycle.adjacent'
 import { containsOrEquals, isInsideOverlay, isRecord, readAppRoot } from './webTabCycle.dom'
+import { isPillGroupTarget } from './webTabCycle.pill'
 import { type CyclePlan, resolveCyclePlan } from './webTabCycle.plan'
 import { focusCycleEdge, focusNextStop, focusPreviousStop } from './webTabCycle.steps'
 
@@ -53,7 +54,7 @@ const handleGroupTarget = (
   root: unknown,
 ): boolean | null => {
   const pillIndex = plan.stops.findIndex(stop => stop.kind === 'pill')
-  if (pillIndex >= 0 && plan.pill !== null && containsOrEquals(plan.pill, target)) {
+  if (pillIndex >= 0 && plan.pill !== null && isPillGroupTarget(plan.pill, target)) {
     if (target === plan.pill || shift) return false
 
     return moveFromStop(plan, pillIndex, false, root)

@@ -77,20 +77,11 @@ export const isMergedBottomBarMarked = (node: unknown): boolean =>
   hasMarkerAttribute(node, MERGED_BOTTOM_BAR_ATTRIBUTE)
 
 /**
- * Marks the wide (desktop/tablet) layout's top tab bar: the page Tab cycle
- * keeps the top row in its left-to-right order (Back → tab bar → cluster)
- * instead of the compact order (bottom tab bar → Back → cluster).
+ * Marks the wide (desktop/tablet) layout's top tab bar so DOM tooling can
+ * recognise the wide pose; the canonical page Tab order is class-independent.
  * @param node - Tab bar container DOM node.
  * @param isWide - Whether the bottom chrome rests in the wide top-row layout.
  */
 export const markWideTabbar = (node: unknown, isWide: boolean) => {
   setDomAttribute(node, WIDE_TABBAR_ATTRIBUTE, isWide ? 'true' : null)
 }
-
-/**
- * Reads whether a node carries the wide top-tab-bar marker.
- * @param node - Candidate tab bar container (real or fake DOM node).
- * @returns True when the tab bar sits in the wide top row.
- */
-export const isWideTabbarMarked = (node: unknown): boolean =>
-  hasMarkerAttribute(node, WIDE_TABBAR_ATTRIBUTE)

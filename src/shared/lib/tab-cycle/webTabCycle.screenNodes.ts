@@ -59,6 +59,7 @@ export const resolveFullscreenPlayerPlan = (playerRoot: unknown, root: unknown =
     back: null,
     cluster: [],
     pill: null,
+    pillEntry: null,
     playerRoot,
     screenNodes,
     stops: screenNodes.map(node => ({ kind: 'screen' as const, node })),
