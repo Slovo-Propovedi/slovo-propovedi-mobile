@@ -21,15 +21,6 @@ const isPillGroupContainer = (node: unknown): boolean =>
   node.getAttribute(ARROW_HINT_ATTRIBUTE) === 'pill'
 
 /**
- * Finds the pill group's remembered entry member from the page root, including
- * members living in the scoped persistent-transport layer.
- * @param root - App root to query.
- * @returns The marked member, or null when the group has none.
- */
-export const findPillEntry = (root: unknown): null | unknown =>
-  readQuery(root, ENTRY_MARKER_SELECTOR).find(isRenderedElement) ?? null
-
-/**
  * Finds the marked entry member of a roving group container (its remembered
  * button, which stays `tabindex=-1` natively but is the backward entry target).
  * The pill group also spans its scoped sibling layer (persistent transport), so
@@ -72,6 +63,19 @@ export const findPill = (root: unknown, entry: null | unknown = null): null | un
   if (withMarker !== undefined) return withMarker
 
   return links.find(isPillGroupContainer) ?? null
+}
+
+/**
+ * Finds the pill group's remembered entry member, scoped to the pill island
+ * and its pill-scoped roots so a foreign arrow group marker is ignored.
+ * @param root - App root to query.
+ * @returns The marked member, or null when the group has none.
+ */
+export const findPillEntry = (root: unknown): null | unknown => {
+  const pill = findPill(root)
+  if (pill === null) return null
+
+  return findMarkedEntryMember(pill)
 }
 
 /**

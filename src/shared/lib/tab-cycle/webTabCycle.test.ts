@@ -1234,6 +1234,55 @@ describe('web natural Tab cycle', () => {
     expect(env.getActive()?.id).toBe('tab-listen')
   })
 
+  test('pill entry ignores a foreign arrow group marker before the pill', () => {
+    const env = setupCycle([
+      {
+        attrs: { role: 'menu' },
+        children: [button('foreign-entry', { 'data-arrow-group-entry': 'true', tabindex: '-1' })],
+        id: 'foreign-group',
+      },
+      {
+        attrs: { 'data-arrow-hint': 'pill', role: 'link', tabindex: '-1' },
+        children: [button('island-play', { tabindex: '-1' })],
+        id: 'mini-pill',
+      },
+      {
+        attrs: { 'data-arrow-hint-scope': 'pill' },
+        children: [button('transport-play', { 'data-arrow-group-entry': 'true', tabindex: '-1' })],
+        id: 'transport',
+      },
+      { attrs: { role: 'tablist' }, children: [tab('tab-listen', true)], id: 'tabbar' },
+    ])
+
+    const plan = resolveCyclePlan(env.root)
+    expect(plan.pillEntry).toBe(env.getNode('transport-play'))
+    expect(plan.stops.map(stop => `${stop.kind}:${(stop.node as FakeNode).id}`)).toContain(
+      'pill:transport-play',
+    )
+  })
+
+  test('a foreign arrow group marker is never resolved as the pill entry', () => {
+    const env = setupCycle([
+      {
+        attrs: { role: 'menu' },
+        children: [button('foreign-entry', { 'data-arrow-group-entry': 'true', tabindex: '-1' })],
+        id: 'foreign-group',
+      },
+      {
+        attrs: { 'data-arrow-hint': 'pill', role: 'link', tabindex: '-1' },
+        children: [button('island-play', { tabindex: '-1' })],
+        id: 'mini-pill',
+      },
+      { attrs: { role: 'tablist' }, children: [tab('tab-listen', true)], id: 'tabbar' },
+    ])
+
+    const plan = resolveCyclePlan(env.root)
+    expect(plan.pillEntry).toBeNull()
+    expect(plan.stops.map(stop => `${stop.kind}:${(stop.node as FakeNode).id}`)).not.toContain(
+      'pill:foreign-entry',
+    )
+  })
+
   test('wide page: transport layer stays out of screen stops and the cycle follows content → tab → pill → back → cluster', () => {
     const env = setupCycle(
       [
@@ -1314,7 +1363,7 @@ describe('web natural Tab cycle', () => {
         id: 'mini-pill',
       },
       {
-        attrs: { 'data-player-transport': 'true' },
+        attrs: { 'data-arrow-hint-scope': 'pill', 'data-player-transport': 'true' },
         children: [
           button('transport-prev', { tabindex: '-1' }),
           button('transport-play', { 'data-arrow-group-entry': 'true', tabindex: '-1' }),
@@ -1361,7 +1410,7 @@ describe('web natural Tab cycle', () => {
         rect: { height: 48, left: 91, top: 771, width: 208 },
       },
       {
-        attrs: { 'data-player-transport': 'true' },
+        attrs: { 'data-arrow-hint-scope': 'pill', 'data-player-transport': 'true' },
         children: [
           {
             ...button('transport-play', { 'data-arrow-group-entry': 'true' }),

@@ -1,6 +1,6 @@
 import { type ElementType } from 'react'
-import { findNodeHandle, Platform } from 'react-native'
-import { setVerticalScrollThumbColor } from 'scrollbar-tint'
+import { findNodeHandle } from 'react-native'
+import { isScrollbarTintAvailable, setVerticalScrollThumbColor } from 'scrollbar-tint'
 
 // Android `Color.WHITE` as a signed 32-bit ARGB int (0xFFFFFFFF): the Kotlin
 // bridge takes a Kotlin Int, where 4294967295 would overflow.
@@ -52,8 +52,9 @@ const resolveViewTag = (node: unknown): null | number => {
  * @param color - Signed ARGB int, or `null` to restore the system thumb.
  */
 export const applyScrollThumbColor = (node: unknown, color: null | number) => {
-  // react-native-web's findNodeHandle throws; the bridge is Android-only anyway.
-  if (Platform.OS === 'web') return
+  // The bridge is absent on iOS and web (and old Android binaries): bail before
+  // findNodeHandle, which throws on react-native-web.
+  if (!isScrollbarTintAvailable()) return
 
   const viewTag = resolveViewTag(node)
   if (viewTag === null) return

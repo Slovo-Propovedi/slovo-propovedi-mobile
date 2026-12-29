@@ -6,11 +6,13 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.View
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.WeakHashMap
 
+private const val TAG = "ScrollbarTint"
 private const val MIN_THUMB_TINT_SDK = 29
 
 class ScrollbarTintModule : Module() {
@@ -23,7 +25,8 @@ class ScrollbarTintModule : Module() {
   private fun applyThumbColor(viewTag: Int, color: Int?) {
     val view = try {
       appContext.findView<View>(viewTag)
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      Log.w(TAG, "Failed to resolve view for scrollbar tint", e)
       null
     } ?: return
 
@@ -39,8 +42,9 @@ class ScrollbarTintModule : Module() {
         view.setVerticalScrollbarThumbDrawable(ColorDrawable(color))
       }
       view.invalidate()
-    } catch (_: Exception) {
+    } catch (e: Exception) {
       // Cosmetic bridge: a detached view or lost runtime must never crash the app.
+      Log.w(TAG, "Failed to apply scrollbar tint", e)
     }
   }
 

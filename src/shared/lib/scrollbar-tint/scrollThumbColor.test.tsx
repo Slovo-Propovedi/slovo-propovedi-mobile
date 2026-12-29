@@ -1,10 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native'
-import { setVerticalScrollThumbColor } from 'scrollbar-tint'
+import { isScrollbarTintAvailable, setVerticalScrollThumbColor } from 'scrollbar-tint'
 import { SCROLLBAR_THUMB_WHITE } from './scrollThumbColor'
 import { useScrollThumbColor } from './useScrollThumbColor'
 import { useThemedScrollThumbColor } from './useThemedScrollThumbColor'
 import { useThemedScrollThumbRef } from './useThemedScrollThumbRef'
 
+const mockIsScrollbarTintAvailable = jest.mocked(isScrollbarTintAvailable)
 const mockSetVerticalScrollThumbColor = jest.mocked(setVerticalScrollThumbColor)
 const mockFindNodeHandle = jest.fn()
 let mockIsLight = false
@@ -31,6 +32,7 @@ const nodeTag = (node: unknown): null | number =>
 
 beforeEach(() => {
   mockIsLight = false
+  mockIsScrollbarTintAvailable.mockReset().mockReturnValue(true)
   mockSetVerticalScrollThumbColor.mockReset()
   mockFindNodeHandle.mockReset().mockImplementation(nodeTag)
 })
@@ -79,6 +81,16 @@ describe('useScrollThumbColor', () => {
 
     await rerender({ color: SCROLLBAR_THUMB_WHITE, scrollRef: { current: second.listNode } })
     expect(mockSetVerticalScrollThumbColor).toHaveBeenLastCalledWith(62, SCROLLBAR_THUMB_WHITE)
+  })
+
+  test('skips node handle resolution when the native module is absent (iOS/web)', async () => {
+    mockIsScrollbarTintAvailable.mockReturnValue(false)
+    const { listNode } = makeListNode(71)
+
+    await renderHook(() => useScrollThumbColor({ current: listNode }, SCROLLBAR_THUMB_WHITE))
+
+    expect(mockFindNodeHandle).not.toHaveBeenCalled()
+    expect(mockSetVerticalScrollThumbColor).not.toHaveBeenCalled()
   })
 
   test('skips null refs, null inner scroll refs and unresolved node handles', async () => {

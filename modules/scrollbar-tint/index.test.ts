@@ -1,4 +1,4 @@
-import { setVerticalScrollThumbColor } from './index'
+import { isScrollbarTintAvailable, setVerticalScrollThumbColor } from './index'
 
 const mockNativeSetThumbColor = jest.fn()
 
@@ -13,6 +13,16 @@ test('forwards the view tag and signed ARGB color to the native module', () => {
   setVerticalScrollThumbColor(12, -1)
 
   expect(mockNativeSetThumbColor).toHaveBeenCalledWith(12, -1)
+})
+
+test('reports native module availability', () => {
+  expect(isScrollbarTintAvailable()).toBe(false)
+
+  globalThis.expo.modules.ScrollbarTint = { setVerticalScrollThumbColor: mockNativeSetThumbColor }
+  expect(isScrollbarTintAvailable()).toBe(true)
+
+  globalThis.expo.modules.ScrollbarTint = {}
+  expect(isScrollbarTintAvailable()).toBe(false)
 })
 
 test('is a no-op when the native module is absent (old binary or OTA update)', () => {
