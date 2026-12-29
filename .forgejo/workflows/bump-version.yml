@@ -71,7 +71,7 @@ name: Bump version (manual)
 # Why main is pushed before the CI wait and the tag after it: a commit status
 # exists only for a pushed commit, so CI cannot run on a local-only bump
 # commit. And release.yml's `create-release` waits for `CI / checks` for at
-# most 15 minutes, a budget that starts when the tag lands — tagging only
+# most 30 minutes, a budget that starts when the tag lands — tagging only
 # after CI passed leaves it to what it was designed for (the GitHub build
 # queue) instead of spending it on the whole check run.
 #
@@ -182,7 +182,7 @@ jobs:
 
           # The bump commit must land where `CI / checks` is actually posted:
           # ci.yml runs on pushes to `main` only, so a bump anywhere else would
-          # wait out release.yml's 15-minute CI budget and fail.
+          # wait out release.yml's 30-minute CI budget and fail.
           if [ "$REF_TYPE" != 'branch' ] || [ "$REF_NAME" != 'main' ]; then
             echo "::error::run this workflow on the main branch (current ref: $REF_NAME, type: $REF_TYPE) — ci.yml posts 'CI / checks' only for pushes to main"
             summary_row "- Guard: ❌ blocked (ref \`$REF_NAME\`, type \`$REF_TYPE\`; expected branch \`main\`)"
@@ -362,9 +362,9 @@ jobs:
     if: needs.bump.result == 'success'
     runs-on: ubuntu-latest
 
-    # The wait must not hold a runner slot indefinitely: 30 min covers the
-    # 60×15s poll budget plus checkout; the default would be hours.
-    timeout-minutes: 30
+    # The wait must not hold a runner slot indefinitely: 40 min covers the
+    # 120×15s (30 min) poll budget plus checkout; the default would be hours.
+    timeout-minutes: 40
 
     steps:
       - name: Checkout repository
@@ -429,7 +429,7 @@ jobs:
           git config user.email "$EMAIL"
           summary_row "- Identity: ✅ \`$ACTOR\` <\`$EMAIL\`>"
 
-      # Same mechanics and budget as release.yml's create-release: 60 x 15s.
+      # Same mechanics and budget as release.yml's create-release: 120 x 15s (30 min).
       # Forgejo appends the triggering event to the context, e.g.
       # "CI / checks (push)", so match by prefix — the automatic contexts
       # (CI / dco, CI / remote, CI / local, CI / gate) never start with it.
@@ -448,8 +448,10 @@ jobs:
           HEAD_SHA="$BUMP_SHA"
           SHORT_SHA="${HEAD_SHA:0:7}"
           URL="${{ github.server_url }}/api/v1/repos/${{ github.repository }}/commits/$HEAD_SHA/status"
+          # 120 x 15s = 30 min: a real GitHub-hosted run (queue + checks) measured ~21 min; the old 15-min budget timed out 6 min before CI passed.
+          TOTAL=120
 
-          for i in $(seq 1 60); do
+          for i in $(seq 1 "$TOTAL"); do
             # `[]?` + `|| true`: the first polls hit a commit that either has no
             # statuses yet (`.statuses: null`) or a body we cannot parse — that
             # must mean "keep waiting", not abort under `set -e`.
@@ -459,7 +461,7 @@ jobs:
               success)
                 echo "CI passed for $HEAD_SHA"
                 echo "result=passed" >> "$GITHUB_OUTPUT"
-                summary_row "- CI: ✅ \`CI / checks\` passed on \`$SHORT_SHA\` (attempt $i/60)"
+                summary_row "- CI: ✅ \`CI / checks\` passed on \`$SHORT_SHA\` (attempt $i/$TOTAL)"
                 exit 0
                 ;;
               failure|error)
@@ -479,7 +481,7 @@ jobs:
                 ;;
             esac
 
-            echo "Waiting for CI status on $HEAD_SHA (attempt $i/60)..."
+            echo "Waiting for CI status on $HEAD_SHA (attempt $i/$TOTAL)..."
             sleep 15
           done
 
@@ -555,7 +557,7 @@ jobs:
           elif [ "$WAIT_CI_RESULT" = 'failed' ] || [ "$WAIT_CI_RESULT" = 'warning' ]; then
             VERDICT="❌ failed at wait-ci — CI is red or superseded on the bump commit (see the step log); the tag for v$VERSION was NOT pushed. Fix main, then tag manually (git push origin v$VERSION) once CI is green."
           elif [ "$WAIT_CI_RESULT" = 'timeout' ]; then
-            VERDICT="❌ failed at wait-ci — no CI status within 15 min; the tag for v$VERSION was NOT pushed (see the recovery notes in the header)"
+            VERDICT="❌ failed at wait-ci — no CI status within 30 min; the tag for v$VERSION was NOT pushed (see the recovery notes in the header)"
           elif [ "$WAIT_CI_OUTCOME" = 'failure' ]; then
             VERDICT="❌ failed at wait-ci — the status poll errored (see the log); the tag for v$VERSION was NOT pushed"
           elif [ "$TAG_SKIPPED" = 'true' ]; then

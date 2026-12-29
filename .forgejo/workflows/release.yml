@@ -210,30 +210,37 @@ jobs:
           } | scripts/ci/step-summary.sh
 
           URL="${{ github.server_url }}/api/v1/repos/${{ github.repository }}/commits/${{ github.sha }}/status"
+          # 120 x 15s = 30 min: a real GitHub-hosted run (queue + checks) measured ~21 min; the old 15-min budget timed out 6 min before CI passed.
+          TOTAL=120
 
           # Runner capacity is 2, so this job holding a runner slot while
           # polling no longer starves the CI workflow of a runner to run on.
-          # 60 x 15s = 15 min: CI / checks is posted by ci.yml's gate job only
-          # after the GitHub-hosted run finished, and the GitHub queue can add
-          # several minutes on top of the run itself. Only the manual
+          # 120 x 15s = 30 min (TOTAL below): CI / checks is posted by ci.yml's
+          # gate job only after the GitHub-hosted run finished, and the GitHub
+          # queue can add several minutes on top of the run itself (a live run
+          # measured ~21 min). Only the manual
           # "CI / checks" entry matches (the automatic contexts are
           # CI / dco, CI / remote, CI / local, CI / gate; Forgejo may append the
           # event, e.g. "CI / checks (push)", hence the prefix match).
-          for i in $(seq 1 60); do
+          for i in $(seq 1 "$TOTAL"); do
             # Forgejo appends the triggering event to the context, e.g.
             # "CI / checks (push)", so match by prefix rather than equality.
-            STATE=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "$URL" | jq -r '.statuses[] | select(.context | startswith("CI / checks")) | .status' | head -1)
+            # `[]?` + `|| true`: the first polls hit a commit that either has no
+            # statuses yet (`.statuses: null`) or a body we cannot parse — that
+            # must mean "keep waiting", not abort under `set -e`.
+            STATE=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "$URL" | jq -r '.statuses[]? | select(.context | startswith("CI / checks")) | .status' 2>/dev/null | head -1 || true)
 
             case "$STATE" in
               success) echo "CI passed for ${{ github.sha }}"; summary_row "- CI status on \`${{ github.sha }}\`: ✅ passed"; exit 0 ;;
               failure|error) echo "::error::CI did not pass for ${{ github.sha }} (status: $STATE). Refusing to release."; summary_row "- CI status on \`${{ github.sha }}\`: ❌ $STATE — refusing to release"; exit 1 ;;
+              warning) echo "::error::CI status for ${{ github.sha }} is 'warning' — the run was superseded by a newer push to main; the commit was never checked. Refusing to release — re-run the superseded ci.yml run on this commit, or move the tag to a verified commit."; summary_row "- CI status on \`${{ github.sha }}\`: ⚠️ superseded — refusing to release"; exit 1 ;;
             esac
 
-            echo "Waiting for CI status on ${{ github.sha }} (attempt $i/60)..."
+            echo "Waiting for CI status on ${{ github.sha }} (attempt $i/$TOTAL)..."
             sleep 15
           done
 
-          echo "::error::Timed out waiting for CI status on ${{ github.sha }}"
+          echo "::error::Timed out waiting for CI status on ${{ github.sha }} — if CI / checks is green by now, re-run this job (the release creation tolerates an already existing release)"
           summary_row "- CI status on \`${{ github.sha }}\`: ❌ timed out"
           exit 1
 
