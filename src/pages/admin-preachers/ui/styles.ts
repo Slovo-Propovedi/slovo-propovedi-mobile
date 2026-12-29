@@ -16,19 +16,6 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   container: { flex: 1 },
-  deleteButton: {
-    alignItems: 'center',
-    borderRadius: RADIUSES.low,
-    flexDirection: 'row',
-    gap: INDENTS.low,
-    justifyContent: 'center',
-    marginTop: INDENTS.highest,
-    paddingVertical: INDENTS.medium,
-  },
-  deleteLabel: {
-    fontSize: FONT_SIZES.base,
-    fontWeight: '600',
-  },
   errorBanner: {
     borderRadius: RADIUSES.low,
     marginBottom: INDENTS.medium,

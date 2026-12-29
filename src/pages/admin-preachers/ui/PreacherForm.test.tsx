@@ -1,14 +1,16 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
 import { type APITypes } from 'shared/api'
 import { preachersMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
+import { COLORS } from 'shared/ui/theme'
 import { PreacherForm } from './PreacherForm'
 
 const mockCreate = jest.fn()
 const mockUpdate = jest.fn()
 const mockRemove = jest.fn()
 const mockBack = jest.fn()
+const mockIoniconsSpy = jest.fn()
 const mockCoverUrl = 'https://cdn.test/avatar.png'
 const mockCoverId = 'cover-1'
 
@@ -53,17 +55,39 @@ jest.mock('widgets/admin-form-pickers', () => {
   }
 })
 
+jest.mock('@expo/vector-icons/Ionicons', () => {
+  const { Text } = jest.requireActual('react-native') as {
+    Text: ComponentType<Record<string, unknown>>
+  }
+
+  return {
+    __esModule: true,
+    default: (props: { name: string }) => {
+      mockIoniconsSpy(props)
+
+      return <Text>{props.name}</Text>
+    },
+  }
+})
+
 jest.mock('expo-router', () => {
   const React = jest.requireActual('react') as {
     createElement: (type: unknown, props: unknown, ...children: unknown[]) => unknown
     Fragment: unknown
+  }
+  const { View } = jest.requireActual('react-native') as {
+    View: ComponentType<Record<string, unknown>>
   }
 
   return {
     Stack: {
       Screen: ({ options }: { options?: { headerRight?: () => unknown } }) =>
         options?.headerRight
-          ? React.createElement(React.Fragment, null, options.headerRight())
+          ? React.createElement(
+              View,
+              { accessibilityLabel: 'header' },
+              React.createElement(React.Fragment, null, options.headerRight()),
+            )
           : null,
     },
     useRouter: () => ({ back: mockBack, push: jest.fn() }),
@@ -72,7 +96,9 @@ jest.mock('expo-router', () => {
 
 const SAVE_LABEL = 'Сохранить'
 const NAME_LABEL = 'ФИО'
-const DELETE_LABEL = 'Удалить проповедника'
+const DELETE_LABEL = 'Удалить'
+const DELETE_TITLE = 'Удалить проповедника?'
+const HEADER_LABEL = 'header'
 const NAME_REQUIRED_MESSAGE = 'Укажите ФИО проповедника'
 const NAME_TOO_LONG_MESSAGE = 'ФИО: не более 200 символов.'
 
@@ -179,17 +205,39 @@ describe('<PreacherForm>', () => {
     expect(screen.getByText(NAME_TOO_LONG_MESSAGE)).toBeTruthy()
   })
 
+  test('edit puts delete in the header next to save', async () => {
+    const initial = buildPreacher()
+
+    await renderWithProviders(<PreacherForm id='p1' mode='edit' initial={initial} />)
+
+    const header = await waitFor(() => screen.getByLabelText(HEADER_LABEL))
+    expect(within(header).getByRole('button', { name: SAVE_LABEL })).toBeTruthy()
+    expect(within(header).getByRole('button', { name: DELETE_LABEL })).toBeTruthy()
+  })
+
+  test('edit tints the header delete icon with the error color', async () => {
+    const initial = buildPreacher()
+
+    await renderWithProviders(<PreacherForm id='p1' mode='edit' initial={initial} />)
+
+    const header = await waitFor(() => screen.getByLabelText(HEADER_LABEL))
+    expect(within(header).getByRole('button', { name: DELETE_LABEL })).toBeTruthy()
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: COLORS.error, name: 'trash-outline' }),
+    )
+  })
+
   test('edit deletes the preacher after confirmation and goes back', async () => {
     const initial = buildPreacher()
 
     await renderWithProviders(<PreacherForm id='p1' mode='edit' initial={initial} />)
 
     await act(async () => {
-      await fireEvent.press(await screen.findByLabelText(DELETE_LABEL))
+      await fireEvent.press(screen.getByRole('button', { name: DELETE_LABEL }))
     })
 
-    expect(await screen.findByText('Удалить проповедника?')).toBeTruthy()
-    const confirmButton = await screen.findByText('Удалить', { includeHiddenElements: true })
+    expect(await screen.findByText(DELETE_TITLE)).toBeTruthy()
+    const confirmButton = await screen.findByText(DELETE_LABEL, { includeHiddenElements: true })
     await act(async () => {
       await fireEvent.press(confirmButton)
     })
@@ -198,9 +246,44 @@ describe('<PreacherForm>', () => {
     await waitFor(() => expect(mockBack).toHaveBeenCalled())
   })
 
-  test('create mode has no delete action', async () => {
+  test('edit disables delete while a save is in flight', async () => {
+    const initial = buildPreacher()
+    let resolveUpdate: (value: unknown) => void = () => {}
+    mockUpdate.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolveUpdate = resolve
+        }),
+    )
+
+    await renderWithProviders(<PreacherForm id='p1' mode='edit' initial={initial} />)
+
+    await fireEvent.changeText(screen.getByLabelText(NAME_LABEL), UPDATED_NAME)
+    await waitFor(() => expect(screen.getByLabelText(NAME_LABEL).props.value).toBe(UPDATED_NAME))
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: SAVE_LABEL }))
+    })
+
+    const deleteButton = screen.getByRole('button', { name: DELETE_LABEL })
+    await waitFor(() => expect(deleteButton).toBeDisabled())
+    const trashIcons = mockIoniconsSpy.mock.calls
+      .map(call => call[0] as { color?: string; name?: string })
+      .filter(props => props.name === 'trash-outline')
+    expect(trashIcons[trashIcons.length - 1]?.color).not.toBe(COLORS.error)
+    await fireEvent.press(deleteButton)
+    expect(screen.queryByText(DELETE_TITLE)).toBeNull()
+
+    await act(async () => {
+      resolveUpdate(preachersMocks.getPreacherControllerUpdateResponseMock())
+    })
+    await waitFor(() => expect(mockBack).toHaveBeenCalled())
+  })
+
+  test('create mode has no delete action in the header', async () => {
     await renderWithProviders(<PreacherForm mode='create' />)
 
-    expect(screen.queryByLabelText(DELETE_LABEL)).toBeNull()
+    const header = await waitFor(() => screen.getByLabelText(HEADER_LABEL))
+    expect(within(header).getByRole('button', { name: SAVE_LABEL })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: DELETE_LABEL })).toBeNull()
   })
 })

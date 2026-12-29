@@ -28,8 +28,8 @@ const UPDATE_SUCCESS_MESSAGE = 'Проповедник сохранён'
 const NAME_REQUIRED_MESSAGE = 'Укажите ФИО проповедника'
 const REQUIRED_FIELDS = ['name'] as const
 
-// Форма проповедника (создание и редактирование): ФИО, обложка-аватарка, удаление
-// в режиме правки. «Сохранить» живёт в шапке (useAdminFormHeader).
+// Форма проповедника (создание и редактирование): ФИО, обложка-аватарка. Удаление
+// и «Сохранить» живут в шапке (useAdminFormHeader); диалог подтверждения — здесь.
 export const PreacherForm = ({
   id = '',
   initial,
@@ -45,6 +45,7 @@ export const PreacherForm = ({
   const [initialValues] = useState<PreacherFormValues>(() => initialFormValues(initial))
   const [values, setValues] = useState<PreacherFormValues>(initialValues)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [error, setError] = useState<null | string>(null)
   const { markAllTouched, markTouched, touched } = useFormTouched<'name'>()
 
@@ -91,6 +92,7 @@ export const PreacherForm = ({
     fallbackRoute: FALLBACK_ROUTE,
     isDirty,
     isSubmitting,
+    onDelete: isEdit ? () => setIsDeleteOpen(true) : undefined,
     onSave: () => void handleSubmit(),
     title: isEdit ? 'Редактировать проповедника' : 'Создать проповедника',
   })
@@ -113,7 +115,14 @@ export const PreacherForm = ({
         onChange={updateField}
         markTouched={markTouched}
       />
-      {isEdit ? <PreacherDeleteAction id={id} name={initial?.name ?? values.name} /> : null}
+      {isEdit ? (
+        <PreacherDeleteAction
+          id={id}
+          visible={isDeleteOpen}
+          name={initial?.name ?? values.name}
+          onClose={() => setIsDeleteOpen(false)}
+        />
+      ) : null}
     </FormScrollView>
   )
 }
