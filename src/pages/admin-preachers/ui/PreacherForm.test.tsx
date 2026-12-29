@@ -246,6 +246,20 @@ describe('<PreacherForm>', () => {
     await waitFor(() => expect(mockBack).toHaveBeenCalled())
   })
 
+  test('edit styles the delete dialog title and confirm button with the error color', async () => {
+    const initial = buildPreacher()
+
+    await renderWithProviders(<PreacherForm id='p1' mode='edit' initial={initial} />)
+
+    await act(async () => {
+      await fireEvent.press(screen.getByRole('button', { name: DELETE_LABEL }))
+    })
+
+    expect(await screen.findByText(DELETE_TITLE)).toHaveStyle({ color: COLORS.error })
+    const confirmLabel = await screen.findByText(DELETE_LABEL, { includeHiddenElements: true })
+    expect(confirmLabel.parent?.parent).toHaveStyle({ backgroundColor: COLORS.error })
+  })
+
   test('edit disables delete while a save is in flight', async () => {
     const initial = buildPreacher()
     let resolveUpdate: (value: unknown) => void = () => {}

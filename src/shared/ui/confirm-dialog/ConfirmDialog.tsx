@@ -31,6 +31,7 @@ export const ConfirmDialog = ({
   onConfirm,
   onEscape,
   title,
+  titleColor,
   visible,
 }: {
   cancelIcon?: ReactNode
@@ -46,6 +47,7 @@ export const ConfirmDialog = ({
   onConfirm: () => void
   onEscape?: () => void
   title: string
+  titleColor?: ColorValue
   visible: boolean
 }) => {
   const messages = Array.isArray(message) ? message : [message]
@@ -85,6 +87,7 @@ export const ConfirmDialog = ({
               title={title}
               style={styles.header}
               onClose={onEscape ?? onCancel}
+              titleStyle={titleColor !== undefined ? { color: titleColor } : undefined}
             />
             <ScrollView
               onLayout={body.onLayout}

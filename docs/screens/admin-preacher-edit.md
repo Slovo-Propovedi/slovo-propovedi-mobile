@@ -22,7 +22,7 @@
 - Режим правки: `useAdminPreacherEntity(id)` → `GET /preachers/{id}` (`preacherControllerFindOne`); ошибка загрузки — `isNotFound = true` + `reportError('Не удалось загрузить проповедника')`.
 - Создание: `preacherControllerCreate` (`POST /preachers`, тело `{ name: trimmed, coverId: coverId ?? null }`).
 - Обновление: `preacherControllerUpdate` (`PATCH /preachers/{id}`, тело `{ name: trimmed }`; `coverId` уходит только если обложку трогали — `null` снимает её, `undefined` оставляет текущую обложку сервера; в `PreacherEntity` id обложки нет, есть только URL аватарки).
-- Удаление: `preacherControllerRemove` (`DELETE /preachers/{id}`); запускается иконкой «Удалить» в шапке (только в режиме правки, не во время сохранения), подтверждение `ConfirmDialog` («Удалить проповедника?», сообщение с именем и пояснением, что проповеди не удаляются, а связи с ними расвязываются). Сервер расвязывает связи `sermon_preacher`; `artist` проповедей не меняется.
+- Удаление: `preacherControllerRemove` (`DELETE /preachers/{id}`); запускается иконкой «Удалить» в шапке (только в режиме правки, не во время сохранения), подтверждение `ConfirmDialog` («Удалить проповедника?» — заголовок и кнопка подтверждения «Удалить» красные, `COLORS.error`; сообщение с именем и пояснением, что проповеди не удаляются, а связи с ними расвязываются). Сервер расвязывает связи `sermon_preacher`; `artist` проповедей не меняется.
 
 ## Куда можно перейти
 

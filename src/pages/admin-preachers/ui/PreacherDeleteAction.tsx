@@ -5,6 +5,7 @@ import { preachersApi } from 'shared/api'
 import { showToast } from 'shared/model'
 import { reportError } from 'shared/model/error-dialog'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
+import { COLORS } from 'shared/ui/theme'
 
 const DELETE_TITLE = 'Удалить проповедника?'
 const DELETE_CONFIRM_LABEL = 'Удалить'
@@ -49,6 +50,8 @@ export const PreacherDeleteAction = ({
       visible={visible}
       onCancel={onClose}
       title={DELETE_TITLE}
+      titleColor={COLORS.error}
+      confirmColor={COLORS.error}
       onConfirm={() => void handleDelete()}
       confirmText={isDeleting ? DELETING_LABEL : DELETE_CONFIRM_LABEL}
       message={`Проповедник «${name}» будет удалён. Проповеди не удаляются — связи с ними расвязываются.`}
