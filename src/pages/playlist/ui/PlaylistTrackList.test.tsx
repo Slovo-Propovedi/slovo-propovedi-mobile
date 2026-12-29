@@ -15,6 +15,7 @@ import { type TestInstance } from 'test-renderer'
 import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { createKeyDownEvent, pressGestureGrant, pressGestureRelease } from 'shared/lib/testing'
+import { installFakeDom } from 'shared/lib/testing/installFakeDom'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { type PreacherPressTarget } from 'shared/routing'
 import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
@@ -45,6 +46,7 @@ beforeEach(() => {
 const RESERVE = 158
 const LIST_TEST_ID = 'playlist-track-list'
 const SEPARATOR_COLOR = 'rgba(255,255,255,0.2)'
+const BETWEEN_CARDS = 'между карточками'
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
 
 const buildTrack = (id: string, title: string): TracksListData[number] => ({
@@ -588,6 +590,52 @@ describe('<PlaylistTrackList>', () => {
 
       expect(queryByText('к плееру')).toBeNull()
       expect(queryByText('по списку')).toBeNull()
+    })
+
+    test('shows the slider hint chip only inside the slider region and never duplicates the track-list chip', async () => {
+      const dom = installFakeDom()
+      try {
+        await renderWithProviders(
+          listElement({
+            renderItem: renderGatedRow,
+            summary: {
+              count: 1,
+              preachers: [{ avatar: null, name: 'Вовк Андрей Александрович' }],
+              totalDurationSeconds: null,
+            },
+          }),
+        )
+        const focus = async (isCard: boolean) => {
+          Object.defineProperty(dom.document, 'activeElement', {
+            configurable: true,
+            value: {
+              closest: (selector: string) => {
+                if (selector === '[data-testid="slider-root"]') return {}
+                if (isCard && selector === '[data-testid="slider-item"]') return {}
+
+                return null
+              },
+            },
+            writable: true,
+          })
+          await act(async () => {
+            dom.document.getListeners('focusin').forEach(listener => listener())
+          })
+        }
+
+        expect(screen.queryByText(BETWEEN_CARDS)).toBeNull()
+
+        await focus(true)
+        expect(screen.getByText(BETWEEN_CARDS)).toBeTruthy()
+        expect(screen.getByText('к плееру')).toBeTruthy()
+        expect(screen.queryByText('по списку')).toBeNull()
+
+        await focus(false)
+        expect(screen.getByText('между слайдерами')).toBeTruthy()
+        expect(screen.queryByText(BETWEEN_CARDS)).toBeNull()
+      } finally {
+        dom.restore()
+      }
     })
 
     test('entry focus and Tab exit rove the row and menu stops', async () => {

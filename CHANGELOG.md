@@ -107,6 +107,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On web, focus now moves correctly through the fullscreen playlist sheet: opening focuses the queue's first row (not the cover favorite button), leaving and returning while the queue stays open restores the last focused row, closing returns focus to the playlist toggle and resets that memory, and the sheet chrome (favorites, add-to-playlist, menu) no longer has skipped or extra Tab steps
 - On web, Space in the fullscreen player toggles play/pause on the player surface without scrolling it, while a focused control or an entered queue keeps Space for its own activation (Space on the queue toggle opens or closes the queue, the expand/collapse chevrons work, and list keys stay with the list)
 - On web, the Tab cycle in the expanded fullscreen player stays inside the player: the sermon menu button wraps straight to the header tour button and back, while the covered page, tab bar and a hidden playlist never take focus or show their hint chip; opening the queue adds its chrome and rows back to the player cycle with the chip inside the screen
+- Mini-player buttons respond to arrow keys again and the arrows hint chip is back.
+- Playlist preachers slider: hint chip on focus, Shift+Tab returns to the sermon list, Tab continues to the mini-player.
 
 ## [0.42.0] - 2026-12-17
 

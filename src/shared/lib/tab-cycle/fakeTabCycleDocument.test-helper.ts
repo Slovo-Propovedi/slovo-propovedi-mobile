@@ -17,6 +17,8 @@ export const installFakeTabCycleDocument = (
         return dom.getActive()
       },
       getElementById: (id: string) => (id === 'root' ? dom.root : null),
+      querySelector: (selector: string) => dom.root.querySelectorAll(selector)[0] ?? null,
+      querySelectorAll: (selector: string) => dom.root.querySelectorAll(selector),
     },
     writable: true,
   })

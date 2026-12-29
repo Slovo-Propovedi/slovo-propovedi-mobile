@@ -7,6 +7,7 @@ import {
   readAppRoot,
   readQuery,
 } from '../../../lib/tab-cycle/webTabCycle.dom'
+import { focusCycleExitFromSliders } from '../../../lib/tab-cycle/webTabCycle.sliderExit'
 import { findTabCycleClusterLast } from '../../../lib/tab-cycle/webTabCycle.targets'
 
 const SLIDER_ROOT_SELECTOR = '[data-testid="slider-root"]'
@@ -20,14 +21,17 @@ const isInsideSliderRoot = (node: unknown): boolean => {
 }
 
 /**
- * Web Shift+Tab exit of the sliders region: jumps to the page cluster's last
- * control (the stop right before the content) so the region never roves
- * backward between its own sliders. Without chrome stops the key falls through
- * to the natural order.
+ * Web Shift+Tab exit of the sliders region: jumps to the page-cycle stop
+ * before the region (on Listen this wraps to the cluster's last control; on
+ * the playlist it lands the track-list row) so the region never roves backward
+ * between its own sliders. Without slider stops in the plan it falls back to
+ * the cluster's last control; without chrome stops the key falls through to
+ * the natural order.
  * @param root - Page root the target is resolved from.
- * @returns True when the cluster stop took focus.
+ * @returns True when the exit stop took focus.
  */
 export const exitSliderRegionBackward = (root: unknown = readAppRoot()): boolean => {
+  if (focusCycleExitFromSliders(root, true)) return true
   const target = findTabCycleClusterLast(root)
 
   return focusDomNode(target)
@@ -35,9 +39,11 @@ export const exitSliderRegionBackward = (root: unknown = readAppRoot()): boolean
 
 /**
  * Web forward Tab exit when the mini pill is absent: moves focus to the next
- * tab stop after the slider region (the active tab-bar stop). Returns true
- * when the key must be consumed; false only when the next natural tabbable is
- * already outside the region.
+ * page-cycle stop after the slider region (on Listen and the playlist this is
+ * the pill stop, else the active tab-bar stop). Falls back to the raw adjacent
+ * tab stop outside the last slider root when the plan has no slider stops.
+ * Returns true when the key must be consumed; false only when the next natural
+ * tabbable is already outside the region.
  * @param target - Currently focused region element (event target).
  * @param root - Page root used for the region and tab-stop queries.
  * @returns True when the key must be consumed by the region handler.
@@ -46,6 +52,7 @@ export const exitSliderRegionForward = (
   target: unknown,
   root: unknown = readAppRoot(),
 ): boolean => {
+  if (focusCycleExitFromSliders(root, false)) return true
   const sliderRoots = readQuery(root, SLIDER_ROOT_SELECTOR)
   const lastSliderRoot = sliderRoots[sliderRoots.length - 1]
   if (lastSliderRoot !== undefined) {

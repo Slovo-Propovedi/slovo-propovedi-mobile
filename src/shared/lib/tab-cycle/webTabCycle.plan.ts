@@ -1,3 +1,4 @@
+import { queryArrowGroupScopes } from '../arrow-group/domArrowGroupMembers'
 import { findTabCycleTabbables, firstRendered, focusablesIn } from './webTabCycle.dom'
 import {
   FULLSCREEN_PLAYER_SELECTOR,
@@ -96,7 +97,12 @@ export const resolveCyclePlan = (root: unknown): CyclePlan => {
   const cluster = findTabCycleClusterControls(root)
   const merged = isMergedBottomBarMarked(tabbar) ? resolveMergedBottomLine(tabbar, pillStop) : null
   const tabbarStop = merged === null ? findStandardTabbarStop(tabbar) : merged.tabbarStop
-  const excluded = [tabbar, pill, back, ...cluster].filter(node => node !== null)
+  // K1: the pill group spans its scoped sibling layer (persistent transport),
+  // so its roving tab stop/marked member must stay out of the screen stops.
+  const scopedPillRoots = pill === null ? [] : queryArrowGroupScopes(pill, 'pill')
+  const excluded = [tabbar, pill, back, ...scopedPillRoots, ...cluster].filter(
+    node => node !== null,
+  )
   const screenNodes = buildScreenNodes(findTabCycleTabbables(root), excluded)
   const stops =
     merged === null

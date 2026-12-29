@@ -11,7 +11,7 @@ import { PlaylistRowFocusContext } from './playlistRowFocusContext'
 import { getContentContainerStyle, styles } from './PlaylistTrackList.styles'
 import { type PlaylistTrackListProps, type TrackList } from './PlaylistTrackList.types'
 import { PlaylistTrackListFooter } from './PlaylistTrackListFooter'
-import { TrackListHintChip } from './TrackListHintChip'
+import { PlaylistTrackListHints } from './PlaylistTrackListHints'
 import { usePlaylistTrackListDecoration } from './usePlaylistTrackListDecoration'
 import { usePlaylistTrackListFocus } from './usePlaylistTrackListFocus'
 
@@ -118,7 +118,7 @@ export const PlaylistTrackList = forwardRef<TrackList, PlaylistTrackListProps>(
                 />
               }
             />
-            <TrackListHintChip model={listFocusModel} />
+            <PlaylistTrackListHints model={listFocusModel} />
           </ListFocusContainer>
         </GestureDetector>
       </PlaylistRowFocusContext.Provider>

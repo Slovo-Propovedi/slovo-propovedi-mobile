@@ -1016,6 +1016,211 @@ describe('web natural Tab cycle', () => {
     expect(env.getActive()?.id).toBe('tab-listen')
   })
 
+  const playlistSliderPageSpecs = (options: {
+    includePill?: boolean
+    tabbar?: FakeNodeSpec
+  }): FakeNodeSpec[] => [
+    button('back', { 'aria-label': 'Назад' }),
+    {
+      attrs: { 'data-testid': 'playlist-actions-island' },
+      children: [
+        button('tour', { 'aria-label': 'Онбординг и помощь' }),
+        button('share', { 'aria-label': 'Поделиться плейлистом' }),
+        button('menu', { 'aria-label': 'Меню плейлиста' }),
+      ],
+      id: 'actions-island',
+    },
+    {
+      attrs: { 'data-list-focus': 'true' },
+      children: [
+        button('search-open', { 'aria-label': 'Открыть поиск' }),
+        button('offline', { 'aria-label': 'Добавить все в офлайн' }),
+        button('play-all', { 'aria-label': 'Слушать плейлист' }),
+        button('scroll-to-list', { 'aria-label': 'Показать список проповедей' }),
+        {
+          attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '0' },
+          id: 'row-1',
+        },
+        {
+          attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '-1' },
+          id: 'row-2',
+        },
+        {
+          attrs: { 'data-testid': 'slider-root' },
+          children: [
+            button('section-1', { 'data-testid': 'slider-title-button' }),
+            button('card-1', { 'data-testid': 'slider-item' }),
+          ],
+          id: 'slider-root-1',
+        },
+      ],
+      id: 'list',
+    },
+    ...(options.includePill === false ? [] : [mergedPillSpec()]),
+    options.tabbar ?? {
+      attrs: { role: 'tablist' },
+      children: [tab('tab-listen', true)],
+      id: 'tabbar',
+    },
+  ]
+
+  const playlistSliderPillSpec: PillSpec = {
+    container: 'mini-pill',
+    members: ['pill-button-1'],
+  }
+
+  test('playlist: the slider stops follow the list row and precede the pill stop', () => {
+    const env = setupCycle(playlistSliderPageSpecs({}), playlistSliderPillSpec)
+
+    const ids = resolveCyclePlan(env.root).stops.map(
+      stop => `${stop.kind}:${(stop.node as FakeNode).id}`,
+    )
+
+    expect(ids).toEqual([
+      'screen:search-open',
+      'screen:offline',
+      'screen:play-all',
+      'screen:scroll-to-list',
+      'screen:row-1',
+      'screen:section-1',
+      'screen:card-1',
+      'pill:mini-pill',
+      'tabbar:tab-listen',
+      'back:back',
+      'cluster:tour',
+      'cluster:share',
+      'cluster:menu',
+    ])
+  })
+
+  test('playlist: Tab from the last list row lands the slider title, then the slider exits to the pill', () => {
+    const env = setupCycle(playlistSliderPageSpecs({}), playlistSliderPillSpec)
+
+    expect(focusCycleExitFromList(env.root, env.getNode('list'), false)).toBe(true)
+    expect(env.getActive()?.id).toBe('section-1')
+
+    const handled = handleSliderTabKey(
+      createKeyEvent({ key: 'Tab', target: env.getNode('card-1') }),
+      createRegionTabExit(env.root, null),
+    )
+
+    expect(handled).toBe(true)
+    expect(env.getActive()?.id).toBe('mini-pill')
+  })
+
+  test('playlist: Shift+Tab from a slider card exits backward to the list row before the slider', () => {
+    const env = setupCycle(playlistSliderPageSpecs({}), playlistSliderPillSpec)
+    const card = env.getNode('card-1')
+    card.focus()
+
+    const handled = handleSliderTabKey(
+      createKeyEvent({ key: 'Tab', shiftKey: true, target: card }),
+      createRegionTabExit(env.root, null),
+    )
+
+    expect(handled).toBe(true)
+    expect(env.getActive()?.id).toBe('row-1')
+  })
+
+  test('playlist: Shift+Tab from a slider header exits backward to the list row before the slider', () => {
+    const env = setupCycle(playlistSliderPageSpecs({}), playlistSliderPillSpec)
+    const title = env.getNode('section-1')
+    title.focus()
+    const handle: SliderFocusHandle = {
+      columnCount: 1,
+      findItemIndex: () => null,
+      focusEntry: jest.fn(() => true),
+      focusItem: jest.fn(),
+      itemCount: 1,
+      rows: 1,
+    }
+
+    const handled = handleSliderTitleKeyDown(
+      createKeyEvent({ key: 'Tab', shiftKey: true, target: title }),
+      handle,
+      false,
+      createRegionTabExit(env.root, null),
+    )
+
+    expect(handled).toBe(true)
+    expect(env.getActive()?.id).toBe('row-1')
+  })
+
+  test('playlist non-touch: Tab from the slider exits forward to the remembered pill button', () => {
+    const env = setupCycle(playlistSliderPageSpecs({}), {
+      container: 'mini-pill',
+      containerTabStop: false,
+      members: ['pill-button-1'],
+    })
+    const card = env.getNode('card-1')
+    card.focus()
+
+    const handled = handleSliderTabKey(
+      createKeyEvent({ key: 'Tab', target: card }),
+      createRegionTabExit(env.root, null),
+    )
+
+    expect(handled).toBe(true)
+    expect(env.getActive()?.id).toBe('pill-button-1')
+  })
+
+  test('playlist without the pill: Tab from the slider exits forward to the active tab', () => {
+    const env = setupCycle(playlistSliderPageSpecs({ includePill: false }))
+    const card = env.getNode('card-1')
+    card.focus()
+
+    const handled = handleSliderTabKey(
+      createKeyEvent({ key: 'Tab', target: card }),
+      createRegionTabExit(env.root, null),
+    )
+
+    expect(handled).toBe(true)
+    expect(env.getActive()?.id).toBe('tab-listen')
+  })
+
+  test('scoped pill transport: the remembered transport button is the pill stop, not a screen stop', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-testid': 'slider-root' },
+        children: [
+          button('section-1', { 'data-testid': 'slider-title-button' }),
+          button('card-1', { 'data-testid': 'slider-item' }),
+        ],
+        id: 'slider-root-1',
+      },
+      {
+        attrs: { 'data-arrow-hint': 'pill', role: 'link', tabindex: '-1' },
+        children: [button('island-play', { tabindex: '-1' })],
+        id: 'mini-pill',
+      },
+      {
+        attrs: { 'data-arrow-hint-scope': 'pill' },
+        children: [button('transport-play', { 'data-arrow-group-entry': 'true', tabindex: '0' })],
+        id: 'transport',
+      },
+      { attrs: { role: 'tablist' }, children: [tab('tab-listen', true)], id: 'tabbar' },
+    ])
+
+    const plan = resolveCyclePlan(env.root)
+    expect(plan.pill).toBe(env.getNode('mini-pill'))
+    expect(plan.stops.map(stop => `${stop.kind}:${(stop.node as FakeNode).id}`)).toEqual([
+      'screen:section-1',
+      'screen:card-1',
+      'pill:transport-play',
+      'tabbar:tab-listen',
+    ])
+
+    const card = env.getNode('card-1')
+    card.focus()
+    const handled = handleSliderTabKey(
+      createKeyEvent({ key: 'Tab', target: card }),
+      createRegionTabExit(env.root, null),
+    )
+
+    expect(handled).toBe(true)
+    expect(env.getActive()?.id).toBe('transport-play')
+  })
+
   test('Shift+Tab from the tabbar enters the remembered pill button', () => {
     const env = setupCycle(listenPillSpecs, listenPillSpec)
     env.getNode('mini-pill').focus()
