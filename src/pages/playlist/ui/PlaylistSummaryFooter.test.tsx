@@ -1,8 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
+import { type TestInstance } from 'test-renderer'
 import { renderWithProviders } from 'shared/mocks'
 import { type PreacherPressTarget } from 'shared/routing'
+import { INDENTS, LightTheme, withAlpha } from 'shared/ui/theme'
 import { type FooterSummary } from '../lib/playlistScreenSummary'
 import { PlaylistSummaryFooter } from './PlaylistSummaryFooter'
 
@@ -10,6 +12,18 @@ const PREACHER_ARTIST = 'Вовк Андрей Александрович'
 const PREACHER_SHORT_NAME = 'Вовк А.А'
 const PREACHER_ID = 'preacher-1'
 const SLIDER_TITLE = 'Проповедники в этом плейлисте'
+const TILE_COLOR = withAlpha(LightTheme.primary, 0.12)
+
+const findTileAncestor = (element: TestInstance): null | TestInstance => {
+  let current: null | TestInstance = element.parent
+
+  while (current !== null) {
+    if (StyleSheet.flatten(current.props.style)?.backgroundColor === TILE_COLOR) return current
+    current = current.parent
+  }
+
+  return null
+}
 
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
 
@@ -185,6 +199,42 @@ describe('<PlaylistSummaryFooter>', () => {
     fireEvent.press(screen.getByText(PREACHER_SHORT_NAME))
 
     expect(onPressPreacher).toHaveBeenCalledWith({ artist: PREACHER_ARTIST })
+  })
+
+  test('renders the summary line outside the preachers tile', async () => {
+    await renderFooter({
+      summary: buildSummary({
+        count: 1,
+        preachers: [{ avatar: null, name: PREACHER_ARTIST }],
+        totalDurationSeconds: 60,
+      }),
+    })
+
+    expect(findTileAncestor(screen.getByText('1 проповедь, 1 минута'))).toBeNull()
+  })
+
+  test('keeps the preachers slider inside its own tile', async () => {
+    await renderFooter({
+      summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
+    })
+
+    const tile = findTileAncestor(screen.getByTestId('slider-root'))
+
+    expect(tile).not.toBeNull()
+    expect(StyleSheet.flatten(tile?.props.style)).toMatchObject({
+      backgroundColor: TILE_COLOR,
+      paddingBottom: INDENTS.medium,
+    })
+  })
+
+  test('does not paint the preachers tile when there are no preachers', async () => {
+    const { container } = await renderFooter({ summary: buildSummary({ preachers: [] }) })
+
+    const tiles = container.queryAll(
+      node => StyleSheet.flatten(node.props?.style)?.backgroundColor === TILE_COLOR,
+    )
+
+    expect(tiles).toHaveLength(0)
   })
 
   test('renders preacher initials in a round icon view with numeric borderRadius', async () => {

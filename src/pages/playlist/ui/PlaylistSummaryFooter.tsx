@@ -12,6 +12,7 @@ import { PlaylistPullBlock } from './PlaylistPullBlock'
 
 const COUNT_FORMS = ['проповедь', 'проповеди', 'проповедей'] as const
 const SECONDS_PER_MINUTE = 60
+const TILE_ALPHA = 0.12
 
 export const PlaylistSummaryFooter = ({
   contentPull,
@@ -43,30 +44,38 @@ export const PlaylistSummaryFooter = ({
 
   return (
     <PlaylistPullBlock contentPull={contentPull} reserveHeight={reserveHeight}>
-      <View style={[styles.container, { backgroundColor: withAlpha(currentTheme.primary, 0.12) }]}>
-        <View style={[styles.divider, { borderTopColor: separatorColor }]} />
-        <Text style={[styles.summary, { color: textColor }]}>{summaryLine}</Text>
-        <PlaylistPreachersSlider
-          preachers={preachers}
-          textColor={textColor}
-          onPressPreacher={onPressPreacher}
-          onPressTitle={onPressPreachersTitle}
-        />
-      </View>
+      <View style={[styles.divider, { borderTopColor: separatorColor }]} />
+      <Text style={[styles.summary, { color: textColor }]}>{summaryLine}</Text>
+      {preachers.length > 0 ? (
+        <View
+          style={[
+            styles.preachersTile,
+            { backgroundColor: withAlpha(currentTheme.primary, TILE_ALPHA) },
+          ]}
+        >
+          <PlaylistPreachersSlider
+            preachers={preachers}
+            textColor={textColor}
+            onPressPreacher={onPressPreacher}
+            onPressTitle={onPressPreachersTitle}
+          />
+        </View>
+      ) : null}
     </PlaylistPullBlock>
   )
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingBottom: INDENTS.medium,
-  },
   divider: {
     borderTopWidth: StyleSheet.hairlineWidth,
     marginHorizontal: SLIDER_REST_INSET,
   },
+  preachersTile: {
+    paddingBottom: INDENTS.medium,
+  },
   summary: {
     fontSize: FONT_SIZES.sm,
+    marginBottom: INDENTS.medium,
     marginHorizontal: SLIDER_REST_INSET,
     marginTop: INDENTS.medium,
   },
