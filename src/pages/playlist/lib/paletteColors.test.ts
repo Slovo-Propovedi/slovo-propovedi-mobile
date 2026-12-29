@@ -1,5 +1,23 @@
 import { isBrandColor } from 'shared/brand'
-import { derivePaletteColors } from './paletteColors'
+import { derivePaletteColors, deriveTileColor } from './paletteColors'
+
+const hueOf = (hex: string): number => {
+  const [red, green, blue] = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255)
+  const max = Math.max(red, green, blue)
+  const min = Math.min(red, green, blue)
+  const delta = max - min
+
+  if (delta === 0) return 0
+
+  const hue =
+    max === red
+      ? ((green - blue) / delta) % 6
+      : max === green
+        ? (blue - red) / delta + 2
+        : (red - green) / delta + 4
+
+  return (hue * 60 + 360) % 360
+}
 
 describe('isBrandColor', () => {
   test('matches the brand orange case-insensitively', () => {
@@ -57,5 +75,46 @@ describe('derivePaletteColors', () => {
     // #d9d9d9 (L≈0.694) keeps white; #dcdcdc (L≈0.716) flips to dark.
     expect(derivePaletteColors('#d9d9d9').text).toBe('#ffffff')
     expect(derivePaletteColors('#dcdcdc').text).toBe('#1a1a1a')
+  })
+})
+
+describe('deriveTileColor', () => {
+  test('builds a light pastel of the primary hue for a light dominant color', () => {
+    const tile = deriveTileColor('#f16031', '#ffffff')
+
+    expect(tile).toBe('#eadcd7')
+    expect(derivePaletteColors(tile).isDark).toBe(false)
+  })
+
+  test('builds a dark tile of the primary hue for a dark dominant color', () => {
+    const tile = deriveTileColor('#f16031', '#000000')
+
+    expect(tile).toBe('#492f27')
+    expect(derivePaletteColors(tile).isDark).toBe(true)
+  })
+
+  test('keeps the primary hue and desaturates the tile', () => {
+    const primaryHue = hueOf('#3366cc')
+
+    for (const dominant of ['#ffffff', '#000000']) {
+      const tile = deriveTileColor('#3366cc', dominant)
+
+      expect(Math.abs(hueOf(tile) - primaryHue)).toBeLessThan(2)
+      expect(tile).toBe(dominant === '#ffffff' ? '#dadee7' : '#2c3444')
+    }
+  })
+
+  test('flips at the same light/dark threshold as the palette text', () => {
+    // #d9d9d9 (L≈0.694) is dark; #dcdcdc (L≈0.716) is light.
+    expect(deriveTileColor('#f16031', '#d9d9d9')).toBe('#492f27')
+    expect(deriveTileColor('#f16031', '#dcdcdc')).toBe('#eadcd7')
+  })
+
+  test('falls back to the old translucent primary when the primary is unparseable', () => {
+    expect(deriveTileColor('rgb(241, 96, 49)', '#ffffff')).toBe('rgba(241, 96, 49, 0.12)')
+  })
+
+  test('treats an unparseable dominant color as dark', () => {
+    expect(deriveTileColor('#f16031', 'PlatformColor(primary)')).toBe('#492f27')
   })
 })

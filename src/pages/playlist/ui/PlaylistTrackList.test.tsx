@@ -82,6 +82,7 @@ const renderGatedRow: ListRenderItem<TracksListData[number]> = ({ index }) => (
 const listElement = ({
   contentPull = 0,
   data = DATA,
+  dominantColor = '#000000',
   emptyMessageColor,
   headerBlockHeight,
   headerElement = <Text>Заголовок</Text>,
@@ -98,6 +99,7 @@ const listElement = ({
 }: {
   contentPull?: number
   data?: TracksListData
+  dominantColor?: string
   emptyMessageColor?: string
   headerBlockHeight?: number
   headerElement?: ReactElement
@@ -122,6 +124,7 @@ const listElement = ({
     renderItem={renderItem}
     pullGesture={Gesture.Pan()}
     onEndReached={onEndReached}
+    dominantColor={dominantColor}
     reserveHeight={reserveHeight}
     headerElement={headerElement}
     isLoadingMore={isLoadingMore}

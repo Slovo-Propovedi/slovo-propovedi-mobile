@@ -5,17 +5,17 @@ import { pluralize } from 'shared/lib/pluralize'
 import { type PreacherPressTarget } from 'shared/routing'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
-import { withAlpha } from 'shared/ui/theme/withAlpha'
+import { deriveTileColor } from '../lib/paletteColors'
 import { type FooterSummary } from '../lib/playlistScreenSummary'
 import { PlaylistPreachersSlider } from './PlaylistPreachersSlider'
 import { PlaylistPullBlock } from './PlaylistPullBlock'
 
 const COUNT_FORMS = ['проповедь', 'проповеди', 'проповедей'] as const
 const SECONDS_PER_MINUTE = 60
-const TILE_ALPHA = 0.12
 
 export const PlaylistSummaryFooter = ({
   contentPull,
+  dominantColor,
   onPressPreacher,
   onPressPreachersTitle,
   reserveHeight,
@@ -24,6 +24,7 @@ export const PlaylistSummaryFooter = ({
   textColor,
 }: {
   contentPull: SharedValue<number>
+  dominantColor: string
   onPressPreacher?: (target: PreacherPressTarget) => void
   onPressPreachersTitle?: () => void
   reserveHeight: number
@@ -50,7 +51,7 @@ export const PlaylistSummaryFooter = ({
         <View
           style={[
             styles.preachersTile,
-            { backgroundColor: withAlpha(currentTheme.primary, TILE_ALPHA) },
+            { backgroundColor: deriveTileColor(currentTheme.primary, dominantColor) },
           ]}
         >
           <PlaylistPreachersSlider

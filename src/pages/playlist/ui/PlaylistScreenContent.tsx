@@ -65,6 +65,7 @@ export const PlaylistScreenContent = (props: PlaylistScreenContentProps) => {
           contentPull={search.contentPull}
           onPressPreacher={onPressPreacher}
           emptyMessage={search.emptyMessage}
+          dominantColor={palette.bottomColor}
           onContainerFocus={onContainerFocus}
           reserveHeight={search.reserveHeight}
           headerBlockHeight={headerBlockHeight}

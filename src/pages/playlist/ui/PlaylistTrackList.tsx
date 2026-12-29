@@ -20,6 +20,7 @@ export const PlaylistTrackList = forwardRef<TrackList, PlaylistTrackListProps>(
     {
       contentPull,
       data,
+      dominantColor,
       emptyMessage = 'Этот плейлист пустой',
       emptyMessageColor,
       headerBlockHeight,
@@ -109,6 +110,7 @@ export const PlaylistTrackList = forwardRef<TrackList, PlaylistTrackListProps>(
                   summary={summary}
                   textColor={textColor}
                   contentPull={contentPull}
+                  dominantColor={dominantColor}
                   reserveHeight={reserveHeight}
                   isLoadingMore={isLoadingMore}
                   separatorColor={separatorColor}

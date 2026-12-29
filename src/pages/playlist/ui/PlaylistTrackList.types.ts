@@ -16,6 +16,8 @@ export interface PlaylistTrackListProps {
   /** Downward pull translation shared with the hero. */
   contentPull: SharedValue<number>
   data: TracksListData
+  /** Dominant playlist color painting the page; modulates the preachers tile tint. */
+  dominantColor: string
   emptyMessage?: string
   /** Palette color for the empty message; defaults to the theme text. */
   emptyMessageColor?: ColorValue

@@ -10,6 +10,7 @@ const FOOTER_LOADER_STYLE = { paddingVertical: INDENTS.medium }
 
 export const PlaylistTrackListFooter = ({
   contentPull,
+  dominantColor,
   isLoadingMore = false,
   isSummaryFooterHidden = false,
   onPressPreacher,
@@ -20,6 +21,8 @@ export const PlaylistTrackListFooter = ({
   textColor,
 }: {
   contentPull: SharedValue<number>
+  /** Dominant playlist color painting the page; modulates the preachers tile tint. */
+  dominantColor: string
   /** Shows the inline footer spinner while the next list page loads. */
   isLoadingMore?: boolean
   /** Hides the summary footer block (preacher page) while keeping the end reserve. */
@@ -38,6 +41,7 @@ export const PlaylistTrackListFooter = ({
         summary={summary}
         textColor={textColor}
         contentPull={contentPull}
+        dominantColor={dominantColor}
         reserveHeight={reserveHeight}
         separatorColor={separatorColor}
         onPressPreacher={onPressPreacher}

@@ -5,7 +5,8 @@ import { type TestInstance } from 'test-renderer'
 import { APP_ICON_URI } from 'shared/lib/app-icon'
 import { renderWithProviders } from 'shared/mocks'
 import { type PreacherPressTarget } from 'shared/routing'
-import { INDENTS, LightTheme, withAlpha } from 'shared/ui/theme'
+import { INDENTS, LightTheme } from 'shared/ui/theme'
+import { derivePaletteColors, deriveTileColor } from '../lib/paletteColors'
 import { type FooterSummary } from '../lib/playlistScreenSummary'
 import { PlaylistSummaryFooter } from './PlaylistSummaryFooter'
 
@@ -13,13 +14,16 @@ const PREACHER_ARTIST = 'Вовк Андрей Александрович'
 const PREACHER_SHORT_NAME = 'Вовк А.А'
 const PREACHER_ID = 'preacher-1'
 const SLIDER_TITLE = 'Проповедники в этом плейлисте'
-const TILE_COLOR = withAlpha(LightTheme.primary, 0.12)
+const SLIDER_ROOT_TEST_ID = 'slider-root'
+const DARK_DOMINANT = '#000000'
+const LIGHT_DOMINANT = '#ffffff'
+const TILE_COLOR = deriveTileColor(LightTheme.primary, DARK_DOMINANT)
 
-const findTileAncestor = (element: TestInstance): null | TestInstance => {
+const findTileAncestor = (element: TestInstance, color = TILE_COLOR): null | TestInstance => {
   let current: null | TestInstance = element.parent
 
   while (current !== null) {
-    if (StyleSheet.flatten(current.props.style)?.backgroundColor === TILE_COLOR) return current
+    if (StyleSheet.flatten(current.props.style)?.backgroundColor === color) return current
     current = current.parent
   }
 
@@ -36,12 +40,14 @@ const buildSummary = (overrides: Partial<FooterSummary> = {}): FooterSummary => 
 })
 
 const renderFooter = async ({
+  dominantColor = DARK_DOMINANT,
   onPressPreacher,
   onPressPreachersTitle,
   reserveHeight = 158,
   summary,
   textColor = '#ffffff',
 }: {
+  dominantColor?: string
   onPressPreacher?: (target: PreacherPressTarget) => void
   onPressPreachersTitle?: () => void
   reserveHeight?: number
@@ -53,6 +59,7 @@ const renderFooter = async ({
       summary={summary}
       textColor={textColor}
       contentPull={shared(0)}
+      dominantColor={dominantColor}
       reserveHeight={reserveHeight}
       onPressPreacher={onPressPreacher}
       separatorColor='rgba(255,255,255,0.2)'
@@ -219,13 +226,40 @@ describe('<PlaylistSummaryFooter>', () => {
       summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
     })
 
-    const tile = findTileAncestor(screen.getByTestId('slider-root'))
+    const tile = findTileAncestor(screen.getByTestId(SLIDER_ROOT_TEST_ID))
 
     expect(tile).not.toBeNull()
     expect(StyleSheet.flatten(tile?.props.style)).toMatchObject({
       backgroundColor: TILE_COLOR,
       paddingBottom: INDENTS.medium,
     })
+  })
+
+  test('paints the tile with the brand-hue pastel of a light playlist palette', async () => {
+    const lightTile = deriveTileColor(LightTheme.primary, LIGHT_DOMINANT)
+    await renderFooter({
+      dominantColor: LIGHT_DOMINANT,
+      summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
+    })
+
+    const tile = findTileAncestor(screen.getByTestId(SLIDER_ROOT_TEST_ID), lightTile)
+
+    expect(tile).not.toBeNull()
+    expect(lightTile).not.toBe(TILE_COLOR)
+    expect(derivePaletteColors(TILE_COLOR).isDark).toBe(true)
+    expect(derivePaletteColors(lightTile).isDark).toBe(false)
+  })
+
+  test('keeps white palette captions on the dark tile of a dark playlist palette', async () => {
+    await renderFooter({
+      summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
+    })
+
+    const tile = findTileAncestor(screen.getByTestId(SLIDER_ROOT_TEST_ID))
+
+    expect(tile).not.toBeNull()
+    expect(derivePaletteColors(TILE_COLOR).text).toBe('#ffffff')
+    expect(screen.getByText(PREACHER_SHORT_NAME)).toHaveStyle({ color: '#ffffff' })
   })
 
   test('does not paint the preachers tile when there are no preachers', async () => {
