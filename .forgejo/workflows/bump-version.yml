@@ -439,7 +439,7 @@ jobs:
           # The bump commit SHA from job `bump` — NOT github.sha, which is the
           # pre-bump commit at dispatch time.
           BUMP_SHA: ${{ needs.bump.outputs.sha }}
-          # Reading statuses needs no push rights: the built-in token suffices.
+          # Reading statuses needs no push rights: the built-in token usually suffices; the loop falls back to an anonymous read if it is rejected.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
@@ -460,13 +460,14 @@ jobs:
             # `[]?` + `|| true`: the first polls hit a commit that either has no
             # statuses yet (`.statuses: null`) or a body we cannot parse — that
             # must mean "keep waiting", not abort under `set -e`.
+            # Bounded reads: a hung connection must not eat the whole poll budget; worst case 480 x (15s sleep + 30s + 30s) = ~100 min still fits the 125-min job cap.
             STATUS_BODY=$(mktemp)
-            HTTP_CODE=$(curl -s -o "$STATUS_BODY" -w '%{http_code}' -H "Authorization: token $GITHUB_TOKEN" "$URL" || true)
+            HTTP_CODE=$(curl -s --connect-timeout 10 --max-time 30 -o "$STATUS_BODY" -w '%{http_code}' -H "Authorization: token $GITHUB_TOKEN" "$URL" || true)
             # The built-in token may lack status-read scope on some instances
             # (403 even on a public repo) — fall back to anonymous, which works
             # whenever the repo is publicly readable.
             if [ "$HTTP_CODE" != "200" ]; then
-              HTTP_CODE=$(curl -s -o "$STATUS_BODY" -w '%{http_code}' "$URL" || true)
+              HTTP_CODE=$(curl -s --connect-timeout 10 --max-time 30 -o "$STATUS_BODY" -w '%{http_code}' "$URL" || true)
             fi
             # Visible diagnostics: a machine that cannot reach the server, or a
             # token scope quirk, must not look identical to "status still
@@ -505,7 +506,7 @@ jobs:
             sleep 15
           done
 
-          echo "::error::Timed out waiting for CI status on $HEAD_SHA — the tag was not pushed"
+          echo "::error::No CI verdict for $HEAD_SHA within 120 min — CI never posted a final CI / checks status (see the gate job of the ci.yml run); if it is green by now, re-run the wait-ci job, then re-tag (the tag was not pushed)"
           echo "result=timeout" >> "$GITHUB_OUTPUT"
           summary_row "- CI: ❌ timed out on \`$SHORT_SHA\` — tag not pushed"
           exit 1
