@@ -1,6 +1,5 @@
-import { StyleSheet, Text } from 'react-native'
-import { BRAND_PLACEHOLDER_BLURHASH } from '../brand'
-import { APP_ICON_URI } from '../lib/app-icon'
+import { StyleSheet, Text, View } from 'react-native'
+import { BrandedBlurBackdrop } from './BrandedBlurBackdrop'
 import { CoverImage } from './cover-image/cover-image'
 import { AVATAR_CONTENT_SIZE_RATIO } from './PlaylistLetterAvatar'
 import { useTheme } from './theme/ThemeContext/useTheme'
@@ -8,9 +7,9 @@ import { RADIUSES } from './theme/themed'
 
 /**
  * Аватарка или брендовая заглушка квадратной плитки. `uri` нет — рисуется
- * брендовое изображение (`APP_ICON_URI` + `BRAND_PLACEHOLDER_BLURHASH`), поверх
- * которого можно вывести декоративную подпись (инициалы). Форму задаёт
- * `borderRadius`: `size / 2` — круг.
+ * брендовая заглушка как у плитки `PlaylistLetterAvatar`: брендовая обложка под
+ * блюром и тематической вуалью, поверх — декоративная подпись (инициалы). Форму
+ * задаёт `borderRadius`: `size / 2` — круг.
  * @param root0 - Пропсы плитки.
  * @param root0.borderRadius - Скругление плитки (по умолчанию `RADIUSES.low`).
  * @param root0.label - Декоративная подпись поверх заглушки, скрытая от скринридера.
@@ -30,24 +29,30 @@ export const AvatarArtwork = ({
 }) => {
   const { currentTheme } = useTheme()
   const hasAvatar = uri != null
+  const tileStyle = [styles.tile, { borderRadius, height: size, width: size }]
+  const labelElement = label ? (
+    <Text
+      accessible={false}
+      style={[
+        styles.label,
+        { color: currentTheme.text, fontSize: size * AVATAR_CONTENT_SIZE_RATIO },
+      ]}
+    >
+      {label}
+    </Text>
+  ) : null
+
+  if (!hasAvatar)
+    return (
+      <View style={[...tileStyle, { backgroundColor: currentTheme.skeleton }]}>
+        <BrandedBlurBackdrop />
+        {labelElement}
+      </View>
+    )
 
   return (
-    <CoverImage
-      uri={hasAvatar ? uri : APP_ICON_URI}
-      blurhash={hasAvatar ? undefined : BRAND_PLACEHOLDER_BLURHASH}
-      style={[styles.tile, { borderRadius, height: size, width: size }]}
-    >
-      {label ? (
-        <Text
-          accessible={false}
-          style={[
-            styles.label,
-            { color: currentTheme.text, fontSize: size * AVATAR_CONTENT_SIZE_RATIO },
-          ]}
-        >
-          {label}
-        </Text>
-      ) : null}
+    <CoverImage uri={uri} style={tileStyle}>
+      {labelElement}
     </CoverImage>
   )
 }
@@ -59,5 +64,6 @@ const styles = StyleSheet.create({
   tile: {
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
 })

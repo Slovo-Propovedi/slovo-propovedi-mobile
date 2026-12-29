@@ -1,10 +1,6 @@
-import { BlurTargetView, BlurView } from 'expo-blur'
-import { useRef } from 'react'
-import { StyleSheet, Text, View, type ViewInstance } from 'react-native'
-import { CoverImage } from './cover-image/cover-image'
+import { StyleSheet, Text, View } from 'react-native'
+import { BrandedBlurBackdrop } from './BrandedBlurBackdrop'
 import { RADIUSES, useTheme } from './theme'
-import { COLORS } from './theme/colors'
-import { withAlpha } from './theme/withAlpha'
 
 /**
  * Доля стороны плитки, которую занимает её содержимое (буква плейлиста или
@@ -20,9 +16,6 @@ export const AVATAR_CONTENT_SIZE_RATIO = 0.4
  * оба маркера одного визуального веса.
  */
 export const PLAYLIST_MARKER_ICON_SIZE_RATIO = 0.6
-const BLUR_INTENSITY = 50
-const LIGHT_SCRIM_OPACITY = 0.6
-const DARK_SCRIM_OPACITY = 0.5
 const BACKGROUND_TEST_ID = 'playlist-letter-avatar-background'
 
 /**
@@ -55,29 +48,15 @@ export const PlaylistLetterAvatar = ({
   size: number
   title: string
 }) => {
-  const { currentTheme, isLight } = useTheme()
-  const blurTargetRef = useRef<ViewInstance>(null)
+  const { currentTheme } = useTheme()
   const letter = title.trim().charAt(0).toUpperCase()
-  const scrimColor = isLight
-    ? withAlpha(COLORS.white, LIGHT_SCRIM_OPACITY)
-    : withAlpha(COLORS.black, DARK_SCRIM_OPACITY)
   const tileSize = fill
     ? [StyleSheet.absoluteFill, { borderRadius }]
     : { borderRadius, height: size, width: size }
 
   return (
     <View style={[styles.tile, { backgroundColor: currentTheme.skeleton }, tileSize]}>
-      <BlurTargetView ref={blurTargetRef} style={StyleSheet.absoluteFill}>
-        <CoverImage testID={BACKGROUND_TEST_ID} style={StyleSheet.absoluteFill} />
-      </BlurTargetView>
-      <BlurView
-        intensity={BLUR_INTENSITY}
-        blurTarget={blurTargetRef}
-        style={StyleSheet.absoluteFill}
-        tint={isLight ? 'light' : 'dark'}
-        blurMethod='dimezisBlurViewSdk31Plus'
-      />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: scrimColor }]} />
+      <BrandedBlurBackdrop testID={BACKGROUND_TEST_ID} />
       {showLetter ? (
         <Text
           accessible={false}

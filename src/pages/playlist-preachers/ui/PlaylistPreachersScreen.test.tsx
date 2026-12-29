@@ -120,14 +120,25 @@ const findBrandPlaceholders = (
   container: Awaited<ReturnType<typeof renderScreen>>['container'],
 ): number => countArtworkByUri(container, APP_ICON_URI)
 
+const getArtworkTileStyle = (image: Awaited<ReturnType<typeof renderScreen>>['container']) => {
+  let node = image.parent
+  while (node) {
+    const style = StyleSheet.flatten(node.props.style)
+    if (style?.width != null && style?.height != null) return style
+    node = node.parent
+  }
+
+  throw new Error('artwork tile not found')
+}
+
 const getArtworkStyle = (
   container: Awaited<ReturnType<typeof renderScreen>>['container'],
   uri: string,
 ) => {
   const image = container.queryAll(node => node.props?.source?.uri === uri)[0]
-  if (!image?.parent) throw new Error('artwork image not found')
+  if (!image) throw new Error('artwork image not found')
 
-  return StyleSheet.flatten(image.parent.props.style)
+  return getArtworkTileStyle(image)
 }
 
 describe('<PlaylistPreachersScreen>', () => {
@@ -164,9 +175,9 @@ describe('<PlaylistPreachersScreen>', () => {
     const placeholders = container.queryAll(node => node.props?.source?.uri === APP_ICON_URI)
     expect(placeholders).toHaveLength(2)
     for (const placeholder of placeholders) {
-      const style = StyleSheet.flatten(placeholder.parent?.props.style)
-      expect(style?.width).toEqual(style?.height)
-      expect(style?.borderRadius).toBe(Number(style?.width) / 2)
+      const style = getArtworkTileStyle(placeholder)
+      expect(style.width).toEqual(style.height)
+      expect(style.borderRadius).toBe(Number(style.width) / 2)
     }
   })
 

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { getPreacherShortName } from 'entities/sermon'
+import { getPreacherInitials, getPreacherShortName } from 'entities/sermon'
 import { type PreacherPressTarget } from 'shared/routing'
 import {
   AvatarArtwork,
@@ -43,7 +43,12 @@ const buildItems = (preachers: SummaryPreacher[], cardWidth: number) =>
     return {
       artwork: null,
       artworkIcon: (
-        <AvatarArtwork size={cardWidth} uri={item.avatar} borderRadius={cardWidth / 2} />
+        <AvatarArtwork
+          size={cardWidth}
+          uri={item.avatar}
+          borderRadius={cardWidth / 2}
+          label={item.avatar === null ? getPreacherInitials(item.name) : undefined}
+        />
       ),
       data: item,
       title: item.shortName,

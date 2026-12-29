@@ -33,9 +33,16 @@ const getArtworkStyle = (
   uri: string,
 ) => {
   const image = container.queryAll(node => node.props?.source?.uri === uri)[0]
-  if (!image?.parent) throw new Error('artwork image not found')
+  if (!image) throw new Error('artwork image not found')
 
-  return StyleSheet.flatten(image.parent.props.style)
+  let node = image.parent
+  while (node) {
+    const style = StyleSheet.flatten(node.props.style)
+    if (style?.width != null && style?.height != null) return style
+    node = node.parent
+  }
+
+  throw new Error('artwork tile not found')
 }
 
 const renderSlider = (textColor: string) =>
@@ -101,7 +108,7 @@ describe('<PlaylistPreachersSlider>', () => {
     expect(screen.queryByText(PREACHER_INITIALS)).toBeNull()
   })
 
-  test('renders the branded placeholder round without initials when the preacher has no avatar', async () => {
+  test('renders the branded placeholder round with decorative preacher initials when the preacher has no avatar', async () => {
     const { container } = await renderWithProviders(
       <PlaylistPreachersSlider
         textColor='#ffffff'
@@ -110,7 +117,7 @@ describe('<PlaylistPreachersSlider>', () => {
     )
 
     expect(container.queryAll(node => node.props?.source?.uri === APP_ICON_URI)).toHaveLength(1)
-    expect(screen.queryByText(PREACHER_INITIALS)).toBeNull()
+    expect(screen.getByText(PREACHER_INITIALS).props.accessible).toBe(false)
 
     const artworkStyle = getArtworkStyle(container, APP_ICON_URI)
     expect(artworkStyle.width).toEqual(artworkStyle.height)

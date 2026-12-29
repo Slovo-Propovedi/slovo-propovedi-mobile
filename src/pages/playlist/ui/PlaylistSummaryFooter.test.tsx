@@ -12,6 +12,7 @@ import { PlaylistSummaryFooter } from './PlaylistSummaryFooter'
 
 const PREACHER_ARTIST = 'Вовк Андрей Александрович'
 const PREACHER_SHORT_NAME = 'Вовк А.А'
+const PREACHER_INITIALS = 'АА'
 const PREACHER_ID = 'preacher-1'
 const SLIDER_TITLE = 'Проповедники в этом плейлисте'
 const SLIDER_ROOT_TEST_ID = 'slider-root'
@@ -28,6 +29,23 @@ const findTileAncestor = (element: TestInstance, color = TILE_COLOR): null | Tes
   }
 
   return null
+}
+
+const getArtworkStyle = (
+  container: Awaited<ReturnType<typeof renderWithProviders>>['container'],
+  uri: string,
+) => {
+  const image = container.queryAll(node => node.props?.source?.uri === uri)[0]
+  if (!image) throw new Error('artwork image not found')
+
+  let node = image.parent
+  while (node) {
+    const style = StyleSheet.flatten(node.props.style)
+    if (style?.width != null && style?.height != null) return style
+    node = node.parent
+  }
+
+  throw new Error('artwork tile not found')
 }
 
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
@@ -272,17 +290,17 @@ describe('<PlaylistSummaryFooter>', () => {
     expect(tiles).toHaveLength(0)
   })
 
-  test('renders the branded round placeholder without initials in the preachers slider', async () => {
+  test('renders the branded round placeholder with decorative preacher initials in the preachers slider', async () => {
     const { container } = await renderFooter({
       summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
     })
 
     const placeholder = container.queryAll(node => node.props?.source?.uri === APP_ICON_URI)
     expect(placeholder).toHaveLength(1)
-    expect(screen.queryByText('АА')).toBeNull()
+    expect(screen.getByText(PREACHER_INITIALS).props.accessible).toBe(false)
 
-    const artworkStyle = StyleSheet.flatten(placeholder[0].parent?.props.style)
-    expect(artworkStyle?.width).toEqual(artworkStyle?.height)
-    expect(artworkStyle?.borderRadius).toBe(Number(artworkStyle?.width) / 2)
+    const artworkStyle = getArtworkStyle(container, APP_ICON_URI)
+    expect(artworkStyle.width).toEqual(artworkStyle.height)
+    expect(artworkStyle.borderRadius).toBe(Number(artworkStyle.width) / 2)
   })
 })
