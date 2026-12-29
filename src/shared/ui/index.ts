@@ -9,6 +9,7 @@ export {
 export { AdminContentSkeleton } from './admin-skeleton'
 export { AdminShellSkeleton } from './admin-skeleton'
 export { ArrowHintOverlay } from './arrow-hint/ArrowHintOverlay'
+export { AvatarArtwork } from './AvatarArtwork'
 export { CollapsibleSection } from './collapsible-section/CollapsibleSection'
 export { getBlurhashPlaceholder } from './cover-image/blurhashPlaceholder'
 export { CoverImage } from './cover-image/cover-image'

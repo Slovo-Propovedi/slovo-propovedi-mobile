@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { fireEvent } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { myPlaylistsLoadedAtom, type PlaylistData, playlistHandoffAtom } from 'entities/playlist'
 import { preacherHandoffAtom } from 'entities/preacher'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
@@ -119,6 +120,16 @@ const findBrandPlaceholders = (
   container: Awaited<ReturnType<typeof renderScreen>>['container'],
 ): number => countArtworkByUri(container, APP_ICON_URI)
 
+const getArtworkStyle = (
+  container: Awaited<ReturnType<typeof renderScreen>>['container'],
+  uri: string,
+) => {
+  const image = container.queryAll(node => node.props?.source?.uri === uri)[0]
+  if (!image?.parent) throw new Error('artwork image not found')
+
+  return StyleSheet.flatten(image.parent.props.style)
+}
+
 describe('<PlaylistPreachersScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -143,7 +154,23 @@ describe('<PlaylistPreachersScreen>', () => {
     ).toHaveLength(0)
   })
 
-  test('renders the server preacher avatar and keeps the brand placeholder for a null avatar', async () => {
+  test('renders round branded placeholders with decorative preacher initials', async () => {
+    const { container, getByText } = await renderScreen(PLAYLIST)
+
+    expect(getByText('АА')).toBeTruthy()
+    expect(getByText('ИИ')).toBeTruthy()
+    expect(getByText('АА').props.accessible).toBe(false)
+
+    const placeholders = container.queryAll(node => node.props?.source?.uri === APP_ICON_URI)
+    expect(placeholders).toHaveLength(2)
+    for (const placeholder of placeholders) {
+      const style = StyleSheet.flatten(placeholder.parent?.props.style)
+      expect(style?.width).toEqual(style?.height)
+      expect(style?.borderRadius).toBe(Number(style?.width) / 2)
+    }
+  })
+
+  test('renders the server preacher avatar round without initials and keeps the brand placeholder for a null avatar', async () => {
     const withAvatar = preachersMocks.getPreacherControllerFindOneResponseMock({
       avatar: AVATAR_URI,
       name: FIRST_PREACHER,
@@ -154,12 +181,17 @@ describe('<PlaylistPreachersScreen>', () => {
     })
     const serverPlaylist: PlaylistData = { ...PLAYLIST, preachers: [withAvatar, withoutAvatar] }
 
-    const { container, getByText } = await renderScreen(serverPlaylist)
+    const { container, getByText, queryByText } = await renderScreen(serverPlaylist)
 
     expect(getByText(FIRST_PREACHER)).toBeTruthy()
-    expect(getByText(SECOND_PREACHER)).toBeTruthy()
-    expect(countArtworkByUri(container, AVATAR_URI)).toBe(1)
+    expect(container.queryAll(node => node.props?.source?.uri === AVATAR_URI)).toHaveLength(1)
     expect(findBrandPlaceholders(container)).toBe(1)
+    expect(queryByText('АА')).toBeNull()
+    expect(getByText('ИИ')).toBeTruthy()
+
+    const avatarStyle = getArtworkStyle(container, AVATAR_URI)
+    expect(avatarStyle.width).toEqual(avatarStyle.height)
+    expect(avatarStyle.borderRadius).toBe(Number(avatarStyle.width) / 2)
   })
 
   test('renders the list below the screen header like the playlist list page', async () => {

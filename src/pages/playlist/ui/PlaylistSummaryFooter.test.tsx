@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
+import { APP_ICON_URI } from 'shared/lib/app-icon'
 import { renderWithProviders } from 'shared/mocks'
 import { type PreacherPressTarget } from 'shared/routing'
 import { INDENTS, LightTheme, withAlpha } from 'shared/ui/theme'
@@ -237,15 +238,17 @@ describe('<PlaylistSummaryFooter>', () => {
     expect(tiles).toHaveLength(0)
   })
 
-  test('renders preacher initials in a round icon view with numeric borderRadius', async () => {
-    await renderFooter({
+  test('renders the branded round placeholder without initials in the preachers slider', async () => {
+    const { container } = await renderFooter({
       summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
     })
 
-    const initials = screen.getByText('АА')
-    const avatarStyle = StyleSheet.flatten(initials.parent?.props.style)
+    const placeholder = container.queryAll(node => node.props?.source?.uri === APP_ICON_URI)
+    expect(placeholder).toHaveLength(1)
+    expect(screen.queryByText('АА')).toBeNull()
 
-    expect(avatarStyle?.width).toEqual(avatarStyle?.height)
-    expect(avatarStyle?.borderRadius).toBe(Number(avatarStyle?.width) / 2)
+    const artworkStyle = StyleSheet.flatten(placeholder[0].parent?.props.style)
+    expect(artworkStyle?.width).toEqual(artworkStyle?.height)
+    expect(artworkStyle?.borderRadius).toBe(Number(artworkStyle?.width) / 2)
   })
 })

@@ -1,6 +1,5 @@
 import { isBrandColor } from 'shared/brand'
-import { LightTheme } from 'shared/ui/theme'
-import { derivePaletteColors, deriveTileTextColor } from './paletteColors'
+import { derivePaletteColors } from './paletteColors'
 
 describe('isBrandColor', () => {
   test('matches the brand orange case-insensitively', () => {
@@ -58,30 +57,5 @@ describe('derivePaletteColors', () => {
     // #d9d9d9 (L≈0.694) keeps white; #dcdcdc (L≈0.716) flips to dark.
     expect(derivePaletteColors('#d9d9d9').text).toBe('#ffffff')
     expect(derivePaletteColors('#dcdcdc').text).toBe('#1a1a1a')
-  })
-})
-
-describe('deriveTileTextColor', () => {
-  const TILE_ALPHA = 0.18
-
-  test('keeps white text on the brown primary tile over the light surface', () => {
-    expect(deriveTileTextColor(LightTheme.primary, TILE_ALPHA, LightTheme.surface)).toBe(
-      derivePaletteColors('#000000').text,
-    )
-  })
-
-  test('picks dark text when the tinted tile itself is light', () => {
-    expect(deriveTileTextColor('#ffffff', TILE_ALPHA, LightTheme.surface)).toBe(
-      derivePaletteColors('#ffffff').text,
-    )
-  })
-
-  test('falls back to white for unparseable colors', () => {
-    expect(deriveTileTextColor('red', TILE_ALPHA, LightTheme.surface)).toBe(
-      derivePaletteColors('#000000').text,
-    )
-    expect(deriveTileTextColor(LightTheme.primary, TILE_ALPHA, 'red')).toBe(
-      derivePaletteColors('#000000').text,
-    )
   })
 })

@@ -1,10 +1,11 @@
 import { usePathname } from 'expo-router'
 import { useMemo } from 'react'
 import { PlaylistList, type PlaylistListItemData } from 'widgets/playlist-list'
-import { BRAND_PLACEHOLDER_BLURHASH } from 'shared/brand'
-import { APP_ICON_URI } from 'shared/lib/app-icon'
-import { BlurBackdrop } from 'shared/ui'
+import { getListItemCardArtworkSize } from 'entities/list-item'
+import { getPreacherInitials } from 'entities/sermon'
+import { AvatarArtwork, BlurBackdrop } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
+import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { useListenNavigation } from '../../listen/lib/useListenNavigation'
 import {
   buildPlaylistFooterSummary,
@@ -20,15 +21,23 @@ type SummaryPreacher = FooterSummary['preachers'][number]
 const buildTitle = (playlistTitle?: string) =>
   playlistTitle ? `${TITLE} в плейлисте ${playlistTitle}` : TITLE
 
-// A row shows the preacher avatar when the server set one; otherwise it gets
-// the branded fallback artwork and its matching BlurHash in the standard
-// artwork slot (never the letter tile).
-const toPreacherItem = ({ avatar, id, name }: SummaryPreacher): PlaylistListItemData => {
+// Preacher rows keep the circular avatar slot: the server avatar when set,
+// otherwise the branded placeholder with the preacher's initials over it.
+const toPreacherItem = (
+  { avatar, id, name }: SummaryPreacher,
+  artworkSize: number,
+): PlaylistListItemData => {
   const hasAvatar = avatar != null
 
   return {
-    artwork: hasAvatar ? avatar : APP_ICON_URI,
-    blurhash: hasAvatar ? undefined : BRAND_PLACEHOLDER_BLURHASH,
+    artworkNode: (
+      <AvatarArtwork
+        size={artworkSize}
+        borderRadius={artworkSize / 2}
+        uri={hasAvatar ? avatar : null}
+        label={hasAvatar ? undefined : getPreacherInitials(name)}
+      />
+    ),
     id: id ?? name,
     title: name,
   }
@@ -36,17 +45,19 @@ const toPreacherItem = ({ avatar, id, name }: SummaryPreacher): PlaylistListItem
 
 /**
  * Preachers of one playlist: the playlist-list page design (collapsing header,
- * playlist-list rows with brand placeholders) over the playlist's preachers.
+ * playlist-list rows with circular avatars) over the playlist's preachers.
  */
 export const PlaylistPreachersScreen = () => {
   const pathname = usePathname()
+  const baseWidth = useLayoutBaseWidth()
   const { isLoading, playlist } = usePlaylistScreenSource()
   const { navigateToPreacherPlaylist } = useListenNavigation()
   const preachers = useMemo(
     () => (playlist ? buildPlaylistFooterSummary(playlist).preachers : []),
     [playlist],
   )
-  const items = preachers.map(toPreacherItem)
+  const artworkSize = getListItemCardArtworkSize(baseWidth)
+  const items = preachers.map(preacher => toPreacherItem(preacher, artworkSize))
 
   const handlePressPreacher = (item: PlaylistListItemData) => {
     const preacher = preachers.find(candidate => (candidate.id ?? candidate.name) === item.id)

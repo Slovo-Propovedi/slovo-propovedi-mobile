@@ -61,30 +61,6 @@ const pickTextColor = (luminance: number): string =>
   luminance < LIGHT_THRESHOLD ? LIGHT_TEXT : DARK_TEXT
 
 /**
- * Picks readable text for a translucent tile such as the preacher initials circle:
- * the tint is composited over its opaque backdrop first, then judged by the same
- * luminance threshold as the page palette (light tile → dark text, else white).
- * Unparseable colors keep the safe white fallback.
- * @param tint - Tile color applied with `alpha` over the backdrop.
- * @param alpha - Tint opacity over the backdrop (0..1).
- * @param backdrop - Opaque color behind the tile, such as the theme surface.
- * @returns Text color as a hex string.
- */
-export const deriveTileTextColor = (tint: string, alpha: number, backdrop: string): string => {
-  const tintChannels = parseHexChannels(tint)
-  const backdropChannels = parseHexChannels(backdrop)
-  if (!tintChannels || !backdropChannels) return LIGHT_TEXT
-
-  const blended: [number, number, number] = [
-    tintChannels[0] * alpha + backdropChannels[0] * (1 - alpha),
-    tintChannels[1] * alpha + backdropChannels[1] * (1 - alpha),
-    tintChannels[2] * alpha + backdropChannels[2] * (1 - alpha),
-  ]
-
-  return pickTextColor(channelsToLuminance(blended))
-}
-
-/**
  * Derives readable on-background colors from the server bottom color.
  * @param background - Page background color as a hex string.
  * @returns Text and separator colors plus the dark/light flag for the StatusBar.

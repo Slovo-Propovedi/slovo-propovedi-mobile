@@ -80,6 +80,7 @@ export const PlaylistLetterAvatar = ({
       <View style={[StyleSheet.absoluteFill, { backgroundColor: scrimColor }]} />
       {showLetter ? (
         <Text
+          accessible={false}
           style={[
             styles.letter,
             { color: currentTheme.text, fontSize: size * AVATAR_CONTENT_SIZE_RATIO },

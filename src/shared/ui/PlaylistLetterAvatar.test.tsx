@@ -37,4 +37,12 @@ describe('<PlaylistLetterAvatar>', () => {
     expect(queryByText('П')).toBeNull()
     expect(getByTestId(BACKGROUND_TEST_ID)).toBeTruthy()
   })
+
+  test('hides the decorative letter from accessibility', async () => {
+    const { getByText } = await renderWithProviders(
+      <PlaylistLetterAvatar size={50} title='проповеди' />,
+    )
+
+    expect(getByText('П').props.accessible).toBe(false)
+  })
 })

@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { APP_ICON_URI } from 'shared/lib/app-icon'
 import { renderWithProviders } from 'shared/mocks'
 import { LightTheme } from 'shared/ui/theme'
 import { derivePaletteColors } from '../lib/paletteColors'
@@ -24,9 +25,18 @@ const PREACHERS = [
   { avatar: null, id: 'preacher-2', name: 'Иванов Иван Иванович' },
 ]
 
-// Palette text picked for a light dominant cover (dark ink) and for a dark one (white ink).
+// Palette text picked for a light dominant cover (dark ink).
 const LIGHT_COVER_TEXT = derivePaletteColors('#ffffff').text
-const DARK_COVER_TEXT = derivePaletteColors('#000000').text
+
+const getArtworkStyle = (
+  container: Awaited<ReturnType<typeof renderWithProviders>>['container'],
+  uri: string,
+) => {
+  const image = container.queryAll(node => node.props?.source?.uri === uri)[0]
+  if (!image?.parent) throw new Error('artwork image not found')
+
+  return StyleSheet.flatten(image.parent.props.style)
+}
 
 const renderSlider = (textColor: string) =>
   renderWithProviders(
@@ -35,12 +45,6 @@ const renderSlider = (textColor: string) =>
       preachers={[{ avatar: null, id: PREACHER_ID, name: PREACHER_NAME }]}
     />,
   )
-
-const getInitialsColor = () => {
-  const initials = screen.getByText(PREACHER_INITIALS)
-
-  return StyleSheet.flatten(initials.props.style).color
-}
 
 describe('<PlaylistPreachersSlider>', () => {
   beforeEach(() => {
@@ -84,7 +88,7 @@ describe('<PlaylistPreachersSlider>', () => {
     expect(onPressPreacher).toHaveBeenCalledWith({ artist: PREACHER_NAME })
   })
 
-  test('renders the preacher avatar image instead of the initials tile', async () => {
+  test('renders the preacher avatar image instead of the branded placeholder', async () => {
     const { container } = await renderWithProviders(
       <PlaylistPreachersSlider
         textColor='#ffffff'
@@ -93,41 +97,24 @@ describe('<PlaylistPreachersSlider>', () => {
     )
 
     expect(container.queryAll(node => node.props?.source?.uri === AVATAR_URI)).toHaveLength(1)
-    expect(screen.queryByText('АА')).toBeNull()
+    expect(container.queryAll(node => node.props?.source?.uri === APP_ICON_URI)).toHaveLength(0)
+    expect(screen.queryByText(PREACHER_INITIALS)).toBeNull()
   })
 
-  test('falls back to initials when the preacher has no avatar', async () => {
-    await renderWithProviders(
+  test('renders the branded placeholder round without initials when the preacher has no avatar', async () => {
+    const { container } = await renderWithProviders(
       <PlaylistPreachersSlider
         textColor='#ffffff'
         preachers={[{ avatar: null, id: PREACHER_ID, name: PREACHER_NAME }]}
       />,
     )
 
-    expect(screen.getByText('АА')).toBeTruthy()
-  })
+    expect(container.queryAll(node => node.props?.source?.uri === APP_ICON_URI)).toHaveLength(1)
+    expect(screen.queryByText(PREACHER_INITIALS)).toBeNull()
 
-  test('keeps initials white on the brown tile when the cover palette is light', async () => {
-    await renderSlider(LIGHT_COVER_TEXT)
-
-    expect(getInitialsColor()).toBe(DARK_COVER_TEXT)
-  })
-
-  test('renders dark initials when the initials tile itself is light', async () => {
-    mockUseTheme.mockReturnValue({
-      currentTheme: { ...LightTheme, primary: '#ffffff' },
-      isLight: true,
-      themeMode: 'light',
-    })
-    await renderSlider(DARK_COVER_TEXT)
-
-    expect(getInitialsColor()).toBe(LIGHT_COVER_TEXT)
-  })
-
-  test('keeps initials white on the brown tile when the cover palette is dark', async () => {
-    await renderSlider(DARK_COVER_TEXT)
-
-    expect(getInitialsColor()).toBe(DARK_COVER_TEXT)
+    const artworkStyle = getArtworkStyle(container, APP_ICON_URI)
+    expect(artworkStyle.width).toEqual(artworkStyle.height)
+    expect(artworkStyle.borderRadius).toBe(Number(artworkStyle.width) / 2)
   })
 
   test('keeps the slider title and captions on the cover palette color', async () => {
