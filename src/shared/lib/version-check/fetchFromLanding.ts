@@ -14,7 +14,7 @@ const landingReleaseSchema = z
   .object({
     // A present TV block means the release shipped a valid TV archive; only its
     // presence matters here (the ZIP is verified against SHA256SUMS.txt later).
-    tv: z.object({}).passthrough().nullish().optional(),
+    tv: z.object({}).passthrough().nullish(),
     version: z.string().regex(/^\d+\.\d+\.\d+$/),
   })
   .passthrough()
