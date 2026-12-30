@@ -18,6 +18,7 @@ describe('repository config', () => {
       github: 'https://api.github.com/repos/Slovo-Propovedi/slovo-propovedi-mobile/releases/latest',
     })
     expect(RELEASE_DOWNLOAD_URL_PREFIXES).toEqual([
+      'https://slovo-propovedi.ru/apk/',
       'https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/releases/download/',
       'https://codeberg.org/Slovo_Propovedi/slovo-propovedi-mobile/releases/download/',
       'https://github.com/Slovo-Propovedi/slovo-propovedi-mobile/releases/download/',

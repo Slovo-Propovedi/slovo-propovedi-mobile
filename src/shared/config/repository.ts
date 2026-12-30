@@ -38,8 +38,10 @@ export const LATEST_RELEASE_API_URLS = {
   github: `https://api.github.com/repos/${githubMirror.owner}/${repoName}/releases/latest`,
 } as const
 
-// Release-asset download prefixes of the three hosts — the update allowlist.
+// Release-asset download prefixes of the landing and the three git hosts —
+// the update allowlist.
 export const RELEASE_DOWNLOAD_URL_PREFIXES: readonly string[] = [
+  `${ENV.landingUrl}/apk/`,
   `${PROJECT_REPOSITORY_URL}/releases/download/`,
   `${CODEBERG_REPOSITORY_URL}/releases/download/`,
   `${GITHUB_REPOSITORY_URL}/releases/download/`,

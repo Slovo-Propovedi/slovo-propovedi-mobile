@@ -3,6 +3,7 @@ import axios from 'axios'
 import z from 'zod'
 import { LATEST_RELEASE_API_URLS } from '../../config/repository'
 import { isTvArtifactTarget } from '../tv/isTvArtifactTarget'
+import { fetchFromLanding } from './fetchFromLanding'
 import { isApkZipAssetName, isTvZipAssetName } from './isApkZipAssetName'
 import { type LatestReleaseInfo } from './types'
 
@@ -99,6 +100,9 @@ export const fetchLatestRelease = async (): Promise<LatestReleaseInfo | null> =>
   // TV is a separate application with its own release archive. Read the flag
   // once per probe so every source in the chain selects the same flavor.
   const preferTv = await isTvArtifactTarget()
+  const landingResult = await fetchFromLanding(preferTv)
+  if (landingResult) return landingResult
+
   const forgejoResult = await fetchFromForgejo(preferTv)
   if (forgejoResult) return forgejoResult
 

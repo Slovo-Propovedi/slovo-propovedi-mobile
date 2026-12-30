@@ -1,6 +1,8 @@
 import { ALLOWED_UPDATE_URL_PREFIXES, assertAllowedUpdateUrl } from './downloadUrlPolicy'
 
 const ASSET_PATH = 'v0.3.0/slovo-propovedi-v0.3.0.zip'
+const LANDING_URL = 'https://slovo-propovedi.ru'
+const LANDING_APK_PREFIX = `${LANDING_URL}/apk/`
 const GITHUB_PREFIX = 'https://github.com/Slovo-Propovedi/slovo-propovedi-mobile/releases/download/'
 const NOT_ALLOWED = 'Update download URL is not allowed'
 const UNSAFE_PATH = 'Unsafe path in update download URL'
@@ -8,6 +10,24 @@ const UNSAFE_PATH = 'Unsafe path in update download URL'
 describe('assertAllowedUpdateUrl', () => {
   test.each(ALLOWED_UPDATE_URL_PREFIXES)('accepts release assets under %s', prefix => {
     expect(() => assertAllowedUpdateUrl(`${prefix}${ASSET_PATH}`)).not.toThrow()
+  })
+
+  test('accepts a landing release zip under /apk/', () => {
+    expect(() =>
+      assertAllowedUpdateUrl(`${LANDING_APK_PREFIX}slovo-propovedi-v0.44.0.zip`),
+    ).not.toThrow()
+  })
+
+  test('rejects a landing URL outside /apk/', () => {
+    expect(() =>
+      assertAllowedUpdateUrl(`${LANDING_URL}/releases/slovo-propovedi-v0.44.0.zip`),
+    ).toThrow(NOT_ALLOWED)
+  })
+
+  test('rejects path traversal from the landing /apk/ prefix', () => {
+    expect(() => assertAllowedUpdateUrl(`${LANDING_APK_PREFIX}../../etc/passwd`)).toThrow(
+      UNSAFE_PATH,
+    )
   })
 
   test('rejects a host outside the allowlist', () => {

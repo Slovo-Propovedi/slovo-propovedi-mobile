@@ -13,6 +13,20 @@ jest.mock('../tv/isTvArtifactTarget', () => ({
 
 const mockedAxios = axios as jest.Mocked<typeof axios>
 
+const LANDING_URL = 'https://slovo-propovedi.ru'
+const LANDING_LATEST_URL = `${LANDING_URL}/apk/latest.json`
+const LANDING_VERSION = '0.44.0'
+const LANDING_ZIP_URL = `${LANDING_URL}/apk/slovo-propovedi-v${LANDING_VERSION}.zip`
+const LANDING_SUMS_URL = `${LANDING_URL}/apk/SHA256SUMS.txt`
+const LANDING_PAYLOAD = {
+  date: '2026-12-30T00:00:00Z',
+  downloadUrl: `/apk/slovo-propovedi-v${LANDING_VERSION}.apk`,
+  filename: `Slovo.Propovedi v${LANDING_VERSION}.apk`,
+  sha256: 'a'.repeat(64),
+  size: 1024,
+  sourceUrl: 'https://git.lightnode.ru/example',
+  version: LANDING_VERSION,
+}
 const FORGEJO_API_URL =
   'https://git.lightnode.ru/api/v1/repos/Slovo_Propovedi/slovo-propovedi-mobile/releases/latest'
 const CODEBERG_API_URL =
@@ -36,8 +50,10 @@ const TV_ZIP_ASSET = {
 }
 const SUMS_ASSET_NAME = 'SHA256SUMS.txt'
 const SUMS_ASSET = { browser_download_url: SUMS_DOWNLOAD_URL, name: SUMS_ASSET_NAME }
+const NETWORK_ERROR = 'network down'
 
 const replaceIsTV = (isTV: boolean) => mockIsTvArtifactTarget.mockResolvedValue(isTV)
+const rejectLanding = () => mockedAxios.get.mockRejectedValueOnce(new Error('Landing unavailable'))
 const RELEASE_BODY = 'Release notes\r\nSecond line'
 const FORGEJO_RELEASE_HTML_URL =
   'https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/releases/tag/v0.3.0'
@@ -83,17 +99,52 @@ describe('fetchLatestRelease', () => {
     jest.restoreAllMocks()
   })
 
-  test('returns parsed release info when Forgejo succeeds', async () => {
+  test('returns the landing release without calling the git sources when landing succeeds', async () => {
+    mockedAxios.get.mockResolvedValueOnce({ data: LANDING_PAYLOAD })
+
+    const result = await fetchLatestRelease()
+
+    expect(result).toEqual({
+      body: '',
+      htmlUrl: LANDING_URL,
+      name: LANDING_VERSION,
+      publishedAt: '',
+      sha256SumsDownloadUrl: LANDING_SUMS_URL,
+      tagName: `v${LANDING_VERSION}`,
+      version: LANDING_VERSION,
+      zipDownloadUrl: LANDING_ZIP_URL,
+    })
+    expect(mockedAxios.get).toHaveBeenCalledTimes(1)
+    expect(mockedAxios.get).toHaveBeenCalledWith(LANDING_LATEST_URL, { timeout: 10000 })
+    expect(mockedAxios.get).not.toHaveBeenCalledWith(FORGEJO_API_URL, { timeout: 10000 })
+    expect(mockedAxios.get).not.toHaveBeenCalledWith(GITHUB_API_URL, { timeout: 10000 })
+  })
+
+  test('falls back to Forgejo when landing fails', async () => {
+    rejectLanding()
     mockedAxios.get.mockResolvedValueOnce({ data: validRelease })
 
     const result = await fetchLatestRelease()
 
     expect(result).toEqual(makeExpectedRelease(FORGEJO_RELEASE_HTML_URL))
-    expect(mockedAxios.get).toHaveBeenCalledTimes(1)
-    expect(mockedAxios.get).toHaveBeenCalledWith(FORGEJO_API_URL, { timeout: 10000 })
+    expect(mockedAxios.get).toHaveBeenCalledTimes(2)
+    expect(mockedAxios.get).toHaveBeenNthCalledWith(1, LANDING_LATEST_URL, { timeout: 10000 })
+    expect(mockedAxios.get).toHaveBeenNthCalledWith(2, FORGEJO_API_URL, { timeout: 10000 })
+  })
+
+  test('returns parsed release info when Forgejo succeeds', async () => {
+    rejectLanding()
+    mockedAxios.get.mockResolvedValueOnce({ data: validRelease })
+
+    const result = await fetchLatestRelease()
+
+    expect(result).toEqual(makeExpectedRelease(FORGEJO_RELEASE_HTML_URL))
+    expect(mockedAxios.get).toHaveBeenCalledTimes(2)
+    expect(mockedAxios.get).toHaveBeenNthCalledWith(2, FORGEJO_API_URL, { timeout: 10000 })
   })
 
   test('falls back to Codeberg when Forgejo fails', async () => {
+    rejectLanding()
     mockedAxios.get.mockRejectedValueOnce(new Error('Forgejo unavailable'))
     mockedAxios.get.mockResolvedValueOnce({
       data: { ...validRelease, html_url: CODEBERG_RELEASE_HTML_URL },
@@ -102,11 +153,12 @@ describe('fetchLatestRelease', () => {
     const result = await fetchLatestRelease()
 
     expect(result).toEqual(makeExpectedRelease(CODEBERG_RELEASE_HTML_URL))
-    expect(mockedAxios.get).toHaveBeenCalledTimes(2)
-    expect(mockedAxios.get).toHaveBeenNthCalledWith(2, CODEBERG_API_URL, { timeout: 10000 })
+    expect(mockedAxios.get).toHaveBeenCalledTimes(3)
+    expect(mockedAxios.get).toHaveBeenNthCalledWith(3, CODEBERG_API_URL, { timeout: 10000 })
   })
 
   test('falls back to GitHub when Forgejo and Codeberg fail', async () => {
+    rejectLanding()
     mockedAxios.get.mockRejectedValueOnce(new Error('Forgejo unavailable'))
     mockedAxios.get.mockRejectedValueOnce(new Error('Codeberg unavailable'))
     mockedAxios.get.mockResolvedValueOnce({
@@ -116,21 +168,23 @@ describe('fetchLatestRelease', () => {
     const result = await fetchLatestRelease()
 
     expect(result).toEqual(makeExpectedRelease(GITHUB_RELEASE_HTML_URL))
-    expect(mockedAxios.get).toHaveBeenCalledTimes(3)
-    expect(mockedAxios.get).toHaveBeenNthCalledWith(3, GITHUB_API_URL, { timeout: 10000 })
+    expect(mockedAxios.get).toHaveBeenCalledTimes(4)
+    expect(mockedAxios.get).toHaveBeenNthCalledWith(4, GITHUB_API_URL, { timeout: 10000 })
   })
 
   test('returns null when all sources fail', async () => {
-    mockedAxios.get.mockRejectedValue(new Error('network down'))
+    mockedAxios.get.mockRejectedValue(new Error(NETWORK_ERROR))
 
     const result = await fetchLatestRelease()
 
     expect(result).toBeNull()
-    expect(mockedAxios.get).toHaveBeenCalledTimes(3)
+    expect(mockedAxios.get).toHaveBeenCalledTimes(4)
   })
 
   test('returns null for a prerelease', async () => {
+    rejectLanding()
     mockedAxios.get.mockResolvedValueOnce({ data: { ...validRelease, prerelease: true } })
+    mockedAxios.get.mockRejectedValue(new Error(NETWORK_ERROR))
 
     const result = await fetchLatestRelease()
 
@@ -138,7 +192,9 @@ describe('fetchLatestRelease', () => {
   })
 
   test('returns null when the tag contains a pre-release suffix', async () => {
+    rejectLanding()
     mockedAxios.get.mockResolvedValueOnce({ data: { ...validRelease, tag_name: 'v0.3.0-rc.1' } })
+    mockedAxios.get.mockRejectedValue(new Error(NETWORK_ERROR))
 
     const result = await fetchLatestRelease()
 
@@ -146,7 +202,9 @@ describe('fetchLatestRelease', () => {
   })
 
   test('returns null for an invalid response', async () => {
+    rejectLanding()
     mockedAxios.get.mockResolvedValueOnce({ data: {} })
+    mockedAxios.get.mockRejectedValue(new Error(NETWORK_ERROR))
 
     const result = await fetchLatestRelease()
 
@@ -154,6 +212,7 @@ describe('fetchLatestRelease', () => {
   })
 
   test('finds the checksum asset case-insensitively', async () => {
+    rejectLanding()
     const release = {
       ...validRelease,
       assets: [{ browser_download_url: SUMS_DOWNLOAD_URL, name: 'sha256sums.TXT' }],
@@ -166,6 +225,7 @@ describe('fetchLatestRelease', () => {
   })
 
   test('returns a null checksum URL for a legacy release without the sums asset', async () => {
+    rejectLanding()
     const release = { ...validRelease, assets: [APK_ZIP_ASSET] }
     mockedAxios.get.mockResolvedValueOnce({ data: release })
 
@@ -175,6 +235,7 @@ describe('fetchLatestRelease', () => {
   })
 
   test('returns a null zip URL when only the web export asset is attached', async () => {
+    rejectLanding()
     const release = {
       ...validRelease,
       assets: [WEB_ZIP_ASSET, SUMS_ASSET],
@@ -191,6 +252,7 @@ describe('fetchLatestRelease', () => {
     { assets: [WEB_ZIP_ASSET, APK_ZIP_ASSET], label: 'web export first' },
     { assets: [APK_ZIP_ASSET, WEB_ZIP_ASSET], label: 'APK first' },
   ])('selects the APK zip when the web export is also attached ($label)', async ({ assets }) => {
+    rejectLanding()
     mockedAxios.get.mockResolvedValueOnce({ data: { ...validRelease, assets } })
 
     const result = await fetchLatestRelease()
@@ -200,6 +262,7 @@ describe('fetchLatestRelease', () => {
 
   test('selects the phone zip on a non-TV platform when both archives are attached', async () => {
     replaceIsTV(false)
+    rejectLanding()
     mockedAxios.get.mockResolvedValueOnce({
       data: { ...validRelease, assets: [TV_ZIP_ASSET, APK_ZIP_ASSET, SUMS_ASSET] },
     })
@@ -211,6 +274,7 @@ describe('fetchLatestRelease', () => {
 
   test('selects the TV zip on TV when both archives are attached', async () => {
     replaceIsTV(true)
+    rejectLanding()
     mockedAxios.get.mockResolvedValueOnce({
       data: { ...validRelease, assets: [APK_ZIP_ASSET, WEB_ZIP_ASSET, TV_ZIP_ASSET, SUMS_ASSET] },
     })
@@ -223,6 +287,7 @@ describe('fetchLatestRelease', () => {
 
   test('does not fall back to the TV zip on a phone when only the TV archive is attached', async () => {
     replaceIsTV(false)
+    rejectLanding()
     mockedAxios.get.mockResolvedValueOnce({
       data: { ...validRelease, assets: [TV_ZIP_ASSET, SUMS_ASSET] },
     })
@@ -235,6 +300,7 @@ describe('fetchLatestRelease', () => {
 
   test('does not fall back to the phone zip on TV when only the phone archive is attached', async () => {
     replaceIsTV(true)
+    rejectLanding()
     mockedAxios.get.mockResolvedValueOnce({
       data: { ...validRelease, assets: [APK_ZIP_ASSET, SUMS_ASSET] },
     })
@@ -247,6 +313,7 @@ describe('fetchLatestRelease', () => {
 
   test('never picks the web export on TV', async () => {
     replaceIsTV(true)
+    rejectLanding()
     mockedAxios.get.mockResolvedValueOnce({
       data: { ...validRelease, assets: [WEB_ZIP_ASSET, SUMS_ASSET] },
     })
