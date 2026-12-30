@@ -16,6 +16,11 @@ const mockRepeatProps: Array<{ inactiveColor?: string; showActiveCircle?: boolea
 const mockMenuProps: Array<{ onboardingTargetId?: string }> = []
 const mockTargets: string[] = []
 
+jest.mock('shared/ui/layout', () => ({
+  ...jest.requireActual('shared/ui/layout'),
+  useIsWideLayout: () => false,
+}))
+
 jest.mock('features/onboarding', () => ({
   OnboardingTarget: ({ children, id }: { children: ReactNode; id: string }) => {
     mockTargets.push(id)

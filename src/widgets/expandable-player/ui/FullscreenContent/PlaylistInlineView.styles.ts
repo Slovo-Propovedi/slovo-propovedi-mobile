@@ -24,15 +24,19 @@ export const PLAYLIST_INLINE_COVER_BLOCK_HEIGHT = PLAYLIST_COMPACT_COVER_SIZE + 
 
 // Window offset of the queue viewport origin: the root padding clears the
 // top-corner chrome and applies the lateral gutter; the band copy is shifted by it.
-export const playlistInlineViewportOffset = (insets: {
-  left: number
-  right: number
-  top: number
-}) => {
-  const gutter = playerLateralGutter(insets)
+// The wide panel sits in its own column, so it uses a compact panel gutter.
+export const playlistInlineViewportOffset = (
+  insets: {
+    left: number
+    right: number
+    top: number
+  },
+  isWide = false,
+) => {
+  const left = isWide ? INDENTS.medium : playerLateralGutter(insets).left
 
   return {
-    left: gutter.left,
+    left,
     top: headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low,
   }
 }
@@ -84,8 +88,11 @@ export const playlistInlineStyles = StyleSheet.create({
 // Root of the inline queue: clears the top-corner chrome and applies the same
 // lateral gutters the header, rows and progress block use. The compact row is
 // the list's first scroll cell, so the whole queue rides one native offset.
-export const playlistInlineRoot = (insets: { left: number; right: number; top: number }) => {
-  const viewport = playlistInlineViewportOffset(insets)
+export const playlistInlineRoot = (
+  insets: { left: number; right: number; top: number },
+  isWide = false,
+) => {
+  const viewport = playlistInlineViewportOffset(insets, isWide)
 
   return [
     playlistInlineStyles.container,
@@ -93,7 +100,7 @@ export const playlistInlineRoot = (insets: { left: number; right: number; top: n
       // Clear the top-corner chrome (close/help/stop-all) so the clip edge below
       // this padding is the panel edge.
       paddingLeft: viewport.left,
-      paddingRight: playerLateralGutter(insets).right,
+      paddingRight: isWide ? INDENTS.medium : playerLateralGutter(insets).right,
       paddingTop: viewport.top,
     },
   ]

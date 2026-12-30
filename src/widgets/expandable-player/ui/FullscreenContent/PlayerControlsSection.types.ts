@@ -14,8 +14,12 @@ export interface PlayerControlsSectionProps {
   focusChain?: FullscreenControlsFocus
   insets: { left: number; right: number }
   isCached: boolean
+  /** Wide layout: the controls shift left with the sliding queue panel. */
+  isWide?: boolean
   /** Inline queue mode: the track row moves to the compact queue header. */
   listMode?: boolean
+  /** Queue morph progress driving the wide content shift (0 = closed, 1 = open). */
+  morphProgress?: SharedValue<number>
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onOpenPlaylist: () => void
   onOpenSoundSettings: () => void

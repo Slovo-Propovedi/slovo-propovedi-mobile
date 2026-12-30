@@ -33,6 +33,7 @@ const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
  * @param root0.insets.left - Left safe-area inset.
  * @param root0.insets.right - Right safe-area inset.
  * @param root0.insets.top - Top safe-area inset.
+ * @param root0.isWide - Whether the wide queue panel layout applies.
  * @param root0.morphProgress - Queue morph progress (0 = cover, 1 = list), compensating the enter offset.
  * @param root0.onLayout - Reports the band cell height for the TV viewport trim.
  * @param root0.pagerPage - Which pager page's column travel the band rides.
@@ -45,6 +46,7 @@ export const PlayerStickyBand = ({
   children,
   enterStyle,
   insets,
+  isWide = false,
   morphProgress,
   onLayout,
   pagerPage = 'queue',
@@ -55,6 +57,7 @@ export const PlayerStickyBand = ({
   children: React.ReactNode
   enterStyle?: AnimatedStyle<ViewStyle>
   insets: { left: number; right: number; top: number }
+  isWide?: boolean
   morphProgress?: SharedValue<number>
   onLayout?: (event: LayoutChangeEvent) => void
   pagerPage?: 'history' | 'queue'
@@ -64,7 +67,7 @@ export const PlayerStickyBand = ({
   const { currentTheme } = useTheme()
   const { height, width } = usePlayerWindowSize()
   const reducedMotion = useReducedMotion()
-  const viewport = playlistInlineViewportOffset(insets)
+  const viewport = playlistInlineViewportOffset(insets, isWide)
   const copyStyle = useAnimatedStyle(() => {
     const offset = getQueueFlightOffset({
       morphQ: morphProgress?.value ?? 1,

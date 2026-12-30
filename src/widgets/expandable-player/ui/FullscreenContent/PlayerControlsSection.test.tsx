@@ -30,6 +30,7 @@ const NO_PLAYLIST_TITLE = 'Плейлист не выбран'
 const NO_PLAYLIST_MESSAGE = 'Эта проповедь воспроизводится без плейлиста'
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const BACK_TO_COVER_LABEL = 'Показать обложку'
+const HIDE_PLAYLIST_LABEL = 'Скрыть плейлист'
 const TRACK_INFO_TITLE_SLOT_TEST_ID = 'track-info-title-slot'
 const COVER_PRIMARY = '#445566'
 const DARKENED_COVER_PRIMARY = '#33404d'
@@ -40,6 +41,13 @@ const ACTIVE_CIRCLE_SIZE = 35
 const ACTIVE_CIRCLE_FILL = withAlpha('#ffffff', 0.5)
 
 jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
+
+let mockIsWideLayout = false
+
+jest.mock('shared/ui/layout', () => ({
+  ...jest.requireActual('shared/ui/layout'),
+  useIsWideLayout: () => mockIsWideLayout,
+}))
 
 const mockedShowInfo = showInfo as jest.MockedFunction<typeof showInfo>
 
@@ -404,12 +412,27 @@ describe('<PlayerControlsSection> list mode', () => {
   })
 
   test('labels the playlist button as back-to-cover in list mode', async () => {
+    mockIsWideLayout = false
     const onOpenPlaylist = jest.fn()
     const { getByRole } = await renderSection(insets, PLAYLIST, onOpenPlaylist, true)
 
     fireEvent.press(getByRole('button', { name: BACK_TO_COVER_LABEL }))
 
     expect(onOpenPlaylist).toHaveBeenCalledTimes(1)
+  })
+
+  test('labels the playlist button as hide-playlist on wide when the queue is open', async () => {
+    mockIsWideLayout = true
+    try {
+      const onOpenPlaylist = jest.fn()
+      const { getByRole } = await renderSection(insets, PLAYLIST, onOpenPlaylist, true)
+
+      fireEvent.press(getByRole('button', { name: HIDE_PLAYLIST_LABEL }))
+
+      expect(onOpenPlaylist).toHaveBeenCalledTimes(1)
+    } finally {
+      mockIsWideLayout = false
+    }
   })
 
   test('paints the list-mode toggle with a compact translucent glass circle', async () => {

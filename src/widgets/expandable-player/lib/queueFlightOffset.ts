@@ -38,6 +38,8 @@ export interface QueueFlightOffsetInput {
   reducedMotion?: boolean
   /** Live queue list offset; defaults to 0. */
   scrollY?: number
+  /** Wide layout: the sliding panel owns the enter motion, rows stay put. */
+  wide?: boolean
 }
 
 const clamp01 = (value: number): number => {
@@ -58,7 +60,9 @@ export const getQueueFlightOffset = (input: QueueFlightOffsetInput): QueueFlight
   const pagerProgress = clamp01(input.pagerProgress ?? 0)
   const pagerY = pagerProgress * pageHeight
   const scrollY = input.scrollY ?? 0
-  const enter = getListEnterPose(input.morphQ, input.reducedMotion ?? false)
+  const enter = input.wide
+    ? { opacity: 1, translateY: 0 }
+    : getListEnterPose(input.morphQ, input.reducedMotion ?? false)
 
   return {
     contentY: (pagerY - scrollY) * q * p,

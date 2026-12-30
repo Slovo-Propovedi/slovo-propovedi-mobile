@@ -5,6 +5,7 @@ import { OnboardingTarget } from 'features/onboarding'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { IconButton } from 'shared/ui/icon-button'
+import { useIsWideLayout } from 'shared/ui/layout'
 import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { darkenHex } from '../../lib/darkenHex'
 import { showNoPlaylistInfo } from '../../lib/noPlaylistInfo'
@@ -13,6 +14,7 @@ import { type createStyles } from '../ExpandablePlayer/styles'
 
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const BACK_TO_COVER_LABEL = 'Показать обложку'
+const HIDE_PLAYLIST_LABEL = 'Скрыть плейлист'
 const ignoreRef = () => {}
 
 /**
@@ -51,7 +53,11 @@ export const PlayerPlaylistToggle = ({
   const { ref: focusRef, ...focusProps } = dpadFocus ?? {}
   const baseRef = useMergedRef(restrictedCursorRef, focusRef ?? restrictedCursorRef)
   const setButtonRef = useMergedRef(baseRef, playlistToggleRef ?? ignoreRef)
-  const playlistLabel = isPlaylistOpen ? BACK_TO_COVER_LABEL : OPEN_PLAYLIST_LABEL
+  const isWide = useIsWideLayout()
+  // On wide the queue is a side panel, so the open-state action hides the panel
+  // instead of switching the middle area back to the cover.
+  const closeLabel = isWide ? HIDE_PLAYLIST_LABEL : BACK_TO_COVER_LABEL
+  const playlistLabel = isPlaylistOpen ? closeLabel : OPEN_PLAYLIST_LABEL
   const activeIconColor =
     isPlaylistOpen && playlistCoverColor ? darkenHex(playlistCoverColor) : undefined
 

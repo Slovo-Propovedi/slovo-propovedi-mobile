@@ -4,7 +4,7 @@ import * as Reanimated from 'react-native-reanimated'
 import { makeMutable, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { COLORS, LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
+import { COLORS, INDENTS, LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
@@ -57,9 +57,10 @@ const copyWorklets: Array<() => CopyStyle> = []
 const renderBand = async (
   scrollY = 0,
   {
+    isWide,
     morphProgress,
     onOpenHistory,
-  }: { morphProgress?: SharedValue<number>; onOpenHistory?: () => void } = {},
+  }: { isWide?: boolean; morphProgress?: SharedValue<number>; onOpenHistory?: () => void } = {},
 ) => {
   const scrollYShared = makeMutable(scrollY)
 
@@ -67,6 +68,7 @@ const renderBand = async (
     <ThemeContext.Provider value={LIGHT_THEME_VALUE}>
       <PlaylistInlineStickyBand
         insets={INSETS}
+        isWide={isWide}
         blurhash={BLURHASH}
         playlist={PLAYLIST}
         scrollY={scrollYShared}
@@ -239,6 +241,23 @@ describe('<PlaylistInlineStickyBand>', () => {
     expect(copyStyle()).toEqual({ transform: [{ translateY: 0 }] })
 
     scrollY.value = PLAYLIST_INLINE_COVER_BLOCK_HEIGHT + 400
+    expect(copyStyle()).toEqual({ transform: [{ translateY: 0 }] })
+  })
+
+  test('frames the wide panel copy on the compact gutter and pins at the list top', async () => {
+    const scrollY = await renderBand(0, { isWide: true })
+    const offset = playlistInlineViewportOffset(INSETS, true)
+    const frame = StyleSheet.flatten(findCopyFrame()?.props.style)
+
+    expect(offset.left).toBe(INDENTS.medium)
+    expect(frame).toEqual(expect.objectContaining({ left: -INDENTS.medium, top: -offset.top }))
+
+    const copyStyle = copyWorklets[0]
+    if (!copyStyle) throw new Error(COPY_WORKLET_MISSING)
+
+    expect(copyStyle()).toEqual({ transform: [{ translateY: 0 }] })
+
+    scrollY.value = 10
     expect(copyStyle()).toEqual({ transform: [{ translateY: 0 }] })
   })
 

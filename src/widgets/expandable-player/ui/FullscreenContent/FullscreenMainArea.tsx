@@ -1,8 +1,9 @@
 import { type RefObject } from 'react'
 import { StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native'
-import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
+import Animated, { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { useWideQueueSlideStyles } from '../../model/useWideQueueSlideStyles'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { PlaylistInlineView } from './PlaylistInlineView'
@@ -10,7 +11,9 @@ import { type FullscreenHandlers } from './useFullscreenHandlers'
 
 // Middle area of the fullscreen player: cover view and inline queue. The
 // persistent cover, title and favorites own the artwork/text pixels across
-// the queue morph; this area only swaps the interactive surfaces.
+// the queue morph; this area only swaps the interactive surfaces. On the wide
+// layout the queue lives in the right-hand panel, so only the cover renders
+// here and shifts left with the panel.
 export const FullscreenMainArea = ({
   audio,
   blurhash,
@@ -19,6 +22,7 @@ export const FullscreenMainArea = ({
   insets,
   isExpandedSettled = false,
   isMorphing,
+  isWide,
   morphProgress,
   onAddToPlaylist,
   playlist,
@@ -35,6 +39,7 @@ export const FullscreenMainArea = ({
   insets: { left: number; right: number; top: number }
   isExpandedSettled?: boolean
   isMorphing: boolean
+  isWide: boolean
   morphProgress: SharedValue<number>
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   playlist: PlaylistData
@@ -46,12 +51,16 @@ export const FullscreenMainArea = ({
   showCover: boolean
   styles: ReturnType<typeof createStyles>
 }) => {
-  const showList = handlers.showPlaylist || isMorphing || isExpandedSettled
+  const { contentShiftStyle } = useWideQueueSlideStyles({ isWide, morphProgress })
+  const showList = !isWide && (handlers.showPlaylist || isMorphing || isExpandedSettled)
 
   return (
     <View style={styles.spacer}>
       {showCover && (
-        <View style={StyleSheet.absoluteFill} pointerEvents={isMorphing ? 'none' : 'auto'}>
+        <Animated.View
+          pointerEvents={isMorphing ? 'none' : 'auto'}
+          style={[StyleSheet.absoluteFill, contentShiftStyle]}
+        >
           <PlayerMiddleArea
             audio={audio}
             styles={styles}
@@ -65,7 +74,7 @@ export const FullscreenMainArea = ({
             onTogglePlay={handlers.handleTogglePlay}
             onCloseDetails={() => handlers.setShowDetails(false)}
           />
-        </View>
+        </Animated.View>
       )}
       {showList && (
         <View

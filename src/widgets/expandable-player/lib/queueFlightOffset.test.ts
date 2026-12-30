@@ -15,6 +15,7 @@ interface CaseInput {
   pagerProgress: number
   reducedMotion: boolean
   scrollY: number
+  wide: boolean
 }
 
 const input = (overrides: Partial<CaseInput> = {}): CaseInput => ({
@@ -24,6 +25,7 @@ const input = (overrides: Partial<CaseInput> = {}): CaseInput => ({
   pagerProgress: 0,
   reducedMotion: false,
   scrollY: 0,
+  wide: false,
   ...overrides,
 })
 
@@ -52,6 +54,23 @@ describe('getQueueFlightOffset — single queue context source', () => {
     expect(reduced.enterOpacity).toBeCloseTo(0.5, 10)
     expect(reduced.enterY).toBe(0)
     expect(reduced.contentY).toBe(0)
+  })
+
+  test('wide returns the identity enter pose so the sliding panel owns the motion', () => {
+    const midEnter = LIST_ENTER_START + (1 - LIST_ENTER_START) / 2
+    const narrow = getQueueFlightOffset(input({ morphQ: midEnter }))
+    const midWide = getQueueFlightOffset(input({ morphQ: midEnter, wide: true }))
+
+    expect(narrow.enterOpacity).toBeCloseTo(0.5, 10)
+    expect(narrow.enterY).toBeCloseTo(LIST_ENTER_OFFSET / 2, 10)
+    expect(midWide.enterOpacity).toBe(1)
+    expect(midWide.enterY).toBe(0)
+    expect(midWide.contentY).toBe(narrow.contentY)
+
+    const closedWide = getQueueFlightOffset(input({ morphQ: 0, wide: true }))
+
+    expect(closedWide.enterOpacity).toBe(1)
+    expect(closedWide.enterY).toBe(0)
   })
 
   test('clamps inputs instead of overshooting', () => {

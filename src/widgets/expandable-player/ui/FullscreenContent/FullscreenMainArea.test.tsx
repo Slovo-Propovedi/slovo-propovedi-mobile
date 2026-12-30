@@ -5,14 +5,27 @@ import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
+import { useWideQueueSlideStyles } from '../../model/useWideQueueSlideStyles'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { FullscreenMainArea } from './FullscreenMainArea'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { PlaylistInlineView } from './PlaylistInlineView'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
 
+jest.mock('../../model/useWideQueueSlideStyles', () => ({
+  useWideQueueSlideStyles: jest.fn(),
+}))
 jest.mock('./PlayerMiddleArea', () => ({ PlayerMiddleArea: jest.fn(() => null) }))
 jest.mock('./PlaylistInlineView', () => ({ PlaylistInlineView: jest.fn(() => null) }))
+
+const SHIFT_TRANSFORM = [{ translateX: -123 }]
+const SHIFT_STYLE = { transform: SHIFT_TRANSFORM } as unknown as AnimatedStyle<ViewStyle>
+
+jest.mocked(useWideQueueSlideStyles).mockImplementation(({ isWide }) => ({
+  contentShiftStyle: isWide ? SHIFT_STYLE : undefined,
+  panelWidth: 430,
+  queuePanelStyle: undefined,
+}))
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -63,6 +76,8 @@ interface AreaOptions {
   handlers?: FullscreenHandlers
   isExpandedSettled?: boolean
   isMorphing?: boolean
+  isWide?: boolean
+  morphProgress?: SharedValue<number>
   scrollY?: SharedValue<number>
   showCover?: boolean
 }
@@ -72,6 +87,8 @@ const renderArea = ({
   handlers = HANDLERS,
   isExpandedSettled = false,
   isMorphing = false,
+  isWide = false,
+  morphProgress = SHARED(1),
   scrollY = SHARED(0),
   showCover = true,
 }: AreaOptions = {}) =>
@@ -79,6 +96,7 @@ const renderArea = ({
     <FullscreenMainArea
       audio={AUDIO}
       blurhash={null}
+      isWide={isWide}
       scrollY={scrollY}
       handlers={handlers}
       playlist={PLAYLIST}
@@ -86,7 +104,7 @@ const renderArea = ({
       showCover={showCover}
       coverStyle={coverStyle}
       isMorphing={isMorphing}
-      morphProgress={SHARED(1)}
+      morphProgress={morphProgress}
       styles={createStyles(LightTheme)}
       isExpandedSettled={isExpandedSettled}
       insets={{ left: 0, right: 0, top: 0 }}
@@ -181,5 +199,51 @@ describe('<FullscreenMainArea> queue surface gating', () => {
 
     expect(PlaylistInlineView).toHaveBeenCalled()
     expect(container.queryAll(node => node.props['aria-hidden'] === true)).toHaveLength(0)
+  })
+})
+
+describe('<FullscreenMainArea> wide layout', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('keeps only the cover branch and skips the inline queue on wide', async () => {
+    await renderArea({
+      handlers: { ...HANDLERS, showPlaylist: true },
+      isExpandedSettled: true,
+      isWide: true,
+    })
+
+    expect(PlayerMiddleArea).toHaveBeenCalledTimes(1)
+    expect(PlaylistInlineView).not.toHaveBeenCalled()
+  })
+
+  test('shifts the cover content with the wide slide style', async () => {
+    const { container } = await renderArea({ isWide: true })
+    const shifted = container.queryAll(
+      node =>
+        JSON.stringify(StyleSheet.flatten(node.props.style as never)?.transform) ===
+        JSON.stringify(SHIFT_TRANSFORM),
+    )
+
+    expect(shifted.length).toBeGreaterThanOrEqual(1)
+  })
+
+  test('keeps the cover interactive while the queue is open on wide', async () => {
+    await renderArea({
+      handlers: { ...HANDLERS, showPlaylist: true },
+      isWide: true,
+    })
+    const blocked = surfaces().filter(node => node.props.pointerEvents === 'none')
+
+    expect(blocked).toHaveLength(0)
+  })
+
+  test('threads the wide flag and morph progress into the slide styles hook', async () => {
+    const morphProgress = SHARED(1)
+
+    await renderArea({ isWide: true, morphProgress })
+
+    expect(useWideQueueSlideStyles).toHaveBeenCalledWith({ isWide: true, morphProgress })
   })
 })

@@ -28,6 +28,7 @@ export const PlaylistInlineView = memo(
     insets,
     isMorphing = false,
     isOpen = false,
+    isWide = false,
     morphProgress,
     onAddToPlaylist,
     playlist,
@@ -39,6 +40,7 @@ export const PlaylistInlineView = memo(
     insets: { left: number; right: number; top: number }
     isMorphing?: boolean
     isOpen?: boolean
+    isWide?: boolean
     morphProgress: SharedValue<number>
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
     playlist: PlaylistData
@@ -53,7 +55,11 @@ export const PlaylistInlineView = memo(
     const ctx = useCtx()
     const [, setPagerPage] = useAtom(queuePagerPageAtom)
     const enterStyle = useAnimatedStyle(() => {
-      const offset = getQueueFlightOffset({ morphQ: morphProgress.value, reducedMotion })
+      const offset = getQueueFlightOffset({
+        morphQ: morphProgress.value,
+        reducedMotion,
+        wide: isWide,
+      })
 
       return { opacity: offset.enterOpacity, transform: [{ translateY: offset.enterY }] }
     })
@@ -71,7 +77,7 @@ export const PlaylistInlineView = memo(
     }, [scrollY])
 
     return (
-      <View style={playlistInlineRoot(insets)}>
+      <View style={playlistInlineRoot(insets, isWide)}>
         <QueuePager
           insets={insets}
           isOpen={isOpen}
@@ -85,6 +91,7 @@ export const PlaylistInlineView = memo(
               audio={audio}
               insets={insets}
               isOpen={isOpen}
+              isWide={isWide}
               scrollY={scrollY}
               blurhash={blurhash}
               playlist={playlist}

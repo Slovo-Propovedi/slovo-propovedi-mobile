@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { type ViewInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useFullscreenPlayerMarker } from 'shared/lib/tab-cycle'
+import { useIsWideLayout } from 'shared/ui/layout'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
 import { type FullscreenBodyProps } from './FullscreenBodyProps'
@@ -11,6 +12,7 @@ import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { usePlaylistSheetFocusHandoff } from './usePlaylistSheetFocusHandoff'
 import { usePlaylistSheetWebFocusHandoff } from './usePlaylistSheetWebFocusHandoff'
+import { WideQueuePanel } from './WideQueuePanel'
 
 // Fullscreen player layout: top chrome, middle area (cover or inline queue) and
 // the pinned bottom transport block. Kept apart from FullscreenContent so the
@@ -40,6 +42,7 @@ export const FullscreenBody = ({
   const { mode } = useFullscreenTvInitialFocus()
   const sheetContainerRef = useRef<null | ViewInstance>(null)
   const playlistToggleRef = useRef<null | ViewInstance>(null)
+  const isWide = useIsWideLayout()
   usePlaylistSheetFocusHandoff({
     isActive: mode === 'tv',
     isOpen: handlers.showPlaylist,
@@ -52,8 +55,22 @@ export const FullscreenBody = ({
     toggleRef: playlistToggleRef,
   })
   // The cover stays on screen while the morph is in flight (and owns the
-  // track row until it leaves at p=1).
-  const showCover = !handlers.showPlaylist || isMorphing
+  // track row until it leaves at p=1). On wide the cover never leaves: the
+  // queue slides in beside it as a right-hand panel.
+  const showCover = isWide ? true : !handlers.showPlaylist || isMorphing
+  const surfaceProps = {
+    audio,
+    blurhash: resolveArtworkBlurhash(audio, playlist),
+    handlers,
+    insets,
+    isExpandedSettled,
+    isMorphing,
+    morphProgress,
+    onAddToPlaylist,
+    playlist,
+    scrollY: playlistScrollYSv,
+    sheetContainerRef,
+  }
 
   return (
     <Animated.View
@@ -71,26 +88,18 @@ export const FullscreenBody = ({
         collapseFocus={focusChain?.collapse}
       />
       <FullscreenMainArea
-        audio={audio}
+        {...surfaceProps}
+        isWide={isWide}
         styles={styles}
-        insets={insets}
-        handlers={handlers}
-        playlist={playlist}
         progress={progress}
         showCover={showCover}
         coverStyle={coverStyle}
-        isMorphing={isMorphing}
-        scrollY={playlistScrollYSv}
-        morphProgress={morphProgress}
-        onAddToPlaylist={onAddToPlaylist}
-        isExpandedSettled={isExpandedSettled}
-        sheetContainerRef={sheetContainerRef}
-        blurhash={resolveArtworkBlurhash(audio, playlist)}
       />
       <PlayerControlsSection
         audio={audio}
         styles={styles}
         insets={insets}
+        isWide={isWide}
         playlist={playlist}
         progress={progress}
         focusChain={focusChain}
@@ -102,6 +111,7 @@ export const FullscreenBody = ({
         position={handlers.position}
         showMenu={handlers.showMenu}
         stopSeek={handlers.stopSeek}
+        morphProgress={morphProgress}
         onShowDetails={onOpenDetails}
         startSeek={handlers.startSeek}
         listMode={handlers.showPlaylist}
@@ -113,6 +123,7 @@ export const FullscreenBody = ({
         onToggleCache={handlers.handleToggleCache}
         onOpenPlaylist={handlers.showPlaylist ? onClosePlaylist : handlers.handleOpenPlaylist}
       />
+      {isWide && <WideQueuePanel {...surfaceProps} />}
     </Animated.View>
   )
 }

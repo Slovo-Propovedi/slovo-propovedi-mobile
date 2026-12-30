@@ -24,6 +24,7 @@ const HISTORY_ACCESSIBILITY_LABEL = 'Открыть историю прослу�
  * @param root0.insets.left - Left safe-area inset.
  * @param root0.insets.right - Right safe-area inset.
  * @param root0.insets.top - Top safe-area inset.
+ * @param root0.isWide - Whether the wide queue panel layout applies.
  * @param root0.morphProgress - Queue morph progress compensating the band enter offset.
  * @param root0.onLayout - Reports the band cell height for the TV viewport trim.
  * @param root0.onOpenHistory - Opens the history page (non-touch entry).
@@ -34,6 +35,7 @@ export const PlaylistInlineStickyBand = ({
   blurhash,
   enterStyle,
   insets,
+  isWide = false,
   morphProgress,
   onLayout,
   onOpenHistory,
@@ -43,6 +45,7 @@ export const PlaylistInlineStickyBand = ({
   blurhash?: null | string
   enterStyle?: AnimatedStyle<ViewStyle>
   insets: { left: number; right: number; top: number }
+  isWide?: boolean
   morphProgress?: SharedValue<number>
   onLayout?: (event: LayoutChangeEvent) => void
   onOpenHistory?: () => void
@@ -55,12 +58,13 @@ export const PlaylistInlineStickyBand = ({
   return (
     <PlayerStickyBand
       insets={insets}
+      isWide={isWide}
       scrollY={scrollY}
       blurhash={blurhash}
       onLayout={onLayout}
       enterStyle={enterStyle}
       morphProgress={morphProgress}
-      pinOffset={PLAYLIST_INLINE_COVER_BLOCK_HEIGHT}
+      pinOffset={isWide ? 0 : PLAYLIST_INLINE_COVER_BLOCK_HEIGHT}
     >
       <View style={styles.entryRow}>
         <View style={styles.headerColumn}>

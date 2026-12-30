@@ -6,7 +6,7 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { COLORS, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
+import { COLORS, INDENTS, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { isQueueListWarmedAtom } from '../../model/queueListWarmed'
@@ -64,6 +64,7 @@ interface PlaylistDataArgs {
 }
 
 const COMPACT_ROW_TEXT = 'compact-cover-row'
+const COVER_BLOCK_TEST_ID = 'playlist-inline-cover-block'
 const BLURHASH = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
 
 const AUDIO: AudioPlayerData = {
@@ -105,15 +106,19 @@ const LIGHT_THEME_VALUE = {
   themeMode: 'light',
 } as const
 
+interface ViewHarnessProps {
+  isMorphing?: boolean
+  isOpen?: boolean
+  isWide?: boolean
+  onProgress: (progress: SharedValue<number>) => void
+}
+
 const ViewHarness = ({
   isMorphing,
   isOpen = true,
+  isWide = false,
   onProgress,
-}: {
-  isMorphing?: boolean
-  isOpen?: boolean
-  onProgress: (progress: SharedValue<number>) => void
-}) => {
+}: ViewHarnessProps) => {
   const scrollY = useSharedValue(0)
   const morphProgress = useSharedValue(1)
 
@@ -125,6 +130,7 @@ const ViewHarness = ({
         audio={AUDIO}
         insets={INSETS}
         isOpen={isOpen}
+        isWide={isWide}
         scrollY={scrollY}
         blurhash={BLURHASH}
         playlist={PLAYLIST}
@@ -136,9 +142,10 @@ const ViewHarness = ({
   )
 }
 
-const renderView = () =>
+const renderView = (props: Partial<Omit<ViewHarnessProps, 'onProgress'>> = {}) =>
   renderWithProviders(
     <ViewHarness
+      {...props}
       onProgress={progress => {
         morphProgressRef.current = progress
       }}
@@ -350,7 +357,7 @@ describe('<PlaylistInlineView>', () => {
 
   test('hands the measured header blocks to the list for the TV viewport trim', async () => {
     const { getByTestId } = await renderView()
-    const coverBlock = getByTestId('playlist-inline-cover-block')
+    const coverBlock = getByTestId(COVER_BLOCK_TEST_ID)
     const band = screen.root?.queryAll(
       node => StyleSheet.flatten(node.props.style)?.zIndex === 10,
     )[0]
@@ -390,14 +397,71 @@ describe('<PlaylistInlineView>', () => {
     const markedNodes = mockMarkListFocusExcluded.mock.calls.map(
       ([node]) => node as { props?: { style?: unknown; testID?: string } },
     )
-    const marksCoverBlock = markedNodes.some(
-      node => node.props?.testID === 'playlist-inline-cover-block',
-    )
+    const marksCoverBlock = markedNodes.some(node => node.props?.testID === COVER_BLOCK_TEST_ID)
     const marksStickyBand = markedNodes.some(
       node => StyleSheet.flatten(node.props?.style as never)?.zIndex === 10,
     )
 
     expect(marksCoverBlock).toBe(true)
     expect(marksStickyBand).toBe(true)
+  })
+})
+
+describe('<PlaylistInlineView> wide panel variant', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockMarkListFocusExcluded.mockClear()
+    enterWorklets.length = 0
+    morphProgressRef.current = null
+    jest
+      .spyOn(Reanimated, 'useAnimatedStyle')
+      .mockImplementation(((worklet: () => EnterPose) =>
+        enterWorklets.push(worklet)) as unknown as typeof Reanimated.useAnimatedStyle)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('keeps the queue content enter pose at identity so the panel owns the motion', async () => {
+    await renderView({ isWide: true })
+
+    const morphProgress = morphProgressRef.current
+    const enterWorklet = enterWorklets[0]
+
+    if (!morphProgress || !enterWorklet) throw new Error('enter pose was not registered')
+
+    morphProgress.value = 0.4
+    expect(enterWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 0 }] })
+
+    morphProgress.value = 0.7
+    expect(enterWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 0 }] })
+  })
+
+  test('pads the wide panel with the compact panel gutter instead of the screen gutter', async () => {
+    await renderView({ isWide: true })
+
+    const root = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.paddingLeft === INDENTS.medium && style?.paddingRight === INDENTS.medium
+    })[0]
+
+    expect(root).toBeTruthy()
+  })
+
+  test('drops the compact cover row from the wide header cell', async () => {
+    const { getByTestId, queryByText } = await renderView({ isWide: true })
+
+    expect(queryByText(COMPACT_ROW_TEXT)).toBeNull()
+    expect(getByTestId(COVER_BLOCK_TEST_ID)).toBeTruthy()
+  })
+
+  test('threads the wide flag into the pinned band', async () => {
+    await renderView({ isWide: true })
+    const listProps = jest.mocked(PlaylistInlineList).mock.calls[0]?.[0]
+    const stickyHeader = listProps?.stickyHeader as { props?: { isWide?: boolean } } | undefined
+
+    expect(stickyHeader?.props?.isWide).toBe(true)
   })
 })
