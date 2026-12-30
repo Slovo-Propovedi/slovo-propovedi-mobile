@@ -9,6 +9,7 @@ import {
   positionAtom,
   seekTargetPositionAtom,
 } from '../../model'
+import { pauseTypeAtom } from '../../pauseType'
 import { isStalledOfflineAtom } from '../stalledOffline'
 import { playerService } from './index.native'
 import { lockScreenControls } from './native/LockScreenControls'
@@ -298,5 +299,39 @@ describe('PlayerService.recoverStreamAfterReconnect', () => {
     await playerService.recoverStreamAfterReconnect(NETWORK_URL)
 
     expect(reassertMetadataSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('PlayerService.pause pauseType authority (#80)', () => {
+  const flushMicrotasks = () => new Promise<void>(resolve => setTimeout(resolve, 0))
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    pauseTypeAtom(ctx, null)
+    mockedEngine.getPlaylist.mockReturnValue(createPlaylistStub())
+    jest.spyOn(playbackController, 'pause').mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('pause() without arguments sets manual pauseType', async () => {
+    await playerService.pause()
+    await flushMicrotasks()
+
+    expect(ctx.get(pauseTypeAtom)).toBe('manual')
+  })
+
+  test('pause("auto") sets auto pauseType and pause() afterwards restores manual', async () => {
+    await playerService.pause('auto')
+    await flushMicrotasks()
+
+    expect(ctx.get(pauseTypeAtom)).toBe('auto')
+
+    await playerService.pause()
+    await flushMicrotasks()
+
+    expect(ctx.get(pauseTypeAtom)).toBe('manual')
   })
 })

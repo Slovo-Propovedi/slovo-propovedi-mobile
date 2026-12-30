@@ -8,6 +8,18 @@ import { createPlaylistErrorReporter } from './playlistErrorReporter'
 import { syncPlaylistStatus } from './playlistStatusSync'
 import { trackAutoAdvanceService } from './TrackAutoAdvanceService/TrackAutoAdvanceService'
 
+// Source-swap window shared by all status handlers: native insert/remove/seek
+// inside swapSource emits transient playing:false edges that are NOT user or
+// system interruptions. Closed by error, didJustFinish or a settled loaded status.
+let sourceSwapInFlight = false
+
+export const markSourceSwapInFlight = (): void => {
+  sourceSwapInFlight = true
+}
+
+const isSourceSwapWindowClosed = (status: AudioPlaylistStatus): boolean =>
+  Boolean(status.error) || status.didJustFinish || (status.isLoaded && !status.isBuffering)
+
 /**
  * Builds the playlist status consumer: atom sync, interruption edges and the
  * queue-end completion path. Queue end is a single `didJustFinish` at the last
@@ -65,9 +77,10 @@ export const createPlaylistStatusHandler = (callbacks: StatusCallbacks) => {
     // A queue end is never a transition, and a failed fresh track kills the
     // pending advance for good, so their playing edges must be reported.
     if (status.didJustFinish || status.error) autoAdvanceInFlight = false
-    // The edge that settles the window is still the transition, not an interruption.
-    const suppressEdge = autoAdvanceInFlight
+    // The edge that settles a window is still the transition, not an interruption.
+    const suppressEdge = autoAdvanceInFlight || sourceSwapInFlight
     if (status.playing) autoAdvanceInFlight = false
+    if (isSourceSwapWindowClosed(status)) sourceSwapInFlight = false
     // A natural track end is owned by the queue (advance/queue end), never an interruption.
     const isNaturalTrackEnd = status.didJustFinish && !status.playing
     if (wasPlaying !== status.playing && !suppressEdge && !isNaturalTrackEnd)

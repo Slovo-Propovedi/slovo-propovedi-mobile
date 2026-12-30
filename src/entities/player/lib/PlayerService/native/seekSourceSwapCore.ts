@@ -8,6 +8,7 @@ import {
 } from '../../../model'
 import { scheduleHistoryFlush } from '../progressFlusher'
 import { type SeekSourceSwap } from '../types'
+import { markSourceSwapInFlight } from './playlistStatusHandler'
 import { seekGuard } from './SeekGuard'
 
 const armSeekSwap = (clampedPosition: number): void => {
@@ -54,6 +55,7 @@ export const swapSourceForSeek = async (
     // Keep the seek guard armed through the swap: the native queue keeps
     // firing its already-attached status listeners, and a cleared guard would
     // leak the new source's currentTime≈0 into positionAtom (progress flash).
+    markSourceSwapInFlight()
     await sourceSwap.swapSource(resolvedUrl, clampedPosition)
     if (resumePlayback) await sourceSwap.play()
     clearSeekSwapState()

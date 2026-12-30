@@ -1,6 +1,8 @@
 import { audioCacheService, PART_SUFFIX } from 'entities/offline-cache/@x/player'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { positionAtom } from '../../../model'
+import { playlistEngine } from './PlaylistEngine'
+import { markSourceSwapInFlight } from './playlistStatusHandler'
 import { resolveEngineAudioUrl } from './resolveEngineAudioUrl'
 
 interface SourceSwapPlayer {
@@ -16,30 +18,15 @@ const isLocalFileUri = (sourceUrl: string): boolean => sourceUrl.startsWith(CACH
 const sourceAlreadyServesCache = (sourceUrl: null | string): boolean =>
   sourceUrl !== null && isLocalFileUri(sourceUrl) && !sourceUrl.endsWith(PART_SUFFIX)
 
-/**
- * Resumes playback after pause, swapping the queue's current source to the
- * cached file when the background download finished after the track had
- * started streaming from the server (issue #107). Without the swap the native
- * queue stays bound to the dead server URI and pressing play silently fails
- * even though the track is already cached. A local PARTIAL uri (still
- * downloading) must also be swapped for the completed final file once the
- * download finishes.
- *
- * The swap is symmetric: the queue may also be bound to a cache file that is
- * GONE, and then it must be re-resolved too. Disabling sermon caching wipes the
- * cache directory under the running queue, leaving it pointing at a deleted
- * `file://` source — a bare play silently does nothing. Rebinding through
- * `swapSource` re-resolves the source and keeps the current position.
- * @param player - Queue control actions used to swap the source and resume.
- * @param requestedAudioUrl - Network URL of the track being resumed. The native
- * queue is the source of truth: when it already sits on another track (the async
- * switch gap left a stale atom URL), its current track URL is used instead so a
- * cached file of the previous track is never swapped into the live slot.
- */
-export const resumeWithSourceSwap = async (
+const runResumeWithSourceSwap = async (
   player: SourceSwapPlayer,
   requestedAudioUrl: string,
 ): Promise<void> => {
+  // Live engine truth beats atoms and queued status events: if native playback
+  // is already running (e.g. headset AUDIOFOCUS_GAIN resumed the queue), any
+  // swap/play would restart or interrupt it and feed the oscillation (#80).
+  if (playlistEngine.getStatus().isPlaying) return
+
   const audioUrl = resolveEngineAudioUrl(requestedAudioUrl)
   let cachedUri: null | string = null
   try {
@@ -48,6 +35,9 @@ export const resumeWithSourceSwap = async (
     console.error('[resumeWithSourceSwap] cache check failed:', error)
   }
 
+  // Re-check after the async cache lookup: playback may have started meanwhile.
+  if (playlistEngine.getStatus().isPlaying) return
+
   const isTrackCached = cachedUri !== null
   const isPlayerBoundToCache = sourceAlreadyServesCache(player.getCurrentSourceUri())
 
@@ -55,6 +45,28 @@ export const resumeWithSourceSwap = async (
   // cache is involved at all. Anything else needs a re-resolve.
   if (isTrackCached === isPlayerBoundToCache) return player.play()
 
+  markSourceSwapInFlight()
   await player.swapSource(cachedUri ?? audioUrl, ctx.get(positionAtom))
   return player.play()
+}
+
+let inFlightResume: null | Promise<void> = null
+
+/**
+ * Resumes playback after pause, swapping the queue's current source to the
+ * cached file when the background download finished after the track had
+ * started streaming from the server (issue #107). No-ops when the live engine
+ * is already playing; concurrent calls share a single in-flight promise.
+ * @param player - Queue control actions used to swap the source and resume.
+ * @param requestedAudioUrl - Network URL of the track being resumed.
+ */
+export const resumeWithSourceSwap = (
+  player: SourceSwapPlayer,
+  requestedAudioUrl: string,
+): Promise<void> => {
+  if (inFlightResume) return inFlightResume
+  inFlightResume = runResumeWithSourceSwap(player, requestedAudioUrl).finally(() => {
+    inFlightResume = null
+  })
+  return inFlightResume
 }

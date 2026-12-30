@@ -2,7 +2,11 @@ import { type AudioPlaylistStatus } from 'expo-audio'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { isStalledOfflineAtom } from '../../stalledOffline'
 import { playlistEngine } from './PlaylistEngine'
-import { createPlaylistStatusHandler, wirePlaylistStatus } from './playlistStatusHandler'
+import {
+  createPlaylistStatusHandler,
+  markSourceSwapInFlight,
+  wirePlaylistStatus,
+} from './playlistStatusHandler'
 
 const mockHandleQueueEnd = jest.fn().mockResolvedValue(undefined)
 const mockReportPlaylistStatus = jest.fn()
@@ -202,6 +206,114 @@ describe('createPlaylistStatusHandler natural track end', () => {
     handleStatus(statusWith({ playing: false }))
 
     expect(callbacks.onAudioInterruption.mock.calls).toEqual([[true]])
+  })
+})
+
+describe('createPlaylistStatusHandler source-swap window (#80)', () => {
+  beforeEach(() => {
+    // Close any swap window left open by a previous test, then reset spies.
+    createPlaylistStatusHandler(createCallbacks()).handleStatus(
+      statusWith({ isBuffering: false, isLoaded: true, playing: false }),
+    )
+    jest.clearAllMocks()
+  })
+
+  test('suppresses playing:false edges while a source swap is open and buffering', () => {
+    const callbacks = createCallbacks()
+    const { handleStatus } = createPlaylistStatusHandler(callbacks)
+
+    handleStatus(statusWith({ playing: true }))
+    callbacks.onAudioInterruption.mockClear()
+
+    markSourceSwapInFlight()
+    handleStatus(statusWith({ isBuffering: true, isLoaded: true, playing: false }))
+    handleStatus(statusWith({ isBuffering: true, isLoaded: true, playing: false }))
+
+    expect(callbacks.onAudioInterruption).not.toHaveBeenCalled()
+  })
+
+  test('closes the window on a settled loaded status (playing:true) and reports later false edges', () => {
+    const callbacks = createCallbacks()
+    const { handleStatus } = createPlaylistStatusHandler(callbacks)
+
+    handleStatus(statusWith({ playing: true }))
+    callbacks.onAudioInterruption.mockClear()
+
+    markSourceSwapInFlight()
+    handleStatus(statusWith({ isBuffering: true, isLoaded: true, playing: false }))
+    handleStatus(statusWith({ isBuffering: false, isLoaded: true, playing: true }))
+    handleStatus(statusWith({ isBuffering: false, isLoaded: true, playing: false }))
+
+    expect(callbacks.onAudioInterruption.mock.calls).toEqual([[true]])
+  })
+
+  test('closes the window on a settled loaded status (playing:false)', () => {
+    const callbacks = createCallbacks()
+    const { handleStatus } = createPlaylistStatusHandler(callbacks)
+
+    handleStatus(statusWith({ playing: true }))
+    callbacks.onAudioInterruption.mockClear()
+
+    markSourceSwapInFlight()
+    handleStatus(statusWith({ isBuffering: false, isLoaded: true, playing: false }))
+    callbacks.onAudioInterruption.mockClear()
+
+    handleStatus(statusWith({ isBuffering: false, isLoaded: true, playing: true }))
+    handleStatus(statusWith({ isBuffering: false, isLoaded: true, playing: false }))
+
+    expect(callbacks.onAudioInterruption.mock.calls).toEqual([[false], [true]])
+  })
+
+  test('closes the window on error', () => {
+    const callbacks = createCallbacks()
+    const { handleStatus } = createPlaylistStatusHandler(callbacks)
+
+    handleStatus(statusWith({ playing: true }))
+    callbacks.onAudioInterruption.mockClear()
+
+    markSourceSwapInFlight()
+    handleStatus(statusWith({ isBuffering: true, isLoaded: true, playing: false }))
+    handleStatus(
+      statusWith({
+        error: { code: 2001, message: SOURCE_ERROR },
+        isBuffering: true,
+        isLoaded: true,
+        playing: false,
+      }),
+    )
+    callbacks.onAudioInterruption.mockClear()
+
+    handleStatus(statusWith({ isBuffering: false, playing: true }))
+    handleStatus(statusWith({ isBuffering: false, playing: false }))
+
+    expect(callbacks.onAudioInterruption.mock.calls).toEqual([[false], [true]])
+  })
+
+  test('closes the window on didJustFinish', () => {
+    const callbacks = createCallbacks()
+    const { handleStatus } = createPlaylistStatusHandler(callbacks)
+
+    handleStatus(statusWith({ playing: true }))
+    callbacks.onAudioInterruption.mockClear()
+
+    markSourceSwapInFlight()
+    handleStatus(statusWith({ isBuffering: true, isLoaded: true, playing: false }))
+    handleStatus(
+      statusWith({
+        currentTime: 120,
+        didJustFinish: true,
+        duration: 120,
+        isBuffering: true,
+        isLoaded: true,
+        playing: false,
+      }),
+    )
+    callbacks.onAudioInterruption.mockClear()
+
+    handleStatus(statusWith({ currentIndex: 1, playing: true }))
+    handleStatus(statusWith({ currentIndex: 1, playing: false }))
+
+    expect(callbacks.onAudioInterruption.mock.calls).toEqual([[false], [true]])
   })
 })
 

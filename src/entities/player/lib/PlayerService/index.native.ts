@@ -58,8 +58,8 @@ export class PlayerService {
     return replaceQueueTrack(audioUrl, initialPositionMs)
   }
 
-  public pause = async (pauseType?: 'auto'): Promise<void> => {
-    if (pauseType === 'auto') void setPauseTypeAction(ctx, 'auto')
+  public pause = async (pauseType?: 'auto' | 'manual'): Promise<void> => {
+    void setPauseTypeAction(ctx, pauseType === 'auto' ? 'auto' : 'manual')
     await playbackController.pause(playlistEngine.getPlaylist())
   }
 

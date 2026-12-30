@@ -7,6 +7,7 @@ const CACHED_URI = 'file:///data/cache/audio.mp3'
 
 const mockGetCachedUri = jest.fn<Promise<null | string>, [string]>()
 const mockGetCurrentIndex = jest.fn<number, []>()
+const mockGetStatus = jest.fn<{ isPlaying: boolean }, []>()
 const mockGetTrackAt = jest.fn<{ audioUrl: string } | null, [number]>()
 
 jest.mock('entities/offline-cache/@x/player', () => ({
@@ -19,6 +20,7 @@ jest.mock('entities/offline-cache/@x/player', () => ({
 jest.mock('./PlaylistEngine', () => ({
   playlistEngine: {
     getCurrentIndex: () => mockGetCurrentIndex(),
+    getStatus: () => mockGetStatus(),
     getTrackAt: (index: number) => mockGetTrackAt(index),
   },
 }))
@@ -37,6 +39,7 @@ describe('resumeWithSourceSwap', () => {
     positionAtom(ctx, 0)
     mockGetCachedUri.mockResolvedValue(null)
     mockGetCurrentIndex.mockReturnValue(-1)
+    mockGetStatus.mockReturnValue({ isPlaying: false })
     mockGetTrackAt.mockReturnValue(null)
   })
 
@@ -66,7 +69,7 @@ describe('resumeWithSourceSwap', () => {
     expect(player.swapSource).not.toHaveBeenCalled()
   })
 
-  test('cached + current source partial file:// → swaps to the final file then plays', async () => {
+  test('cached + current source partial file://, engine paused → swaps to the final file then plays', async () => {
     const player = createPlayerStub()
     mockGetCachedUri.mockResolvedValue('file:///data/cache/audio-final.mp3')
     player.getCurrentSourceUri.mockReturnValue('file:///data/cache/audio-hash.cache.mp3')
@@ -78,7 +81,7 @@ describe('resumeWithSourceSwap', () => {
     expect(player.play).toHaveBeenCalledTimes(1)
   })
 
-  test('cached + current source network URL → swaps to the cached file then plays', async () => {
+  test('cached + current source network URL, engine paused → swaps to the cached file then plays', async () => {
     const player = createPlayerStub()
     mockGetCachedUri.mockResolvedValue(CACHED_URI)
     player.getCurrentSourceUri.mockReturnValue(AUDIO_URL)
@@ -90,7 +93,7 @@ describe('resumeWithSourceSwap', () => {
     expect(player.play).toHaveBeenCalledTimes(1)
   })
 
-  test('cached + current source null → swaps then plays', async () => {
+  test('cached + current source null, engine paused → swaps then plays', async () => {
     const player = createPlayerStub()
     mockGetCachedUri.mockResolvedValue(CACHED_URI)
     player.getCurrentSourceUri.mockReturnValue(null)
@@ -99,6 +102,55 @@ describe('resumeWithSourceSwap', () => {
 
     expect(player.swapSource).toHaveBeenCalledWith(CACHED_URI, 0)
     expect(player.play).toHaveBeenCalledTimes(1)
+  })
+
+  test.each([
+    { cached: CACHED_URI, current: 'file:///c/a.cache.mp3', name: 'partial cache mismatch' },
+    { cached: CACHED_URI, current: AUDIO_URL, name: 'network → cache mismatch' },
+    { cached: CACHED_URI, current: null, name: 'null current source' },
+    { cached: null, current: CACHED_URI, name: 'stale file:// source with empty cache' },
+  ])(
+    'engine live status isPlaying=true → no-op on $name (no swap, no play)',
+    async ({ cached, current }) => {
+      mockGetStatus.mockReturnValue({ isPlaying: true })
+      mockGetCachedUri.mockResolvedValue(cached)
+      const player = createPlayerStub()
+      player.getCurrentSourceUri.mockReturnValue(current)
+
+      await resumeWithSourceSwap(player, AUDIO_URL)
+
+      expect(player.swapSource).not.toHaveBeenCalled()
+      expect(player.play).not.toHaveBeenCalled()
+    },
+  )
+
+  test('single-flight: concurrent calls share one promise and swap at most once', async () => {
+    let resolveCache: (value: null | string) => void = () => {}
+    mockGetCachedUri.mockImplementation(
+      () =>
+        new Promise<null | string>(resolve => {
+          resolveCache = resolve
+        }),
+    )
+    const player = createPlayerStub()
+    player.getCurrentSourceUri.mockReturnValue(AUDIO_URL)
+
+    const first = resumeWithSourceSwap(player, AUDIO_URL)
+    const second = resumeWithSourceSwap(player, AUDIO_URL)
+
+    expect(second).toBe(first)
+
+    resolveCache(CACHED_URI)
+    await Promise.all([first, second])
+
+    expect(player.swapSource).toHaveBeenCalledTimes(1)
+    expect(player.play).toHaveBeenCalledTimes(1)
+
+    // In-flight slot is released after settle: a later resume runs normally again.
+    mockGetCachedUri.mockResolvedValue(CACHED_URI)
+    await resumeWithSourceSwap(player, AUDIO_URL)
+
+    expect(player.swapSource).toHaveBeenCalledTimes(2)
   })
 
   test('getCachedUri rejects → only play called', async () => {
