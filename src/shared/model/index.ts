@@ -61,4 +61,5 @@ export {
   resolveOtaForegroundCheckOutcome,
 } from './updateOtaForegroundCheck'
 export { checkAndDownloadOtaUpdate } from './updateOtaStatus'
+export { decideReleaseForegroundCheck, RELEASE_CHECK_PERIOD_MS } from './updateReleaseCheckGate'
 export { webUpdateModalVisibleAtom } from './webUpdateVisibility'

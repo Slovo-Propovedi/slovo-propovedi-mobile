@@ -6,7 +6,11 @@ import { SettingsHeaderMenu } from 'pages/settings'
 import { useHardwareBackCascade, useLaunchBarState } from 'widgets/expandable-player'
 import { RootOverlays } from 'widgets/root-overlays'
 import { HeaderBackButton } from 'widgets/sub-screen-header-back'
-import { useOtaAutoApply, useOtaForegroundCheck } from 'features/app-update'
+import {
+  useOtaAutoApply,
+  useOtaForegroundCheck,
+  useReleaseForegroundCheck,
+} from 'features/app-update'
 import { useOfflineRegistrySync } from 'features/offline-sermons'
 import {
   HelpHeaderButton,
@@ -59,6 +63,7 @@ const RootLayout = () => {
   useForegroundPlaybackReconcile()
   useOtaAutoApply()
   useOtaForegroundCheck()
+  useReleaseForegroundCheck()
   useFeatureFlagsRefetchOnForeground()
   useOfflineRegistrySync()
   useColdStartLinkRecovery()
