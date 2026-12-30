@@ -1,13 +1,14 @@
 import { type AudioPlaylist } from 'expo-audio'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { type RepeatMode, setIsBufferingAction, setPositionAction } from '../../model'
-import { setPauseTypeAction } from '../../pauseType'
 import { type PlaybackRate } from '../../playback-rate'
 import { setIsStalledOfflineAction } from '../stalledOffline'
 import { audioEffectsAttach } from './native/audioEffectsAttach'
 import { audioModeManager } from './native/AudioModeManager'
+import { disarmResumeIntent } from './native/disarmResumeIntent'
 import { lockScreenControls } from './native/LockScreenControls'
 import { mapRepeatMode } from './native/mapRepeatMode'
+import { pausePlayback } from './native/pausePlayback'
 import { playbackController } from './native/PlaybackController'
 import { createPlayerServiceCallbacks } from './native/playerServiceCallbacks'
 import { playlistEngine } from './native/PlaylistEngine'
@@ -58,10 +59,7 @@ export class PlayerService {
     return replaceQueueTrack(audioUrl, initialPositionMs)
   }
 
-  public pause = async (pauseType?: 'auto' | 'manual'): Promise<void> => {
-    void setPauseTypeAction(ctx, pauseType === 'auto' ? 'auto' : 'manual')
-    await playbackController.pause(playlistEngine.getPlaylist())
-  }
+  public pause = (pauseType?: 'auto' | 'manual'): Promise<void> => pausePlayback(pauseType)
 
   public play = (): Promise<void> => playbackController.play(playlistEngine.getPlaylist())
 
@@ -105,6 +103,7 @@ export class PlayerService {
     // Suppress the post-stop playing→false edge: it must not re-arm auto-pause.
     this.statusMuted = true
     await playbackController.stop(playlistEngine.getPlaylist())
+    disarmResumeIntent()
   }
 
   public unload = async (): Promise<void> => {

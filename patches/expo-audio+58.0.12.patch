@@ -1,5 +1,5 @@
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce..7c2d933 100644
+index 6c81fce..c8fa779 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -8,8 +8,12 @@ import android.content.pm.PackageManager
@@ -244,7 +244,7 @@ index 6c81fce..7c2d933 100644
        }.set { playlist, mode: LoopMode ->
          runOnMain {
            playlist.loopMode = mode
-@@ -1035,7 +1159,11 @@ class AudioModule : Module() {
+@@ -1035,12 +1159,25 @@ class AudioModule : Module() {
  
        Function("pause") { playlist: AudioPlaylist ->
          runOnMain {
@@ -252,12 +252,26 @@ index 6c81fce..7c2d933 100644
 +          // PATCH(patch-package): keep a system-armed focus-resume intent (isPaused=true
 +          // set by the LOSS/LOSS_TRANSIENT focus branches). The JS auto-pause that follows
 +          // a system interruption must not clear it, or the GAIN branch (call end) can
-+          // never resume playback. User pauses never have the intent armed, so no
-+          // spurious resume is possible.
++          // never resume playback. A manual user pause/stop clears the intent through the
++          // explicit disarmResume function below; auto-pause keeps it armed.
            playlist.ref.pause()
            releaseAudioFocusIfUnused()
          }
-@@ -1179,12 +1307,22 @@ class AudioModule : Module() {
+       }
+ 
++      // PATCH(patch-package): explicit disarm for a manual user pause/stop - the only
++      // path allowed to cancel a system-armed focus-resume intent (auto-pause keeps it).
++      Function("disarmResume") { playlist: AudioPlaylist ->
++        runOnMain {
++          playlist.isPaused = false
++          releaseAudioFocusIfUnused()
++        }
++      }
++
+       Function("next") { playlist: AudioPlaylist ->
+         runOnMain {
+           playlist.next()
+@@ -1179,12 +1316,22 @@ class AudioModule : Module() {
  
    @Suppress("DEPRECATION")
    private fun updatePlaySoundThroughEarpiece(playThroughEarpiece: Boolean) {
@@ -491,7 +505,7 @@ index 332b0c2..b5d21f6 100644
 +    } | null;
  };
 diff --git a/node_modules/expo-audio/build/AudioModule.types.d.ts b/node_modules/expo-audio/build/AudioModule.types.d.ts
-index 0d63c9b..8bcb380 100644
+index 0d63c9b..a858fa4 100644
 --- a/node_modules/expo-audio/build/AudioModule.types.d.ts
 +++ b/node_modules/expo-audio/build/AudioModule.types.d.ts
 @@ -318,6 +318,8 @@ export type AudioPlaylistEvents = {
@@ -503,6 +517,18 @@ index 0d63c9b..8bcb380 100644
      }): void;
  };
  export declare class AudioPlaylist extends SharedObject<AudioPlaylistEvents> {
+@@ -391,6 +393,11 @@ export declare class AudioPlaylist extends SharedObject<AudioPlaylistEvents> {
+      * Pause playback.
+      */
+     pause(): void;
++    /**
++     * Clear a system-armed focus-resume intent for a manual pause/stop.
++     * PATCH(patch-package): absent on binaries built without the patch.
++     */
++    disarmResume(): void;
+     /**
+      * Skip to the next track in the playlist.
+      * If at the end of the playlist and loop mode is 'all', wraps to the first track.
 diff --git a/node_modules/expo-audio/ios/AudioPlaylist.swift b/node_modules/expo-audio/ios/AudioPlaylist.swift
 index 38e158f..d82cf56 100644
 --- a/node_modules/expo-audio/ios/AudioPlaylist.swift
@@ -583,7 +609,7 @@ index fe5f5c3..d62af35 100644
 +  } | null;
  };
 diff --git a/node_modules/expo-audio/src/AudioModule.types.ts b/node_modules/expo-audio/src/AudioModule.types.ts
-index 3194a8e..ba467a6 100644
+index 3194a8e..53a7ae7 100644
 --- a/node_modules/expo-audio/src/AudioModule.types.ts
 +++ b/node_modules/expo-audio/src/AudioModule.types.ts
 @@ -391,7 +391,12 @@ export type AudioPlaylistEvents = {
@@ -600,3 +626,16 @@ index 3194a8e..ba467a6 100644
  };
  
  export declare class AudioPlaylist extends SharedObject<AudioPlaylistEvents> {
+@@ -482,6 +487,12 @@ export declare class AudioPlaylist extends SharedObject<AudioPlaylistEvents> {
+    */
+   pause(): void;
+ 
++  /**
++   * Clear a system-armed focus-resume intent for a manual pause/stop.
++   * PATCH(patch-package): absent on binaries built without the patch.
++   */
++  disarmResume(): void;
++
+   /**
+    * Skip to the next track in the playlist.
+    * If at the end of the playlist and loop mode is 'all', wraps to the first track.

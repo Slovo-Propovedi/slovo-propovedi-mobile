@@ -1,5 +1,6 @@
 import { type AudioPlaylist } from 'expo-audio'
 import { ctx } from 'shared/lib/reatom-ctx'
+import { reportError } from 'shared/model/error-dialog'
 import {
   currentAudioAtom,
   currentPlaylistAtom,
@@ -22,9 +23,12 @@ jest.mock('./native/queueLoader', () => ({
   replaceQueueTrack: jest.fn(),
 }))
 
+jest.mock('shared/model/error-dialog', () => ({ reportError: jest.fn() }))
+
 jest.mock('./native/PlaylistEngine', () => ({
   playlistEngine: {
     destroy: jest.fn(),
+    disarmResume: jest.fn(),
     getCurrentIndex: jest.fn(),
     getCurrentSourceUri: jest.fn(),
     getPlaylist: jest.fn(),
@@ -333,5 +337,58 @@ describe('PlayerService.pause pauseType authority (#80)', () => {
     await flushMicrotasks()
 
     expect(ctx.get(pauseTypeAtom)).toBe('manual')
+  })
+})
+
+describe('PlayerService disarmResume on manual pause/stop (#80)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockedEngine.disarmResume.mockImplementation(() => undefined)
+    mockedEngine.getPlaylist.mockReturnValue(createPlaylistStub())
+    jest.spyOn(playbackController, 'pause').mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('manual pause() disarms the native focus-resume intent', async () => {
+    await playerService.pause()
+
+    expect(mockedEngine.disarmResume).toHaveBeenCalledTimes(1)
+  })
+
+  test('auto pause("auto") keeps the native focus-resume intent armed', async () => {
+    await playerService.pause('auto')
+
+    expect(mockedEngine.disarmResume).not.toHaveBeenCalled()
+  })
+
+  test('stop() disarms the native focus-resume intent', async () => {
+    jest.spyOn(playbackController, 'stop').mockResolvedValue(undefined)
+
+    await playerService.stop()
+
+    expect(mockedEngine.disarmResume).toHaveBeenCalledTimes(1)
+  })
+
+  // Runs last in this file: the warn-once flag is module-level state.
+  test('old native binary (disarmResume throws) warns once per session and never reports an error', async () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const absentMethodError = new TypeError('playlist.disarmResume is not a function')
+    mockedEngine.disarmResume.mockImplementation(() => {
+      throw absentMethodError
+    })
+
+    await playerService.pause()
+    await playerService.pause()
+    await playerService.pause('auto')
+
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[player] disarmResume unavailable (old native binary?) — resume intent stays armed',
+      absentMethodError.message,
+    )
+    expect(jest.mocked(reportError)).not.toHaveBeenCalled()
   })
 })

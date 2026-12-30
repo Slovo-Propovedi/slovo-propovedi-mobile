@@ -49,6 +49,15 @@ class PlaylistEngine {
 
   public pause = (): void => withPlaylist(this.state.playlist, playlist => playlist.pause())
 
+  // Deliberately bypasses withPlaylist: its catch would reportError on every
+  // manual pause of an old native binary. The error reaches the caller
+  // (PlayerService), which degrades with a single console warning.
+  public disarmResume = (): void => {
+    const playlist = this.state.playlist
+    if (!playlist) return
+    playlist.disarmResume()
+  }
+
   public destroy = (): void => destroyQueue(this.state)
 
   public getPlaylist = (): AudioPlaylist | null => this.state.playlist
