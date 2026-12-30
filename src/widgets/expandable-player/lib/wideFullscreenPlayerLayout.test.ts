@@ -1,4 +1,5 @@
 import {
+  getWideFullscreenColumnWidth,
   getWideQueueContentShiftX,
   getWideQueueLayerShiftX,
   getWideQueuePanelTranslateX,
@@ -52,6 +53,28 @@ describe('getWideQueueLayerShiftX', () => {
 describe('WIDE_FULLSCREEN_COLUMN_WIDTH', () => {
   test('caps the wide fullscreen controls column at 600dp', () => {
     expect(WIDE_FULLSCREEN_COLUMN_WIDTH).toBe(600)
+  })
+})
+
+describe('getWideFullscreenColumnWidth', () => {
+  const GUTTERS = 2 * 32
+
+  test('fits the column beside the panel on medium windows', () => {
+    for (const windowWidth of [768, 960, 1024])
+      expect(getWideFullscreenColumnWidth(windowWidth)).toBe(
+        windowWidth - getWideQueuePanelWidth(windowWidth) - GUTTERS,
+      )
+  })
+
+  test('caps the column at 600dp on large windows', () => {
+    expect(getWideFullscreenColumnWidth(1440)).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH)
+    expect(getWideFullscreenColumnWidth(2000)).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH)
+  })
+
+  test('floors the column at 320dp on tiny windows', () => {
+    expect(getWideFullscreenColumnWidth(600)).toBe(320)
+    expect(getWideFullscreenColumnWidth(300)).toBe(320)
+    expect(getWideFullscreenColumnWidth(0)).toBe(320)
   })
 })
 

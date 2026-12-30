@@ -2,6 +2,8 @@ import { Platform, View, type ViewInstance } from 'react-native'
 import { isSyntheticPlaylist } from 'entities/player'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useFocusTarget, useFocusTargetRegistration } from 'shared/lib/list-navigation'
+import { getWideFullscreenColumnWidth } from '../../lib/wideFullscreenPlayerLayout'
+import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { BoundaryHint } from './BoundaryHint'
 import { getControlsSectionFocus } from './controlsSectionFocus'
 import { PlayerActionsRow } from './PlayerActionsRow'
@@ -35,6 +37,7 @@ export const PlayerControlsContent = ({
   tapSeek,
   visualState,
 }: PlayerControlsSectionProps) => {
+  const { width: windowWidth } = usePlayerWindowSize()
   // In list mode the button turns the queue back into the cover, so it stays
   // enabled even for a synthetic context that has no playlist to open.
   const canOpenPlaylist = listMode || !isSyntheticPlaylist(playlist, audio.id)
@@ -56,7 +59,10 @@ export const PlayerControlsContent = ({
   return (
     <View
       pointerEvents='box-none'
-      style={[styles.controlsColumn, isWide && styles.wideControlsColumn]}
+      style={[
+        styles.controlsColumn,
+        isWide && { maxWidth: getWideFullscreenColumnWidth(windowWidth) },
+      ]}
     >
       {showTrackInfo && <TrackInfoRow styles={styles} />}
       <PlayerProgressSection

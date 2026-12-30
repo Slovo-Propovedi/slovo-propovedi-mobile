@@ -11,6 +11,7 @@ import {
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { getFullscreenFavoritesRect } from '../../lib/queueMorphGeometry'
 import {
+  getWideFullscreenColumnWidth,
   getWideQueueContentShiftX,
   getWideQueuePanelWidth,
   WIDE_FULLSCREEN_ARTWORK_MAX,
@@ -18,9 +19,11 @@ import {
 } from '../../lib/wideFullscreenPlayerLayout'
 import { getExpandArtworkFlightFromChannels } from '../ExpandablePlayer/getExpandArtworkFlightFromChannels'
 import { getExpandTitleFlightFromChannels } from '../ExpandablePlayer/getExpandTitleFlightFromChannels'
+import { getFullscreenTransportGeometry } from '../ExpandablePlayer/getFullscreenTransportGeometry'
 import { headerControlTop } from './expandedControlsStyles'
 import { expandedLayoutStyles } from './expandedLayoutStyles'
 import { FAVORITE_CLUSTER_WIDTH } from './favoriteButtonStyles'
+import { playerLateralGutterEdge } from './playerLateralGutter'
 import { getFullscreenMiddleArea } from './useFullscreenCollapseStyles'
 
 describe('fullscreen artwork square', () => {
@@ -80,53 +83,59 @@ describe('fullscreen artwork square', () => {
     expect(wide.titleSlotWidth).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH - FAVORITE_CLUSTER_WIDTH)
   })
 
-  test('caps the native-wide title and favorites slots inside the centered 600 column', () => {
-    const middle = getFullscreenMiddleArea({ height: 600, width: 960 }, 20, 1)
-    const fit = getFullscreenArtworkFit({
-      fontScale: 1,
-      insetsLeft: 0,
-      insetsRight: 0,
-      insetsTop: 0,
-      middleAreaHeight: middle.height,
-      wide: true,
-      width: 960,
-    })
-    const columnLeft = (960 - WIDE_FULLSCREEN_COLUMN_WIDTH) / 2
-    const columnRight = columnLeft + WIDE_FULLSCREEN_COLUMN_WIDTH
-    const favorites = getFullscreenFavoritesRect({
-      fontScale: 1,
-      fullScreenHeight: 600,
-      insetsLeft: 0,
-      insetsRight: 0,
-      insetsTop: 0,
-      screenWidth: 960,
-      wide: true,
-      wideBottomInset: 20,
-    })
+  test.each([768, 960, 1024, 1440])(
+    '%i: wide slots stay in the dynamic column and clear the open queue panel',
+    WINDOW_WIDTH => {
+      const WINDOW_HEIGHT = 600
+      const wideBottomInset = 20
+      const gutter = playerLateralGutterEdge(0)
+      const columnWidth = getWideFullscreenColumnWidth(WINDOW_WIDTH)
+      const columnLeft = (WINDOW_WIDTH - columnWidth) / 2
+      const columnRight = columnLeft + columnWidth
+      const middle = getFullscreenMiddleArea(
+        { height: WINDOW_HEIGHT, width: WINDOW_WIDTH },
+        wideBottomInset,
+        1,
+      )
+      const fit = getFullscreenArtworkFit({
+        fontScale: 1,
+        insetsLeft: 0,
+        insetsRight: 0,
+        insetsTop: 0,
+        middleAreaHeight: middle.height,
+        wide: true,
+        width: WINDOW_WIDTH,
+      })
+      const favorites = getFullscreenFavoritesRect({
+        fontScale: 1,
+        fullScreenHeight: WINDOW_HEIGHT,
+        insetsLeft: 0,
+        insetsRight: 0,
+        insetsTop: 0,
+        screenWidth: WINDOW_WIDTH,
+        wide: true,
+        wideBottomInset,
+      })
+      const transport = getFullscreenTransportGeometry({
+        bottomInset: wideBottomInset,
+        fullScreenHeight: WINDOW_HEIGHT,
+        insetsLeft: 0,
+        insetsRight: 0,
+        screenWidth: WINDOW_WIDTH,
+        wide: true,
+      })
+      const panelWidth = getWideQueuePanelWidth(WINDOW_WIDTH)
+      const shiftedRight = columnRight + getWideQueueContentShiftX(1, panelWidth)
 
-    expect(fit.titleSlotLeft).toBe(columnLeft)
-    expect(fit.titleSlotLeft + fit.titleSlotWidth + FAVORITE_CLUSTER_WIDTH).toBe(columnRight)
-    expect(favorites.left).toBeGreaterThanOrEqual(columnLeft)
-    expect(favorites.left + favorites.width).toBe(columnRight)
-  })
-
-  test('keeps the wide favorites cluster clear of the open queue panel', () => {
-    const WINDOW_WIDTH = 1136
-    const favorites = getFullscreenFavoritesRect({
-      fontScale: 1,
-      fullScreenHeight: 744,
-      insetsLeft: 0,
-      insetsRight: 0,
-      insetsTop: 0,
-      screenWidth: WINDOW_WIDTH,
-      wide: true,
-      wideBottomInset: 20,
-    })
-    const panelWidth = getWideQueuePanelWidth(WINDOW_WIDTH)
-    const shiftedRight = favorites.left + favorites.width + getWideQueueContentShiftX(1, panelWidth)
-
-    expect(shiftedRight).toBeLessThan(WINDOW_WIDTH - panelWidth)
-  })
+      expect(fit.titleSlotLeft).toBe(columnLeft)
+      expect(favorites.left).toBeGreaterThanOrEqual(columnLeft)
+      expect(favorites.left + favorites.width).toBe(columnRight)
+      expect(transport.contentLeft).toBe(columnLeft)
+      expect(transport.contentWidth).toBe(columnWidth)
+      expect(transport.contentLeft + transport.contentWidth).toBe(columnRight)
+      expect(shiftedRight + gutter).toBeLessThanOrEqual(WINDOW_WIDTH - panelWidth)
+    },
+  )
 
   test('offers a wide artwork slot cap matching the wide fit maximum', () => {
     expect(StyleSheet.flatten(expandedLayoutStyles.fullscreenArtworkWide)?.maxWidth).toBe(

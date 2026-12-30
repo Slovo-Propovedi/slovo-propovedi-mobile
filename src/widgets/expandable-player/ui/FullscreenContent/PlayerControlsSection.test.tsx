@@ -18,7 +18,10 @@ import {
   withAlpha,
 } from 'shared/ui/theme'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
-import { WIDE_FULLSCREEN_COLUMN_WIDTH } from '../../lib/wideFullscreenPlayerLayout'
+import {
+  getWideFullscreenColumnWidth,
+  WIDE_FULLSCREEN_COLUMN_WIDTH,
+} from '../../lib/wideFullscreenPlayerLayout'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles, PLAYER_ROWS_GAP } from './expandedControlsStyles'
@@ -44,6 +47,11 @@ const ACTIVE_CIRCLE_FILL = withAlpha('#ffffff', 0.5)
 jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
 
 let mockIsWideLayout = false
+let mockWindowWidth = 1440
+
+jest.mock('../../model/usePlayerWindowSize', () => ({
+  usePlayerWindowSize: () => ({ fontScale: 1, height: 900, width: mockWindowWidth }),
+}))
 
 jest.mock('shared/ui/layout', () => ({
   ...jest.requireActual('shared/ui/layout'),
@@ -508,6 +516,10 @@ describe('<PlayerControlsSection> playlist toggle outside list mode', () => {
 describe('<PlayerControlsSection> wide controls column', () => {
   const insets = { left: 0, right: 0 }
 
+  beforeEach(() => {
+    mockWindowWidth = 1440
+  })
+
   test('caps the whole controls column from the threaded wide flag and centers it', async () => {
     // The content must trust the threaded prop, not re-derive the layout:
     // the hook mock stays false while the prop is true.
@@ -526,6 +538,20 @@ describe('<PlayerControlsSection> wide controls column', () => {
     expect(style?.width).toBe('100%')
     expect(style?.alignSelf).toBe('center')
     // One coherent column wraps the progress block and the transport/actions.
+    expect(capped).toHaveLength(1)
+  })
+
+  test('narrows the wide column to fit beside the queue panel on medium windows', async () => {
+    mockWindowWidth = 960
+    await renderSection(insets, PLAYLIST, jest.fn(), false, true, undefined, makeMutable(1), true)
+
+    const expectedWidth = getWideFullscreenColumnWidth(mockWindowWidth)
+    const capped =
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.maxWidth === expectedWidth,
+      ) ?? []
+
+    expect(expectedWidth).toBeLessThan(WIDE_FULLSCREEN_COLUMN_WIDTH)
     expect(capped).toHaveLength(1)
   })
 

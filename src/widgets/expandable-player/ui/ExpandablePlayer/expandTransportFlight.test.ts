@@ -4,7 +4,7 @@ import { INDENTS, MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/theme'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { getMiniPlayerGeometry } from '../../lib/getMiniPlayerGeometry'
 import { blendPillGroupValue, getPillGroupReveal } from '../../lib/pillGroupPose'
-import { WIDE_FULLSCREEN_COLUMN_WIDTH } from '../../lib/wideFullscreenPlayerLayout'
+import { getWideFullscreenColumnWidth } from '../../lib/wideFullscreenPlayerLayout'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { PLAYER_ROWS_GAP } from '../FullscreenContent/expandedControlsStyles'
 import { getExpandTitleEase, getExpandTitleScaleEase } from './expandTitleEase'
@@ -163,7 +163,7 @@ describe('getFullscreenTransportGeometry', () => {
     expect(geometry.sideOffset).toBeCloseTo(expected.sideOffset, 9)
   })
 
-  test('caps the wide transport row at the centered 600 column on native-wide', () => {
+  test('caps the wide transport row at the dynamic column beside the queue panel', () => {
     const WIDE_INSET = 12
     const geometry = getFullscreenTransportGeometry({
       bottomInset: BOTTOM_INSET,
@@ -174,12 +174,13 @@ describe('getFullscreenTransportGeometry', () => {
       wide: true,
     })
     const gutter = 32
+    const columnWidth = getWideFullscreenColumnWidth(WIDE_WIDTH)
     const parentWidth = WIDE_WIDTH - (gutter + WIDE_INSET) - gutter
-    const expectedLeft = gutter + WIDE_INSET + (parentWidth - WIDE_FULLSCREEN_COLUMN_WIDTH) / 2
+    const expectedLeft = gutter + WIDE_INSET + (parentWidth - columnWidth) / 2
 
-    expect(geometry.contentWidth).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH)
+    expect(geometry.contentWidth).toBe(columnWidth)
     expect(geometry.contentLeft).toBeCloseTo(expectedLeft, 9)
-    expect(geometry.centerX).toBeCloseTo(expectedLeft + WIDE_FULLSCREEN_COLUMN_WIDTH / 2, 9)
+    expect(geometry.centerX).toBeCloseTo(expectedLeft + columnWidth / 2, 9)
   })
 })
 

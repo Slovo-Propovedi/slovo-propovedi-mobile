@@ -5,7 +5,7 @@ import { INDENTS } from 'shared/ui/theme'
 // rows), so the bar, the times, the title and the list content all line up on
 // the same left/right edges. 32 (INDENTS.highest) is the user's final value:
 // content sits close to the screen edge without hugging it.
-const PLAYER_LATERAL_GUTTER = INDENTS.highest
+export const PLAYER_LATERAL_GUTTER = INDENTS.highest
 
 /**
  * Shared gutter plus one lateral safe-area inset.

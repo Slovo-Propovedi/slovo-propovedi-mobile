@@ -1,6 +1,6 @@
 import { APP_MAX_CONTENT_WIDTH, PLAYER_TRANSPORT_SLOTS } from 'shared/ui/layout'
 import { MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/theme'
-import { WIDE_FULLSCREEN_COLUMN_WIDTH } from '../../lib/wideFullscreenPlayerLayout'
+import { getWideFullscreenColumnWidth } from '../../lib/wideFullscreenPlayerLayout'
 import { PLAYER_ROWS_GAP } from '../FullscreenContent/expandedControlsStyles'
 import { playerLateralGutterEdge } from '../FullscreenContent/playerLateralGutter'
 
@@ -46,7 +46,7 @@ export const getFullscreenTransportGeometry = ({
   const gutterLeft = playerLateralGutterEdge(insetsLeft)
   const gutterRight = playerLateralGutterEdge(insetsRight)
   const parentWidth = Math.max(0, screenWidth - gutterLeft - gutterRight)
-  const columnCap = wide ? WIDE_FULLSCREEN_COLUMN_WIDTH : APP_MAX_CONTENT_WIDTH
+  const columnCap = wide ? getWideFullscreenColumnWidth(screenWidth) : APP_MAX_CONTENT_WIDTH
   const contentWidth = columnCap == null ? parentWidth : Math.min(parentWidth, columnCap)
   const contentLeft = gutterLeft + (parentWidth - contentWidth) / 2
   const centerX = contentLeft + contentWidth / 2
