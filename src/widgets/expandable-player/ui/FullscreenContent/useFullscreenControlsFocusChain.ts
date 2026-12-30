@@ -1,6 +1,10 @@
+import { useAtom } from '@reatom/npm-react'
 import { useCallback, useMemo, useState } from 'react'
 import { findNodeHandle, type ViewInstance } from 'react-native'
+import { useFocusTarget } from 'shared/lib/list-navigation'
 import { isTVPlatform } from 'shared/lib/tv'
+import { useIsWideLayout } from 'shared/ui/layout'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { buildFullscreenControlsFocus } from './fullscreenControlsFocus.chain'
 import { makeSlotCallback } from './fullscreenControlsFocus.lib'
 import {
@@ -12,7 +16,9 @@ import {
  * Strict vertical focus chain of the fullscreen player controls: favorites
  * cluster -> progress bar -> duration label -> transport trio -> actions row,
  * plus each horizontal row. Explicit nextFocus links replace native spatial
- * search, which skipped the progress bar and the duration label.
+ * search, which skipped the progress bar and the duration label. On the wide
+ * layout with the queue panel open, the actions row's outer edge routes into
+ * the panel's list container instead of clamping to itself.
  * @param enabled - Whether the chain should wire native focus targets.
  * @returns Focus targets per control and access to a registered node.
  */
@@ -58,5 +64,10 @@ export const useFullscreenControlsFocusChain = (enabled: boolean): FullscreenCon
     (slot: FullscreenControlSlot): null | ViewInstance => (enabled ? (nodes[slot] ?? null) : null),
     [enabled, nodes],
   )
-  return buildFullscreenControlsFocus({ enabled, getNode, refs, tags })
+  const isWide = useIsWideLayout()
+  const [showPlaylist] = useAtom(showPlaylistAtom)
+  const sheetListTarget = useFocusTarget('sheetList')
+  const panelEntry = enabled && isWide && showPlaylist ? sheetListTarget : undefined
+
+  return buildFullscreenControlsFocus({ enabled, getNode, panelEntry, refs, tags })
 }

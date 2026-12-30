@@ -1,12 +1,24 @@
 import { act } from '@testing-library/react-native'
-import { renderHookWithProviders } from 'shared/mocks'
+import { Platform } from 'react-native'
+import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
+import { getSharedTestCtx, renderHookWithProviders } from 'shared/mocks'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { useFullscreenControlsFocusChain } from './useFullscreenControlsFocusChain'
 
 let mockIsTVPlatform = true
+let mockIsWideLayout = false
 const mockFindNodeHandle = jest.fn<null | number, [unknown]>(() => null)
 
 jest.mock('shared/lib/tv', () => ({
   isTVPlatform: () => mockIsTVPlatform,
+}))
+
+jest.mock('shared/ui/layout', () => ({
+  useIsWideLayout: () => mockIsWideLayout,
+}))
+
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
 }))
 
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
@@ -111,5 +123,79 @@ describe('useFullscreenControlsFocusChain', () => {
 
     expect(mockFindNodeHandle).not.toHaveBeenCalled()
     expect(result.current.getNode('playlist')).toBeNull()
+  })
+})
+
+const PANEL_ENTRY_TAG = 55
+
+const renderChainWithPanel = async () => {
+  const { result } = await renderHookWithProviders(() => ({
+    chain: useFullscreenControlsFocusChain(true),
+    registerSheetList: useFocusTargetRegistration('sheetList'),
+  }))
+  for (const slot of Object.keys(SLOT_IDS) as Slot[]) {
+    const ref = result.current.chain[slot]?.ref
+    if (typeof ref !== 'function') throw new Error(`missing ref for ${slot}`)
+    await act(async () => {
+      ref({ testId: SLOT_IDS[slot] } as never)
+    })
+  }
+  await act(async () => {
+    result.current.registerSheetList({ testId: PANEL_ENTRY_TAG } as never)
+  })
+
+  return result
+}
+
+describe('useFullscreenControlsFocusChain on the wide queue panel', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    mockIsTVPlatform = true
+    mockIsWideLayout = true
+    showPlaylistAtom(getSharedTestCtx(), true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    mockFindNodeHandle.mockReset()
+    mockFindNodeHandle.mockImplementation(
+      (node: unknown) => (node as { testId?: number } | null)?.testId ?? null,
+    )
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('routes the last actions stop Right/Down into the open queue panel', async () => {
+    const result = await renderChainWithPanel()
+    const chain = { current: result.current.chain }
+
+    expect(links(chain, 'menu')).toMatchObject({
+      down: PANEL_ENTRY_TAG,
+      left: SLOT_IDS.playlist,
+      right: PANEL_ENTRY_TAG,
+      up: SLOT_IDS.next,
+    })
+    expect(links(chain, 'repeat')).toMatchObject({ right: SLOT_IDS.playlist })
+    expect(links(chain, 'playlist')).toMatchObject({ right: SLOT_IDS.menu })
+  })
+
+  test('keeps the menu clamped while the queue panel is closed', async () => {
+    showPlaylistAtom(getSharedTestCtx(), false)
+    const result = await renderChainWithPanel()
+
+    expect(links({ current: result.current.chain }, 'menu')).toMatchObject({
+      down: SLOT_IDS.menu,
+      right: SLOT_IDS.menu,
+    })
+  })
+
+  test('keeps the narrow actions row clamped even with the queue open', async () => {
+    mockIsWideLayout = false
+    const result = await renderChainWithPanel()
+
+    expect(links({ current: result.current.chain }, 'menu')).toMatchObject({
+      down: SLOT_IDS.menu,
+      right: SLOT_IDS.menu,
+    })
   })
 })

@@ -53,4 +53,23 @@ describe('usePlaylistInlineListFocusLayer', () => {
 
     expect(ctx.get(model.enteredAtom)).toBe(true)
   })
+
+  test('reopening the still-mounted wide panel starts from a clean focus memory', async () => {
+    const model = createListFocusModel(2)
+    await renderLayer(model)
+    model.enter(ctx, 1)
+    expect(ctx.get(model.lastFocusedAtom)).toBe(1)
+
+    await act(async () => {
+      showPlaylistAtom(ctx, false)
+    })
+    expect(ctx.get(model.lastFocusedAtom)).toBeNull()
+
+    await act(async () => {
+      showPlaylistAtom(ctx, true)
+      model.enter(ctx)
+    })
+
+    expect(ctx.get(model.focusedIndexAtom)).toBe(0)
+  })
 })

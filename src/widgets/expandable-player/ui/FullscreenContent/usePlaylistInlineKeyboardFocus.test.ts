@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react-native'
-import { type FlatList, Platform } from 'react-native'
+import { type FlatList, Platform, type ViewInstance } from 'react-native'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderHookWithProviders } from 'shared/mocks/renderWithProviders'
@@ -18,15 +18,18 @@ const createListRef = () =>
 const renderFocus = ({
   isUserScrolling = () => false,
   listRef = createListRef(),
+  sheetContainerRef,
 }: {
   isUserScrolling?: () => boolean
   listRef?: React.RefObject<FlatList<QueueItem> | null>
+  sheetContainerRef?: React.RefObject<null | ViewInstance>
 } = {}) =>
   renderHookWithProviders(() =>
     usePlaylistInlineKeyboardFocus({
       isUserScrolling,
       listRef,
       rowCount: ROW_COUNT,
+      sheetContainerRef,
     }),
   )
 
@@ -45,6 +48,19 @@ describe('usePlaylistInlineKeyboardFocus', () => {
     const { result } = await renderFocus()
 
     expect(result.current.getRowFocus(0)).toBeUndefined()
+  })
+
+  test('publishes the list container node into the sheet container ref for the web handoff', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const sheetContainerRef = { current: null as null | ViewInstance }
+    const { result } = await renderFocus({ sheetContainerRef })
+    const containerNode = { testId: 'wide-panel-list' } as unknown as ViewInstance
+
+    await act(async () => {
+      result.current.containerProps.ref?.(containerNode)
+    })
+
+    expect(sheetContainerRef.current).toBe(containerNode)
   })
 
   describe('on web', () => {

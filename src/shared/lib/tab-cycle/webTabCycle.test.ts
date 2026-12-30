@@ -2295,6 +2295,174 @@ describe('web natural Tab cycle', () => {
     expect(ids(plan.stops.map(stop => stop.node))).not.toContain('fs-row')
   })
 
+  // Wide layout: the cover stays mounted and the queue is a sibling right-hand
+  // panel rendered AFTER the controls, so the panel's nodes trail the controls
+  // in DOM order (cover → controls → panel).
+  const fullscreenPlayerWideSpecs = (panelOpen: boolean): FakeNodeSpec[] => [
+    button('page-tour', { 'aria-label': 'Онбординг и помощь' }),
+    {
+      attrs: { 'data-testid': 'slider-root' },
+      children: [button('page-card')],
+      id: 'page-slider',
+    },
+    {
+      attrs: { 'data-player-transport': 'true' },
+      children: [button('t-prev'), button('t-play'), button('t-next')],
+      id: 'fs-transport',
+    },
+    {
+      attrs: { 'data-fullscreen-player': 'true' },
+      children: [
+        button('fs-collapse', { 'aria-label': 'Свернуть плеер' }),
+        button('fs-tour', { 'aria-label': 'Онбординг и помощь' }),
+        {
+          attrs: {},
+          children: [button('fs-favorite'), button('fs-add')],
+          id: 'fs-cover',
+        },
+        {
+          attrs: {},
+          children: [
+            { attrs: { role: 'slider', tabindex: '0' }, id: 'fs-progress' },
+            button('fs-duration'),
+            {
+              attrs: { 'data-player-actions': 'true' },
+              children: [
+                button('fs-repeat'),
+                button('fs-playlist-toggle'),
+                button('fs-menu', { 'aria-label': 'Меню плеера' }),
+              ],
+              id: 'fs-actions',
+            },
+          ],
+          id: 'fs-controls',
+        },
+        {
+          attrs: panelOpen ? {} : { 'aria-hidden': 'true' },
+          children: [
+            {
+              attrs: {},
+              children: [
+                {
+                  attrs: { 'aria-hidden': 'true' },
+                  children: [
+                    button('fs-history-back', { 'aria-label': 'Вернуться к очереди' }),
+                    button('fs-history-clear', { 'aria-label': 'Очистить историю' }),
+                    {
+                      attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '0' },
+                      id: 'fs-history-row',
+                    },
+                  ],
+                  id: 'fs-history-page',
+                },
+                {
+                  attrs: {},
+                  children: [
+                    {
+                      attrs: { 'data-list-focus': 'true' },
+                      children: [
+                        button('fs-history-open', {
+                          'aria-label': 'Открыть историю прослушивания',
+                        }),
+                        {
+                          attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '0' },
+                          children: [
+                            button('fs-row-heart'),
+                            button('fs-row-menu', {
+                              'data-list-focus-stop': 'true',
+                              tabindex: '-1',
+                            }),
+                          ],
+                          id: 'fs-row-1',
+                        },
+                        {
+                          attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '-1' },
+                          children: [button('fs-row-heart-2')],
+                          id: 'fs-row-2',
+                        },
+                      ],
+                      id: 'fs-list',
+                    },
+                  ],
+                  id: 'fs-queue-page',
+                },
+              ],
+              id: 'fs-pager',
+            },
+          ],
+          id: 'fs-wide-panel',
+        },
+      ],
+      id: 'fs-player',
+    },
+    button('page-pill'),
+    { attrs: { role: 'tablist' }, children: [tab('tab-listen', true)], id: 'tabbar' },
+  ]
+
+  test('wide fullscreen player: closed queue panel stays out of the cycle', () => {
+    const env = setupCycle(fullscreenPlayerWideSpecs(false))
+    const plan = resolveCyclePlan(env.root)
+
+    expect(ids(plan.stops.map(stop => stop.node))).toEqual([
+      'fs-collapse',
+      'fs-tour',
+      'fs-favorite',
+      'fs-add',
+      'fs-progress',
+      'fs-duration',
+      't-prev',
+      't-play',
+      't-next',
+      'fs-repeat',
+      'fs-playlist-toggle',
+      'fs-menu',
+    ])
+    expect(ids(plan.stops.map(stop => stop.node))).not.toContain('fs-history-open')
+    expect(ids(plan.stops.map(stop => stop.node))).not.toContain('fs-row-1')
+    expect(ids(plan.stops.map(stop => stop.node))).not.toContain('fs-row-2')
+
+    const { sequence } = env.walk('fs-menu', 3)
+    expect(sequence).toEqual(['fs-menu', 'fs-collapse', 'fs-tour', 'fs-favorite'])
+  })
+
+  test('wide fullscreen player: the open queue panel joins the cycle after the controls', () => {
+    const env = setupCycle(fullscreenPlayerWideSpecs(true))
+    const plan = resolveCyclePlan(env.root)
+    const stops = ids(plan.stops.map(stop => stop.node))
+
+    // Order is the DOM contract: cover/controls first, right-hand panel after.
+    expect(stops).toEqual([
+      'fs-collapse',
+      'fs-tour',
+      'fs-favorite',
+      'fs-add',
+      'fs-progress',
+      'fs-duration',
+      't-prev',
+      't-play',
+      't-next',
+      'fs-repeat',
+      'fs-playlist-toggle',
+      'fs-menu',
+      'fs-history-open',
+      'fs-row-1',
+    ])
+    expect(stops.indexOf('fs-history-open')).toBeGreaterThan(stops.indexOf('fs-menu'))
+
+    // Roving-list extras and the hidden history page stay out; the open row and
+    // the header band button are the panel's only stops.
+    expect(stops).not.toContain('fs-row-heart')
+    expect(stops).not.toContain('fs-row-menu')
+    expect(stops).not.toContain('fs-row-heart-2')
+    expect(stops).not.toContain('fs-row-2')
+    expect(stops).not.toContain('fs-history-back')
+    expect(stops).not.toContain('fs-history-clear')
+    expect(stops).not.toContain('fs-history-row')
+
+    const { sequence } = env.walk('fs-menu', 3)
+    expect(sequence).toEqual(['fs-menu', 'fs-history-open', 'fs-row-1', 'fs-collapse'])
+  })
+
   test('fullscreen player: Tab from the covered page or body re-enters the player edge', () => {
     const env = setupCycle(fullscreenPlayerSpecs(true))
     env.getNode('page-card').focus()

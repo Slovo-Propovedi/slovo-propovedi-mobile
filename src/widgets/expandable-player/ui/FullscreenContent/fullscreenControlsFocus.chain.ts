@@ -16,6 +16,8 @@ export type FullscreenFocusRefs = Record<FullscreenControlSlot, (node: null | Vi
  * @param params - Chain state and ref factory.
  * @param params.enabled - Whether the chain wires native focus targets.
  * @param params.getNode - Registered node accessor.
+ * @param params.panelEntry - Wide queue panel entry tag: the actions row's
+ *   outer edge opens the right-hand panel instead of clamping to itself.
  * @param params.refs - Per-slot ref callbacks.
  * @param params.tags - Mounted native tags by slot.
  * @returns Focus targets per control and access to a registered node.
@@ -23,11 +25,13 @@ export type FullscreenFocusRefs = Record<FullscreenControlSlot, (node: null | Vi
 export const buildFullscreenControlsFocus = ({
   enabled,
   getNode,
+  panelEntry,
   refs,
   tags,
 }: {
   enabled: boolean
   getNode: FullscreenControlsFocus['getNode']
+  panelEntry?: number
   refs: FullscreenFocusRefs
   tags: Partial<Record<FullscreenControlSlot, number>>
 }): FullscreenControlsFocus => {
@@ -76,9 +80,9 @@ export const buildFullscreenControlsFocus = ({
       up: tags.help,
     }),
     menu: target('menu', {
-      down: tags.menu,
+      down: panelEntry ?? tags.menu,
       left: tags.playlist,
-      right: tags.menu,
+      right: panelEntry ?? tags.menu,
       up: tags.next,
     }),
     next: target('next', {
