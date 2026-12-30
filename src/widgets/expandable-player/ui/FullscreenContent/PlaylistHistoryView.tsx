@@ -82,6 +82,7 @@ const PlaylistHistoryViewContent = ({
       <PlaylistHistoryList
         band={band}
         rows={rows}
+        isWide={isWide}
         isShown={isShown}
         cacheTrigger={cacheTrigger}
         historyScrollY={historyScrollY}
@@ -108,13 +109,11 @@ const PlaylistHistoryViewContent = ({
 }
 
 /**
- * History page of the fullscreen queue pager: stored history newest first
- * with the current sermon excluded, the shared sticky band with «Очистить»
- * (disabled while empty) and rows reusing the queue row. Tapping a row opens
- * the same play-from-history choice flow as the history screen. The list
- * subtree mounts only once `isHistoryReady` turns true (after the queue morph
- * settles): before that the page shows its band and a blank body so the queue
- * opens without preparing the history rows at the same moment.
+ * History page of the fullscreen queue pager: stored history newest first with
+ * the current sermon excluded, the shared sticky band with «Очистить» and rows
+ * reusing the queue row. The list subtree mounts only once `isHistoryReady`
+ * turns true (after the queue morph settles); before that the page shows its
+ * band and a blank body so the queue opens without preparing history rows.
  * @param root0 - Page props.
  * @param root0.audioId - Id of the currently playing sermon (excluded).
  * @param root0.blurhash - Resolved artwork BlurHash for the band copy.

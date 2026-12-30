@@ -71,6 +71,7 @@ export const PlaylistInlineQueuePage = ({
 }) => (
   <PlaylistInlineList
     isOpen={isOpen}
+    isWide={isWide}
     scrollY={scrollY}
     playlist={playlist}
     enterStyle={enterStyle}

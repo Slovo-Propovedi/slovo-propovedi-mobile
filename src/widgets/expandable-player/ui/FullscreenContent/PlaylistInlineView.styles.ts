@@ -1,5 +1,6 @@
-import { StyleSheet } from 'react-native'
+import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
+import { getWideQueueListBottomPadding } from '../../lib/wideQueueFade'
 import { headerControlTop } from './expandedControlsStyles'
 import { playerLateralGutter } from './playerLateralGutter'
 
@@ -83,6 +84,9 @@ export const playlistInlineStyles = StyleSheet.create({
   listContent: {
     paddingBottom: PLAYLIST_INLINE_BOTTOM_AIR + INDENTS.medium,
   },
+  panelFade: {
+    flex: 1,
+  },
 })
 
 // Root of the inline queue: clears the top-corner chrome and applies the same
@@ -109,3 +113,16 @@ export const playlistInlineRoot = (
 // The list frame starts at the clip edge and has no reserved top block: the
 // first content cell is the compact cover row itself.
 export const playlistInlineListContent = playlistInlineStyles.listContent
+
+// Wide list content: extra bottom air so the last row scrolls fully above the
+// vertical fade band; narrow keeps the shared list content untouched.
+export const playlistInlineListContentStyle = (
+  isWide: boolean,
+  bottomPadding: number,
+): StyleProp<ViewStyle> =>
+  isWide
+    ? [
+        playlistInlineStyles.listContent,
+        { paddingBottom: getWideQueueListBottomPadding(bottomPadding) },
+      ]
+    : playlistInlineStyles.listContent

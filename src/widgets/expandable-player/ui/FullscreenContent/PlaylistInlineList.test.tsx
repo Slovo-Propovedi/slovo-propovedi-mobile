@@ -16,9 +16,11 @@ import {
 import { createKeyDownEvent, createKeyEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID, useListFocusTargetId } from 'shared/ui'
-import { INDENTS } from 'shared/ui/theme'
+import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
+import { WIDE_QUEUE_FADE_HEIGHT } from '../../lib/wideQueueFade'
 import { inlineListFocusAtom } from '../../model/inlineListFocusAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { PLAYER_ROWS_GAP } from './expandedControlsStyles'
 import { PlaylistInlineList } from './PlaylistInlineList'
 import {
   INLINE_PLAYER_COLD_INITIAL_NUM_TO_RENDER,
@@ -179,6 +181,7 @@ const ListHarness = ({
   isCascadeOpen,
   isListSettled,
   isOpen,
+  isWide,
   listHeader,
   onScrollY,
   playlist,
@@ -190,6 +193,7 @@ const ListHarness = ({
   isCascadeOpen?: boolean
   isListSettled?: boolean
   isOpen?: boolean
+  isWide?: boolean
   listHeader?: React.ReactElement
   onScrollY?: (scrollY: SharedValue<number>) => void
   playlist: PlaylistData
@@ -202,6 +206,7 @@ const ListHarness = ({
   return (
     <PlaylistInlineList
       isOpen={isOpen}
+      isWide={isWide}
       scrollY={scrollY}
       playlist={playlist}
       onAddToPlaylist={jest.fn()}
@@ -622,6 +627,23 @@ describe('<PlaylistInlineList>', () => {
     expect(playlistInlineListContent).not.toHaveProperty('paddingTop')
     expect(playlistInlineListContent).not.toHaveProperty('paddingLeft')
     expect(playlistInlineListContent).not.toHaveProperty('paddingRight')
+  })
+
+  test('extends the wide list bottom air so the last row clears the fade band', async () => {
+    await renderWithProviders(<ListHarness isWide playlist={PLAYLIST} />)
+    const style = StyleSheet.flatten(getScrollView()?.props.contentContainerStyle)
+
+    expect(style?.paddingBottom).toBeGreaterThan(playlistInlineListContent.paddingBottom)
+    expect(style?.paddingBottom).toBeGreaterThanOrEqual(
+      WIDE_QUEUE_FADE_HEIGHT + MIN_TOUCH_TARGET + PLAYER_ROWS_GAP,
+    )
+  })
+
+  test('keeps the narrow list bottom air unchanged', async () => {
+    await renderList()
+    const style = StyleSheet.flatten(getScrollView()?.props.contentContainerStyle)
+
+    expect(style?.paddingBottom).toBe(playlistInlineListContent.paddingBottom)
   })
 
   test('renders every playlist sermon as a row', async () => {

@@ -9,6 +9,7 @@ import {
   TRACK_TEXT_LINE_GAP,
   TRACK_TEXT_LINE_HEIGHT_RATIO,
 } from '../../lib/trackTextMetrics'
+import { PLAYER_ACTIONS_ROW_HEIGHT } from '../../lib/wideQueueFade'
 import { useCollapseHideStyles } from '../../model/useOpacityStyles'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { PLAYER_ROWS_GAP } from './expandedControlsStyles'
@@ -27,7 +28,7 @@ const PROGRESS_TIME_TEXT_HEIGHT = FONT_SIZES.sm * TRACK_TEXT_LINE_HEIGHT_RATIO
 // Fullscreen transport: play button + its bottom gap (the row's applied
 // marginBottom) + the actions row. The gap comes from PLAYER_ROWS_GAP so this
 // mirror cannot drift from the row style again.
-const CONTROLS_AREA_CONTENT_HEIGHT = MIN_TOUCH_TARGET + PLAYER_ROWS_GAP + MIN_TOUCH_TARGET
+const CONTROLS_AREA_CONTENT_HEIGHT = MIN_TOUCH_TARGET + PLAYER_ROWS_GAP + PLAYER_ACTIONS_ROW_HEIGHT
 
 // Height of the bottom content block above the chrome's bottom padding:
 // track info row and its 24dp gap, progress row and its 24dp gap, controls area.

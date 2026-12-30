@@ -13,6 +13,7 @@ export interface PlaylistInlineListProps {
   isListSettled?: boolean
   isOpen?: boolean
   isQueueActive?: boolean
+  isWide?: boolean
   listHeader?: React.ReactElement
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   playlist: PlaylistData

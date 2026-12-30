@@ -1,4 +1,4 @@
-import { type FlatList, type FlatListProps } from 'react-native'
+import { type FlatList, type FlatListProps, type StyleProp, type ViewStyle } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { webScrollHostProps } from 'shared/ui'
 import { getInlinePlayerListTuning, STICKY_PLAYLIST_HEADER } from './playlistInlineListConfig'
@@ -13,6 +13,7 @@ const webHostProps = (): Pick<FlatListProps<QueueItem>, 'style' | 'tabIndex'> =>
  * and the web scroll-host guard out of the queue container component.
  * @param props - Queue list props and the player list handle.
  * @param props.data - Queue rows.
+ * @param props.listContentStyle - Content container style override.
  * @param props.listHeader - Compact cover cell rendered above the rows.
  * @param props.listRef - Player list handle used by scroll/focus wiring.
  * @param props.isScrollbarShown - Whether the queue surface is actually shown.
@@ -31,6 +32,7 @@ export const PlaylistInlineFlatList = ({
   data,
   isCascadeOpen = false,
   isScrollbarShown = false,
+  listContentStyle,
   listHeader,
   listRef,
   onLayout,
@@ -46,6 +48,7 @@ export const PlaylistInlineFlatList = ({
   data: QueueItem[]
   isCascadeOpen?: boolean
   isScrollbarShown?: boolean
+  listContentStyle?: StyleProp<ViewStyle>
   listHeader?: React.ReactElement
   listRef: React.RefObject<FlatList<QueueItem> | null>
   onLayout: FlatListProps<QueueItem>['onLayout']
@@ -78,6 +81,6 @@ export const PlaylistInlineFlatList = ({
     onMomentumScrollBegin={onMomentumScrollBegin}
     onScrollToIndexFailed={onScrollToIndexFailed}
     showsVerticalScrollIndicator={isScrollbarShown}
-    contentContainerStyle={playlistInlineListContent}
+    contentContainerStyle={listContentStyle ?? playlistInlineListContent}
   />
 )

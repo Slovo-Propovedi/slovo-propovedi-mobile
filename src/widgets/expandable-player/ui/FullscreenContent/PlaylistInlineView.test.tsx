@@ -8,6 +8,7 @@ import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { COLORS, INDENTS, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
+import { WIDE_QUEUE_FADE_HEIGHT } from '../../lib/wideQueueFade'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { isQueueListWarmedAtom } from '../../model/queueListWarmed'
 import { queuePagerPageAtom } from '../../model/queuePagerState'
@@ -481,5 +482,22 @@ describe('<PlaylistInlineView> wide panel variant', () => {
     const stickyHeader = listProps?.stickyHeader as { props?: { isWide?: boolean } } | undefined
 
     expect(stickyHeader?.props?.isWide).toBe(true)
+  })
+
+  test('fades the wide pager content at the bottom above the transport row', async () => {
+    await renderView({ isWide: true })
+    const gradient = screen.getByTestId('panel-edge-fade-gradient')
+
+    expect(gradient.props.startPoint).toEqual([0.5, 0])
+    expect(gradient.props.endPoint).toEqual([0.5, 1])
+    expect(StyleSheet.flatten(gradient.props.style)?.height).toBe(WIDE_QUEUE_FADE_HEIGHT)
+    expect(screen.getByTestId('panel-edge-fade-end-spacer')).toBeTruthy()
+  })
+
+  test('keeps the narrow pager un-masked without any edge fade', async () => {
+    await renderView()
+    await renderView({ isWide: false })
+
+    expect(screen.queryByTestId('panel-edge-fade-gradient')).toBeNull()
   })
 })

@@ -7,12 +7,13 @@ import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
 import { useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { SCROLLBAR_THUMB_WHITE, useScrollThumbColor } from 'shared/lib/scrollbar-tint'
 import { ListFocusContainer } from 'shared/ui'
+import { useBarBottomPadding } from 'shared/ui/layout'
 import { useSheetMenuActions } from '../PlaylistBottomSheet/useSheetMenuActions'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
 import { PlaylistInlineFlatList } from './PlaylistInlineFlatList'
 import { PlaylistInlineHintChip } from './PlaylistInlineHintChip'
 import { type PlaylistInlineListProps } from './PlaylistInlineListProps'
-import { playlistInlineStyles } from './PlaylistInlineView.styles'
+import { playlistInlineListContentStyle, playlistInlineStyles } from './PlaylistInlineView.styles'
 import { buildQueueItems, QUEUE_HEADER_ITEMS, type QueueItem } from './playlistQueueData'
 import { usePlaylistInlineExitScroll } from './usePlaylistInlineExitScroll'
 import { usePlaylistInlineKeyboardFocus } from './usePlaylistInlineKeyboardFocus'
@@ -36,6 +37,7 @@ export const PlaylistInlineList = memo(
     isListSettled = true,
     isOpen = false,
     isQueueActive = true,
+    isWide = false,
     listHeader,
     onAddToPlaylist,
     playlist,
@@ -44,6 +46,7 @@ export const PlaylistInlineList = memo(
     stickyHeader,
   }: PlaylistInlineListProps) => {
     const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)
+    const bottomPadding = useBarBottomPadding()
     const { handleListLayout, viewport } = usePlaylistInlineListLayout(headerBlockHeight)
     const isScrollbarShown = isOpen && isListSettled
     const progressMap = useHistoryProgressMap()
@@ -112,6 +115,7 @@ export const PlaylistInlineList = memo(
           onMomentumScrollEnd={handleMomentumEnd}
           onMomentumScrollBegin={handleMomentumStart}
           onScrollToIndexFailed={handleScrollToIndexFailed}
+          listContentStyle={playlistInlineListContentStyle(isWide, bottomPadding)}
         />
         <PlaylistInlineHintChip model={listFocusModel} />
       </ListFocusContainer>

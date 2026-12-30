@@ -5,22 +5,19 @@ import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-nati
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useNonTouchPlatform } from 'shared/lib/tv'
+import { PanelEdgeFade } from 'shared/ui'
+import { useBarBottomPadding } from 'shared/ui/layout'
 import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
+import { getWideQueueFadeEndInset, WIDE_QUEUE_FADE_HEIGHT } from '../../lib/wideQueueFade'
 import { requestQueuePagerBandFocus } from '../../model/playerFocusRequest'
 import { animateQueuePagerTo } from '../../model/queuePagerControls'
 import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
 import { PlaylistInlineQueuePage } from './PlaylistInlineQueuePage'
-import { playlistInlineRoot } from './PlaylistInlineView.styles'
+import { playlistInlineRoot, playlistInlineStyles } from './PlaylistInlineView.styles'
 import { QueuePager } from './QueuePager'
 import { usePlaylistInlineHeaderHeight } from './usePlaylistInlineHeaderHeight'
 
-/**
- * Full list-mode surface of the fullscreen player: the two-page pager with the
- * history page above and the continuation queue below. The clip area clips
- * both pages at the panel edge. The pinned band paints no flat fill: it hosts
- * an opaque copy of the player backdrop, so queue rows hard-clip under the
- * header while the band reads as transparent.
- */
+/** Fullscreen player list surface: the history/continuation pager with the pinned backdrop band. */
 export const PlaylistInlineView = memo(
   ({
     audio,
@@ -52,6 +49,7 @@ export const PlaylistInlineView = memo(
       usePlaylistInlineHeaderHeight()
     const reducedMotion = useReducedMotion()
     const isNonTouch = useNonTouchPlatform()
+    const bottomPadding = useBarBottomPadding()
     const ctx = useCtx()
     const [, setPagerPage] = useAtom(queuePagerPageAtom)
     const enterStyle = useAnimatedStyle(() => {
@@ -76,40 +74,54 @@ export const PlaylistInlineView = memo(
       scrollY.value = 0
     }, [scrollY])
 
+    const pager = (
+      <QueuePager
+        insets={insets}
+        isOpen={isOpen}
+        isWide={isWide}
+        audioId={audio.id}
+        blurhash={blurhash}
+        queueScrollY={scrollY}
+        isMorphing={isMorphing}
+        morphProgress={morphProgress}
+      >
+        {isCascadeOpen => (
+          <PlaylistInlineQueuePage
+            audio={audio}
+            insets={insets}
+            isOpen={isOpen}
+            isWide={isWide}
+            scrollY={scrollY}
+            blurhash={blurhash}
+            playlist={playlist}
+            enterStyle={enterStyle}
+            isMorphing={isMorphing}
+            morphProgress={morphProgress}
+            isCascadeOpen={isCascadeOpen}
+            onAddToPlaylist={onAddToPlaylist}
+            handleBandLayout={handleBandLayout}
+            handleCoverLayout={handleCoverLayout}
+            headerBlockHeight={headerBlockHeight}
+            sheetContainerRef={sheetContainerRef}
+            onOpenHistory={isNonTouch ? handleOpenHistory : undefined}
+          />
+        )}
+      </QueuePager>
+    )
+
     return (
       <View style={playlistInlineRoot(insets, isWide)}>
-        <QueuePager
-          insets={insets}
-          isOpen={isOpen}
-          isWide={isWide}
-          audioId={audio.id}
-          blurhash={blurhash}
-          queueScrollY={scrollY}
-          isMorphing={isMorphing}
-          morphProgress={morphProgress}
-        >
-          {isCascadeOpen => (
-            <PlaylistInlineQueuePage
-              audio={audio}
-              insets={insets}
-              isOpen={isOpen}
-              isWide={isWide}
-              scrollY={scrollY}
-              blurhash={blurhash}
-              playlist={playlist}
-              enterStyle={enterStyle}
-              isMorphing={isMorphing}
-              morphProgress={morphProgress}
-              isCascadeOpen={isCascadeOpen}
-              onAddToPlaylist={onAddToPlaylist}
-              handleBandLayout={handleBandLayout}
-              handleCoverLayout={handleCoverLayout}
-              headerBlockHeight={headerBlockHeight}
-              sheetContainerRef={sheetContainerRef}
-              onOpenHistory={isNonTouch ? handleOpenHistory : undefined}
-            />
-          )}
-        </QueuePager>
+        {isWide ? (
+          <PanelEdgeFade
+            fadeHeight={WIDE_QUEUE_FADE_HEIGHT}
+            style={playlistInlineStyles.panelFade}
+            endInset={getWideQueueFadeEndInset(bottomPadding)}
+          >
+            {pager}
+          </PanelEdgeFade>
+        ) : (
+          pager
+        )}
       </View>
     )
   },

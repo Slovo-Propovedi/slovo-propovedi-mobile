@@ -56,6 +56,7 @@ export { useMarqueeCycle } from './marquee-text/marquee-cycle'
 export { EdgeFadeContainer } from './marquee-text/text-edge-fade'
 export { ModalHeader } from './modal-header/ModalHeader'
 export { MovingText } from './MovingText'
+export { PanelEdgeFade } from './panel-edge-fade'
 export { PlaylistOffAvatar } from './playlist-off-avatar/PlaylistOffAvatar'
 export {
   AVATAR_CONTENT_SIZE_RATIO,

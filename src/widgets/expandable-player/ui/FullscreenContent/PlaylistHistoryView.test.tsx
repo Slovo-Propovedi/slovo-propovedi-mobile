@@ -10,7 +10,9 @@ import {
 } from 'entities/listening-history'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { COLORS, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
+import { WIDE_QUEUE_FADE_HEIGHT } from '../../lib/wideQueueFade'
 import { PlaylistHistoryView } from './PlaylistHistoryView'
+import { playlistInlineListContent } from './PlaylistInlineView.styles'
 
 const EMPTY_HISTORY_TEXT = 'История пуста'
 const CLEAR_ACCESSIBILITY_LABEL = 'Очистить историю'
@@ -102,17 +104,20 @@ const renderView = async ({
   entries = [],
   isHistoryReady = true,
   isShown = true,
+  isWide,
 }: {
   audioId?: string
   entries?: ListeningHistoryEntry[]
   isHistoryReady?: boolean
   isShown?: boolean
+  isWide?: boolean
 } = {}) => {
   const ctx = getSharedTestCtx()
   historyAtom(ctx, entries)
   return renderWithProviders(
     <PlaylistHistoryView
       insets={INSETS}
+      isWide={isWide}
       audioId={audioId}
       isShown={isShown}
       onBackToQueue={jest.fn()}
@@ -359,6 +364,22 @@ describe('<PlaylistHistoryView>', () => {
     } finally {
       restorePlatform.restore()
     }
+  })
+
+  test('extends the wide history list bottom air above the fade band', async () => {
+    await renderView({ entries: [makeEntry('a', 1000)], isWide: true })
+    const style = StyleSheet.flatten(getHistoryList()?.props.contentContainerStyle)
+
+    expect(style?.paddingBottom).toBeGreaterThanOrEqual(
+      playlistInlineListContent.paddingBottom + WIDE_QUEUE_FADE_HEIGHT,
+    )
+  })
+
+  test('keeps the narrow history list bottom air unchanged', async () => {
+    await renderView({ entries: [makeEntry('a', 1000)] })
+    const style = StyleSheet.flatten(getHistoryList()?.props.contentContainerStyle)
+
+    expect(style?.paddingBottom).toBe(playlistInlineListContent.paddingBottom)
   })
 })
 

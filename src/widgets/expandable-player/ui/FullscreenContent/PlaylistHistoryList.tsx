@@ -5,10 +5,11 @@ import { type ListeningHistoryEntry } from 'entities/listening-history'
 import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-focus-rows'
 import { SCROLLBAR_THUMB_WHITE, useScrollThumbColor } from 'shared/lib/scrollbar-tint'
 import { ListFocusContainer, ListFocusHintChip, useListFocusViewportMeasurement } from 'shared/ui'
+import { useBarBottomPadding } from 'shared/ui/layout'
 import { FULLSCREEN_QUEUE_HINTS } from 'shared/ui/list-focus-container/webHintPresets'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
 import { INLINE_PLAYER_LIST_TUNING } from './playlistInlineListConfig'
-import { playlistInlineStyles } from './PlaylistInlineView.styles'
+import { playlistInlineListContentStyle, playlistInlineStyles } from './PlaylistInlineView.styles'
 import { useHistoryPageOpenReset } from './useHistoryPageOpenReset'
 import { type HistoryListRow, useHistoryPageRowRenderer } from './useHistoryPageRowRenderer'
 
@@ -32,6 +33,7 @@ import { type HistoryListRow, useHistoryPageRowRenderer } from './useHistoryPage
  * @param root0.cacheTrigger - Cache-update tick rows react to.
  * @param root0.historyScrollY - Live offset published for the pager gesture.
  * @param root0.isShown - Whether the settled pager shows the history page.
+ * @param root0.isWide - Whether the history list is the wide side panel.
  * @param root0.onPress - Plays the tapped history entry.
  * @param root0.rows - History rows newest first.
  */
@@ -40,6 +42,7 @@ export const PlaylistHistoryList = ({
   cacheTrigger,
   historyScrollY,
   isShown = false,
+  isWide = false,
   onPress,
   rows,
 }: {
@@ -47,10 +50,13 @@ export const PlaylistHistoryList = ({
   cacheTrigger: number
   historyScrollY: SharedValue<number>
   isShown?: boolean
+  isWide?: boolean
   onPress: (entry: ListeningHistoryEntry) => void
   rows: HistoryListRow[]
 }) => {
   const listRef = useRef<FlatList<HistoryListRow>>(null)
+  const bottomPadding = useBarBottomPadding()
+  const listContentStyle = playlistInlineListContentStyle(isWide, bottomPadding)
   const listHandle = useMemo<React.RefObject<ListFocusScrollHandle | null>>(
     () => ({
       current: {
@@ -94,8 +100,8 @@ export const PlaylistHistoryList = ({
         onLayout={handleListLayout}
         showsVerticalScrollIndicator={isShown}
         keyExtractor={item => item.row.item.id}
+        contentContainerStyle={listContentStyle}
         style={playlistInlineStyles.listContainer}
-        contentContainerStyle={playlistInlineStyles.listContent}
       />
       <ListFocusHintChip
         clampTarget='player'
