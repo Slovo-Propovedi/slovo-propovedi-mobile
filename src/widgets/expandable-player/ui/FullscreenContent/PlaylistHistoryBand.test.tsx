@@ -1,14 +1,22 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Platform, StyleSheet } from 'react-native'
+import { Dimensions, Platform, StyleSheet } from 'react-native'
+import * as Reanimated from 'react-native-reanimated'
+import { makeMutable, type SharedValue } from 'react-native-reanimated'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
 import { COLORS, LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
+import { LIST_ENTER_START } from '../../lib/getMorphPoses'
+import {
+  getWideQueuePanelTranslateX,
+  getWideQueuePanelWidth,
+} from '../../lib/wideFullscreenPlayerLayout'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { queuePagerPageAtom } from '../../model/queuePagerState'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
 import { PlaylistHistoryBand } from './PlaylistHistoryBand'
+import { playlistInlineViewportOffset } from './PlaylistInlineView.styles'
 
 jest.mock('../ExpandablePlayer/BlurhashBackground', () => ({
   BlurhashBackground: jest.fn(() => null),
@@ -26,9 +34,13 @@ const CLEAR_ACCESSIBILITY_LABEL = 'Очистить историю'
 
 const renderBand = async ({
   clearDisabled = false,
+  isWide,
+  morphProgress,
   showBackToQueue = true,
 }: {
   clearDisabled?: boolean
+  isWide?: boolean
+  morphProgress?: SharedValue<number>
   showBackToQueue?: boolean
 } = {}) => {
   const onBackToQueue = jest.fn()
@@ -38,9 +50,11 @@ const renderBand = async ({
     <ThemeContext.Provider value={LIGHT_THEME_VALUE}>
       <PlaylistHistoryBand
         insets={INSETS}
+        isWide={isWide}
         onClear={onClear}
         blurhash={BLURHASH}
         clearDisabled={clearDisabled}
+        morphProgress={morphProgress}
         onBackToQueue={onBackToQueue}
         showBackToQueue={showBackToQueue}
       />
@@ -180,5 +194,35 @@ describe('<PlaylistHistoryBand>', () => {
         fallbackColor: LightTheme.surface,
       }),
     )
+  })
+
+  test('compensates the wide panel origin on the history band copy', async () => {
+    interface CopyStyle {
+      left?: number
+      transform: Array<{ translateY: number }>
+    }
+    const copyWorklets: Array<() => CopyStyle> = []
+    jest
+      .spyOn(Reanimated, 'useAnimatedStyle')
+      .mockImplementation(((worklet: () => CopyStyle) =>
+        copyWorklets.push(worklet)) as unknown as typeof Reanimated.useAnimatedStyle)
+    const midEnter = LIST_ENTER_START + (1 - LIST_ENTER_START) / 2
+    const morphProgress = makeMutable(midEnter)
+    const windowWidth = Dimensions.get('window').width
+    const panelWidth = getWideQueuePanelWidth(windowWidth)
+
+    try {
+      await renderBand({ isWide: true, morphProgress })
+      const copyStyle = copyWorklets[0]
+      if (!copyStyle) throw new Error('the band copy style worklet was not registered')
+      const offset = playlistInlineViewportOffset(INSETS, true)
+      const midPanelX = windowWidth - panelWidth + getWideQueuePanelTranslateX(midEnter, panelWidth)
+
+      expect(copyStyle().left).toBe(-(offset.left + midPanelX))
+      // Wide keeps the enter pose identity: no narrow 24dp enterY leak.
+      expect(copyStyle().transform).toEqual([{ translateY: 0 }])
+    } finally {
+      jest.restoreAllMocks()
+    }
   })
 })

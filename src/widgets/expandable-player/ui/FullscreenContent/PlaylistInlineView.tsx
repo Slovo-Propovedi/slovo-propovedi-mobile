@@ -81,10 +81,12 @@ export const PlaylistInlineView = memo(
         <QueuePager
           insets={insets}
           isOpen={isOpen}
+          isWide={isWide}
           audioId={audio.id}
           blurhash={blurhash}
           queueScrollY={scrollY}
           isMorphing={isMorphing}
+          morphProgress={morphProgress}
         >
           {isCascadeOpen => (
             <PlaylistInlineQueuePage

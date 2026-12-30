@@ -26,6 +26,8 @@ const PlaylistHistoryViewContent = ({
   insets,
   isHistoryReady,
   isShown = false,
+  isWide = false,
+  morphProgress,
   onBackToQueue,
 }: {
   audioId?: string
@@ -34,6 +36,8 @@ const PlaylistHistoryViewContent = ({
   insets: { left: number; right: number; top: number }
   isHistoryReady: boolean
   isShown?: boolean
+  isWide?: boolean
+  morphProgress?: React.ComponentProps<typeof PlaylistHistoryBand>['morphProgress']
   onBackToQueue: () => void
 }) => {
   const [entries] = useAtom(historyAtom)
@@ -64,9 +68,11 @@ const PlaylistHistoryViewContent = ({
   const band = (
     <PlaylistHistoryBand
       insets={insets}
+      isWide={isWide}
       blurhash={blurhash}
       onClear={openClearDialog}
       showBackToQueue={isNonTouch}
+      morphProgress={morphProgress}
       onBackToQueue={onBackToQueue}
       clearDisabled={!hasHistoryEntries}
     />

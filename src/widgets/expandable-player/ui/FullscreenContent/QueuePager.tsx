@@ -33,6 +33,8 @@ import { useQueuePagerPageHeight } from './useQueuePagerPageHeight'
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.isMorphing - Whether the cover/queue morph is in flight.
  * @param root0.isOpen - Whether the queue is actually open (pre-mount stays cold).
+ * @param root0.isWide - Whether the wide panel layout applies to the history band.
+ * @param root0.morphProgress - Queue morph progress forwarded to the history band.
  * @param root0.queueScrollY - Live offset of the queue page list.
  */
 export const QueuePager = ({
@@ -42,6 +44,8 @@ export const QueuePager = ({
   insets,
   isMorphing = false,
   isOpen = true,
+  isWide = false,
+  morphProgress,
   queueScrollY,
 }: {
   audioId?: string
@@ -50,6 +54,8 @@ export const QueuePager = ({
   insets: { left: number; right: number; top: number }
   isMorphing?: boolean
   isOpen?: boolean
+  isWide?: boolean
+  morphProgress?: SharedValue<number>
   queueScrollY: SharedValue<number>
 }) => {
   const ctx = useCtx()
@@ -104,9 +110,11 @@ export const QueuePager = ({
           <View style={{ height: pageHeight }} aria-hidden={pagerPage !== 'history'}>
             <PlaylistHistoryView
               insets={insets}
+              isWide={isWide}
               audioId={audioId}
               blurhash={blurhash}
               isShown={isHistoryShown}
+              morphProgress={morphProgress}
               isHistoryReady={isHistoryReady}
               historyScrollY={historyScrollY}
               onBackToQueue={handleBackToQueue}

@@ -9,6 +9,10 @@ import { markListFocusExcluded } from 'shared/lib/list-navigation'
 import { useTheme } from 'shared/ui/theme'
 import { getBandCopyShift } from '../../lib/getBandCopyShift'
 import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
+import {
+  getWideQueuePanelTranslateX,
+  getWideQueuePanelWidth,
+} from '../../lib/wideFullscreenPlayerLayout'
 import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { PlayerBackdropSurface } from '../ExpandablePlayer/PlayerBackdropSurface'
@@ -68,16 +72,24 @@ export const PlayerStickyBand = ({
   const { height, width } = usePlayerWindowSize()
   const reducedMotion = useReducedMotion()
   const viewport = playlistInlineViewportOffset(insets, isWide)
+  const panelWidth = getWideQueuePanelWidth(width)
   const copyStyle = useAnimatedStyle(() => {
+    const slide = morphProgress?.value ?? 1
     const offset = getQueueFlightOffset({
-      morphQ: morphProgress?.value ?? 1,
+      morphQ: slide,
       pageHeight: queuePagerPageHeightSv.value,
       pagerProgress: queuePagerProgressSv.value,
       reducedMotion,
       scrollY: scrollY?.value ?? 0,
+      wide: isWide,
     })
+    const transform = [{ translateY: getBandCopyShift(offset, pinOffset, pagerPage) }]
+    if (!isWide) return { transform }
+    // The band cell lives inside the right panel: the copy's window frame
+    // subtracts the panel's window origin, live while the panel slides.
+    const panelWindowX = width - panelWidth + getWideQueuePanelTranslateX(slide, panelWidth)
 
-    return { transform: [{ translateY: getBandCopyShift(offset, pinOffset, pagerPage) }] }
+    return { left: -(viewport.left + panelWindowX), transform }
   })
 
   return (

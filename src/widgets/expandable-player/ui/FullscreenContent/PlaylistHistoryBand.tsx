@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native'
+import { type SharedValue } from 'react-native-reanimated'
 import { COLORS, FONT_SIZES } from 'shared/ui/theme'
 import { PlayerStickyBand } from './PlayerStickyBand'
 import { PlaylistHistoryBandActions } from './PlaylistHistoryBandActions'
@@ -17,6 +18,8 @@ const HISTORY_BAND_PIN_OFFSET = 0
  * @param root0.insets.left - Left safe-area inset.
  * @param root0.insets.right - Right safe-area inset.
  * @param root0.insets.top - Top safe-area inset.
+ * @param root0.isWide - Whether the wide queue panel layout applies.
+ * @param root0.morphProgress - Queue morph progress compensating the panel slide.
  * @param root0.onBackToQueue - Returns the pager to the queue page.
  * @param root0.onClear - Opens the clear-history confirmation.
  * @param root0.showBackToQueue - Whether the non-touch queue entry is shown.
@@ -25,6 +28,8 @@ export const PlaylistHistoryBand = ({
   blurhash,
   clearDisabled = false,
   insets,
+  isWide = false,
+  morphProgress,
   onBackToQueue,
   onClear,
   showBackToQueue,
@@ -32,14 +37,18 @@ export const PlaylistHistoryBand = ({
   blurhash?: null | string
   clearDisabled?: boolean
   insets: { left: number; right: number; top: number }
+  isWide?: boolean
+  morphProgress?: SharedValue<number>
   onBackToQueue: () => void
   onClear: () => void
   showBackToQueue: boolean
 }) => (
   <PlayerStickyBand
     insets={insets}
+    isWide={isWide}
     blurhash={blurhash}
     pagerPage='history'
+    morphProgress={morphProgress}
     pinOffset={HISTORY_BAND_PIN_OFFSET}
   >
     <View style={styles.headerRow}>
