@@ -29,7 +29,7 @@ export interface QueueFlightOffset {
 }
 
 /** Inputs of the shared queue-context flight offset chain. */
-export interface QueueFlightOffsetInput {
+interface QueueFlightOffsetInput {
   /** Expand/collapse progress (0 = mini pill, 1 = fullscreen); defaults to 1. */
   expandP?: number
   /** Queue morph progress (0 = cover, 1 = list). */

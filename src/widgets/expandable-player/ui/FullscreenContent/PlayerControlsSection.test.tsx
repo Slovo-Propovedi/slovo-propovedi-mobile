@@ -150,6 +150,7 @@ const renderSection = (
   showTrackInfo = !listMode,
   focusChain?: FullscreenControlsFocus,
   progress: SharedValue<number> = makeMutable(1),
+  isWide = false,
 ) =>
   renderWithProviders(
     <ExpandFlightProvider value={makeGeometry()}>
@@ -158,6 +159,7 @@ const renderSection = (
         audio={AUDIO}
         duration={1000}
         insets={insets}
+        isWide={isWide}
         isCached={false}
         showMenu={false}
         seekTo={jest.fn()}
@@ -506,7 +508,28 @@ describe('<PlayerControlsSection> playlist toggle outside list mode', () => {
 describe('<PlayerControlsSection> wide controls column', () => {
   const insets = { left: 0, right: 0 }
 
-  test('caps the whole controls column at the wide column width and centers it', async () => {
+  test('caps the whole controls column from the threaded wide flag and centers it', async () => {
+    // The content must trust the threaded prop, not re-derive the layout:
+    // the hook mock stays false while the prop is true.
+    mockIsWideLayout = false
+    await renderSection(insets, PLAYLIST, jest.fn(), false, true, undefined, makeMutable(1), true)
+
+    const capped =
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.maxWidth === WIDE_FULLSCREEN_COLUMN_WIDTH,
+      ) ?? []
+    const column = capped[0]
+    const style = StyleSheet.flatten(column?.props.style)
+
+    expect(column).toBeTruthy()
+    expect(style?.maxWidth).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH)
+    expect(style?.width).toBe('100%')
+    expect(style?.alignSelf).toBe('center')
+    // One coherent column wraps the progress block and the transport/actions.
+    expect(capped).toHaveLength(1)
+  })
+
+  test('keeps the narrow controls column uncapped', async () => {
     mockIsWideLayout = true
     try {
       await renderSection(insets)
@@ -515,30 +538,11 @@ describe('<PlayerControlsSection> wide controls column', () => {
         screen.root?.queryAll(
           node => StyleSheet.flatten(node.props.style)?.maxWidth === WIDE_FULLSCREEN_COLUMN_WIDTH,
         ) ?? []
-      const column = capped[0]
-      const style = StyleSheet.flatten(column?.props.style)
 
-      expect(column).toBeTruthy()
-      expect(style?.maxWidth).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH)
-      expect(style?.width).toBe('100%')
-      expect(style?.alignSelf).toBe('center')
-      // One coherent column wraps the progress block and the transport/actions.
-      expect(capped).toHaveLength(1)
+      expect(capped).toHaveLength(0)
     } finally {
       mockIsWideLayout = false
     }
-  })
-
-  test('keeps the narrow controls column uncapped', async () => {
-    mockIsWideLayout = false
-    await renderSection(insets)
-
-    const capped =
-      screen.root?.queryAll(
-        node => StyleSheet.flatten(node.props.style)?.maxWidth === WIDE_FULLSCREEN_COLUMN_WIDTH,
-      ) ?? []
-
-    expect(capped).toHaveLength(0)
   })
 })
 

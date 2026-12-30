@@ -256,8 +256,8 @@ describe('<PlaylistInlineStickyBand>', () => {
     const frame = StyleSheet.flatten(findCopyFrame()?.props.style)
     const panelWidth = getWideQueuePanelWidth(WINDOW.width)
 
-    expect(offset.left).toBe(INDENTS.medium)
-    expect(frame).toEqual(expect.objectContaining({ left: -INDENTS.medium, top: -offset.top }))
+    expect(offset.left).toBe(INDENTS.medium + INSETS.left)
+    expect(frame).toEqual(expect.objectContaining({ left: -offset.left, top: -offset.top }))
 
     const copyStyle = copyWorklets[0]
     if (!copyStyle) throw new Error(COPY_WORKLET_MISSING)
@@ -265,13 +265,13 @@ describe('<PlaylistInlineStickyBand>', () => {
     // The band cell lives in the right panel: the copy must subtract the
     // panel's window origin on top of the compact gutter.
     expect(copyStyle()).toEqual({
-      left: -(INDENTS.medium + WINDOW.width - panelWidth),
+      left: -(offset.left + WINDOW.width - panelWidth),
       transform: [{ translateY: 0 }],
     })
 
     scrollY.value = 10
     expect(copyStyle()).toEqual({
-      left: -(INDENTS.medium + WINDOW.width - panelWidth),
+      left: -(offset.left + WINDOW.width - panelWidth),
       transform: [{ translateY: 0 }],
     })
   })

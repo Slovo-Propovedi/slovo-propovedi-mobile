@@ -33,7 +33,7 @@ export const playlistInlineViewportOffset = (
   },
   isWide = false,
 ) => {
-  const left = isWide ? INDENTS.medium : playerLateralGutter(insets).left
+  const left = isWide ? INDENTS.medium + insets.left : playerLateralGutter(insets).left
 
   return {
     left,
@@ -100,7 +100,7 @@ export const playlistInlineRoot = (
       // Clear the top-corner chrome (close/help/stop-all) so the clip edge below
       // this padding is the panel edge.
       paddingLeft: viewport.left,
-      paddingRight: isWide ? INDENTS.medium : playerLateralGutter(insets).right,
+      paddingRight: isWide ? INDENTS.medium + insets.right : playerLateralGutter(insets).right,
       paddingTop: viewport.top,
     },
   ]

@@ -2,7 +2,6 @@ import { Platform, View, type ViewInstance } from 'react-native'
 import { isSyntheticPlaylist } from 'entities/player'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useFocusTarget, useFocusTargetRegistration } from 'shared/lib/list-navigation'
-import { useIsWideLayout } from 'shared/ui/layout'
 import { BoundaryHint } from './BoundaryHint'
 import { getControlsSectionFocus } from './controlsSectionFocus'
 import { PlayerActionsRow } from './PlayerActionsRow'
@@ -16,6 +15,7 @@ export const PlayerControlsContent = ({
   duration,
   focusChain,
   isCached,
+  isWide = false,
   listMode = false,
   onAddToPlaylist,
   onOpenPlaylist,
@@ -38,7 +38,6 @@ export const PlayerControlsContent = ({
   // In list mode the button turns the queue back into the cover, so it stays
   // enabled even for a synthetic context that has no playlist to open.
   const canOpenPlaylist = listMode || !isSyntheticPlaylist(playlist, audio.id)
-  const isWide = useIsWideLayout()
   const sheetListTarget = useFocusTarget('sheetList')
   const registerSheetControls = useFocusTargetRegistration('sheetControls')
   const progressChain = focusChain?.progressBar

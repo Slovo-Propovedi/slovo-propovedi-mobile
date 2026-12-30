@@ -107,6 +107,7 @@ const LIGHT_THEME_VALUE = {
 } as const
 
 interface ViewHarnessProps {
+  insets?: { left: number; right: number; top: number }
   isMorphing?: boolean
   isOpen?: boolean
   isWide?: boolean
@@ -114,6 +115,7 @@ interface ViewHarnessProps {
 }
 
 const ViewHarness = ({
+  insets = INSETS,
   isMorphing,
   isOpen = true,
   isWide = false,
@@ -128,7 +130,7 @@ const ViewHarness = ({
     <ThemeContext.Provider value={LIGHT_THEME_VALUE}>
       <PlaylistInlineView
         audio={AUDIO}
-        insets={INSETS}
+        insets={insets}
         isOpen={isOpen}
         isWide={isWide}
         scrollY={scrollY}
@@ -445,6 +447,22 @@ describe('<PlaylistInlineView> wide panel variant', () => {
       const style = StyleSheet.flatten(node.props.style)
 
       return style?.paddingLeft === INDENTS.medium && style?.paddingRight === INDENTS.medium
+    })[0]
+
+    expect(root).toBeTruthy()
+  })
+
+  test('adds the lateral safe-area insets to the wide panel gutters', async () => {
+    const panelInsets = { left: 12, right: 20, top: 0 }
+    await renderView({ insets: panelInsets, isWide: true })
+
+    const root = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return (
+        style?.paddingLeft === INDENTS.medium + panelInsets.left &&
+        style?.paddingRight === INDENTS.medium + panelInsets.right
+      )
     })[0]
 
     expect(root).toBeTruthy()
