@@ -185,7 +185,7 @@ describe('pill row group — single term sources', () => {
 
   test('every persistent pill layer reads the one shared tuck offset helper', () => {
     for (const file of [
-      'usePersistentCoverStyle.ts',
+      'usePersistentCoverPoseStyle.ts',
       'usePersistentTransportStyle.ts',
       'useTitleQueuePose.ts',
     ])

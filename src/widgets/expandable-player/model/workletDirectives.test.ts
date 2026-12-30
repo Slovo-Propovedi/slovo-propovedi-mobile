@@ -58,6 +58,17 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ['../lib/pillGroupPose.ts', ['getPillGroupReveal', 'blendPillGroupValue', 'getPillTuckScreenY']],
   ['../lib/queueMorphPose.ts', ['getQueueMorphWindowProgress']],
   ['../lib/queueFlightOffset.ts', ['getQueueFlightOffset']],
+  [
+    '../lib/wideFullscreenPlayerLayout.ts',
+    [
+      'getWideQueuePanelWidth',
+      'getWideQueueContentShiftX',
+      'getWideQueuePanelTranslateX',
+      'getWideQueueLayerShiftX',
+    ],
+  ],
+  ['../ui/ExpandablePlayer/queueFavoritesPose.ts', ['getQueueFavoritesLocalPose']],
+  ['../ui/ExpandablePlayer/getTitleQueueViewportWidth.ts', ['getTitleQueueViewportWidth']],
   ['../lib/getBackdropCrossfadeOpacity.ts', ['getBackdropCrossfadeOpacity']],
   ['../lib/getContainerGeometryStyle.ts', ['getContainerGeometryStyle']],
   [

@@ -1,8 +1,9 @@
 import { useAtom } from '@reatom/npm-react'
 import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { useBarBottomPadding } from 'shared/ui/layout'
+import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET, type ThemeColors } from 'shared/ui/theme'
 import { usePillTuckDrivers } from '../../lib/usePillTuckDrivers'
+import { getWideQueuePanelWidth } from '../../lib/wideFullscreenPlayerLayout'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
@@ -18,8 +19,9 @@ import { useTitleQueueViewportWidth } from './useTitleQueueViewportWidth'
  * cover and container drive its transform-only growth, then the queue morph
  * carries the block to the compact queue row slot. The fullscreen base frame is
  * committed from the layout constants; the clip window cuts the queue-scrolled
- * block at the panel edge. Also returns the shared colour styles and marquee
- * viewport.
+ * block at the panel edge (wide: the block stays on its slot and shifts left
+ * with the queue panel, never clipping). Also returns the shared colour styles
+ * and marquee viewport.
  * @param input - Title style input.
  * @param input.currentTheme - Active theme (rest text colour source).
  * @param input.isQueueSurface - Whether the queue surface owns the clip window.
@@ -42,10 +44,12 @@ export const usePersistentTitleStyle = ({
 }) => {
   const { fontScale, height: windowHeight, insets, width: windowWidth } = usePlayerViewport()
   const bottomPadding = useBarBottomPadding()
+  const isWide = useIsWideLayout()
   const reducedMotion = useReducedMotion()
   const channels = useExpandFlightGeometry()
   const [showDetails] = useAtom(showDetailsAtom)
   const isHidden = showDetails
+  const panelWidth = getWideQueuePanelWidth(windowWidth)
   const fullRect = getExpandTitleFullRect({
     fontScale,
     fullScreenHeight: windowHeight,
@@ -58,12 +62,20 @@ export const usePersistentTitleStyle = ({
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
   const { focusProgress, pillShift } = usePillTuckDrivers(tabBarHeight)
   const { subtitleColorStyle, titleColorStyle } = useTitleColorStyles(currentTheme, progress)
-  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop, morphProgress, progress)
+  const clipWindowStyle = useQueueClipWindowStyle(
+    isQueueSurface,
+    clipTop,
+    morphProgress,
+    progress,
+    isWide,
+  )
   const pose = useTitleQueuePose({
     channels,
     clipTop,
     isQueueSurface,
+    isWide,
     morphProgress,
+    panelWidth,
     progress,
     reducedMotion,
     tuckFocusProgress: focusProgress,
@@ -81,6 +93,7 @@ export const usePersistentTitleStyle = ({
   }))
   const viewportWidth = useTitleQueueViewportWidth({
     channels,
+    isWide,
     morphProgress,
     progress,
   })

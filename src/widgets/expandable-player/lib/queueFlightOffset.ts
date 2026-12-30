@@ -1,5 +1,6 @@
 import { getListEnterPose } from './getMorphPoses'
 import { getQueueMorphWindowProgress } from './queueMorphPose'
+import { getWideQueueLayerShiftX } from './wideFullscreenPlayerLayout'
 
 /**
  * Composite queue-context flight offset: THE one source for every queue term
@@ -21,6 +22,8 @@ export interface QueueFlightOffset {
   pagerY: number
   /** Raw live list offset carried through for sticky slices. */
   scrollY: number
+  /** Horizontal shift of the wide persistent layers; zero on the narrow layout. */
+  shiftX: number
   /** Queue pose blend weight: `windowProgress(morphQ)·clamp(expandP)`. */
   weight: number
 }
@@ -35,10 +38,12 @@ export interface QueueFlightOffsetInput {
   pageHeight?: number
   /** Queue pager progress (0 = queue page, 1 = history page); defaults to 0. */
   pagerProgress?: number
+  /** Width of the wide queue panel in dp; defaults to 0. */
+  panelWidth?: number
   reducedMotion?: boolean
   /** Live queue list offset; defaults to 0. */
   scrollY?: number
-  /** Wide layout: the sliding panel owns the enter motion, rows stay put. */
+  /** Wide layout: the sliding panel shifts the layers, narrow queue terms are skipped. */
   wide?: boolean
 }
 
@@ -60,17 +65,19 @@ export const getQueueFlightOffset = (input: QueueFlightOffsetInput): QueueFlight
   const pagerProgress = clamp01(input.pagerProgress ?? 0)
   const pagerY = pagerProgress * pageHeight
   const scrollY = input.scrollY ?? 0
-  const enter = input.wide
+  const wide = input.wide === true
+  const enter = wide
     ? { opacity: 1, translateY: 0 }
     : getListEnterPose(input.morphQ, input.reducedMotion ?? false)
 
   return {
-    contentY: (pagerY - scrollY) * q * p,
+    contentY: wide ? 0 : (pagerY - scrollY) * q * p,
     enterOpacity: enter.opacity,
     enterY: enter.translateY,
     historyPagerY: (pagerProgress - 1) * pageHeight,
     pagerY,
     scrollY,
-    weight: getQueueMorphWindowProgress(q) * p,
+    shiftX: getWideQueueLayerShiftX(input.morphQ, input.panelWidth ?? 0, wide),
+    weight: wide ? 0 : getQueueMorphWindowProgress(q) * p,
   }
 }

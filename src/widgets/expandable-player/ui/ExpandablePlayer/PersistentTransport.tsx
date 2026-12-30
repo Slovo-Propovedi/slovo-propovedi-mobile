@@ -1,7 +1,7 @@
 import { useAtom } from '@reatom/npm-react'
 import { useCallback } from 'react'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
-import Animated, { type SharedValue } from 'react-native-reanimated'
+import Animated, { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { useOnboardingTargetRef } from 'features/onboarding'
 import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import { SermonPlayerControls } from 'entities/player'
@@ -25,6 +25,7 @@ import { usePersistentTransportStyle } from './usePersistentTransportStyle'
  * @param root0.expanded - Whether the fullscreen player is open.
  * @param root0.focusChain - Fullscreen controls focus chain (TV).
  * @param root0.isExpandedSettled - Whether the expand flight has settled.
+ * @param root0.morphProgress - Queue morph progress (0 = cover, 1 = list).
  * @param root0.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param root0.tabBarHeight - Measured height of the floating tab row.
  */
@@ -32,12 +33,14 @@ export const PersistentTransport = ({
   expanded,
   focusChain,
   isExpandedSettled,
+  morphProgress,
   progress,
   tabBarHeight,
 }: {
   expanded: boolean
   focusChain?: FullscreenControlsFocus
   isExpandedSettled: boolean
+  morphProgress?: SharedValue<number>
   progress: SharedValue<number>
   tabBarHeight: number
 }) => {
@@ -45,6 +48,7 @@ export const PersistentTransport = ({
   const [isPillHidden] = useAtom(isSearchChromeRetractAtom)
   const isFlight = expanded !== isExpandedSettled
   const inertProps = useExpandFocusInert()
+  const zeroMorph = useSharedValue(0)
   const { focusSlots, isWideLayout } = usePersistentTransportFocus({
     expanded,
     focusChain,
@@ -52,7 +56,12 @@ export const PersistentTransport = ({
   })
   const { startSeek, stopSeek } = usePersistentTransportSeek(expanded)
   const { anchorStyle, iconColorStyle, nextStyle, playStyle, prevStyle, rowStyle } =
-    usePersistentTransportStyle({ currentTheme, progress, tabBarHeight })
+    usePersistentTransportStyle({
+      currentTheme,
+      morphProgress: morphProgress ?? zeroMorph,
+      progress,
+      tabBarHeight,
+    })
   const hitSlop = getTransportHitSlop(isWideLayout)
   const controlsTargetRef = useOnboardingTargetRef('player-fullscreen.controls')
   const playTargetRef = useOnboardingTargetRef('player.mini-play-pause')

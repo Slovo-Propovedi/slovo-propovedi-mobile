@@ -12,12 +12,16 @@ import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChan
  * Container-local title pose across the expand and queue flights, including
  * the sum of the shared queue flight offset and the clip-window layer offset.
  * Both offsets come from the shared worklet sources, so the title stays
- * pixel-locked with the clip wrapper and the other queue layers.
+ * pixel-locked with the clip wrapper and the other queue layers. On the wide
+ * layout the queue offset carries the panel shift instead of the compact slot
+ * morph and the clip stays inactive.
  * @param input - Shared channels, cached flights and progress/geometry inputs.
  * @param input.channels - Shared pre-paint window geometry channels.
  * @param input.clipTop - Panel clip edge in container-local dp.
  * @param input.isQueueSurface - Whether the queue surface is mounted in list mode.
+ * @param input.isWide - Whether the wide fullscreen layout applies.
  * @param input.morphProgress - Queue morph progress (0 = cover, 1 = list).
+ * @param input.panelWidth - Width of the wide queue panel, in dp.
  * @param input.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param input.reducedMotion - Whether the system asks for reduced motion.
  * @param input.tuckFocusProgress - Search-focus tuck progress driver.
@@ -27,7 +31,9 @@ export const useTitleQueuePose = ({
   channels,
   clipTop,
   isQueueSurface,
+  isWide,
   morphProgress,
+  panelWidth,
   progress,
   reducedMotion,
   tuckFocusProgress,
@@ -36,7 +42,9 @@ export const useTitleQueuePose = ({
   channels: ExpandFlightGeometry
   clipTop: number
   isQueueSurface: boolean
+  isWide: boolean
   morphProgress: SharedValue<number>
+  panelWidth: number
   progress: SharedValue<number>
   reducedMotion: boolean
   tuckFocusProgress: SharedValue<number>
@@ -53,6 +61,7 @@ export const useTitleQueuePose = ({
       isQueueSurface,
       morphProgress: q,
       pageHeight: queuePagerPageHeightSv.value,
+      wide: isWide,
     })
     const titlePose = getLocalQueueTitlePose(
       p,
@@ -64,8 +73,10 @@ export const useTitleQueuePose = ({
         morphQ: q,
         pageHeight: queuePagerPageHeightSv.value,
         pagerProgress: queuePagerProgressSv.value,
+        panelWidth,
         reducedMotion,
         scrollY: playlistScrollYSv.value,
+        wide: isWide,
       }),
       getPillTuckScreenY(tuckFocusProgress.value, tuckPillShift.value, p),
     )

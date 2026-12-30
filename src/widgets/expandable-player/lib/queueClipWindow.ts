@@ -20,6 +20,8 @@ interface QueueClipWindowInput {
   isQueueSurface: boolean
   morphProgress: number
   pageHeight: number
+  /** Wide layout: the sliding panel owns the queue, the clip never activates. */
+  wide?: boolean
 }
 
 /**
@@ -41,6 +43,7 @@ interface QueueClipWindowInput {
 export const getQueueClipWindow = (input: QueueClipWindowInput): QueueClipWindow => {
   'worklet'
   const isSettledQueue =
+    input.wide !== true &&
     input.isQueueSurface &&
     input.morphProgress >= QUEUE_SURFACE_SETTLED_PROGRESS &&
     input.expandProgress >= QUEUE_SURFACE_SETTLED_PROGRESS

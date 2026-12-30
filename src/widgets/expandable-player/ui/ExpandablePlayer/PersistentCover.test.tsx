@@ -11,6 +11,7 @@ import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { MORPH_ARTWORK_END } from '../../lib/getMorphPoses'
 import { getQueueCompactSlots } from '../../lib/queueMorphGeometry'
+import { getWideQueuePanelWidth } from '../../lib/wideFullscreenPlayerLayout'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
@@ -686,6 +687,50 @@ describe('<PersistentCover>', () => {
 
     expect(rest.x).toBeCloseTo(flight.endCenterX, 6)
     expect(rest.y).toBeCloseTo(flight.endCenterY, 6)
+  })
+})
+
+describe('<PersistentCover> wide layout', () => {
+  beforeEach(() => {
+    mockWindowHeight = 900
+    mockWindowWidth = 1440
+    mockNativeFrame = null
+    mockFrameInsets = null
+    jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((worklet: StyleWorklet) => {
+      worklets.push(worklet)
+
+      return {}
+    }) as unknown as typeof Reanimated.useAnimatedStyle)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('shifts the cover left with the queue panel instead of shrinking to the compact queue row', async () => {
+    const geometry: ExpandFlightGeometry = {
+      ...createGeometry(),
+      contentWidthShared: makeMutable(1440),
+      fullScreenHeightShared: makeMutable(900),
+      screenWidthShared: makeMutable(1440),
+    }
+    const panelWidth = getWideQueuePanelWidth(1440)
+    const { clip, pose, progress } = await renderCover(geometry, {
+      isQueueSurface: true,
+      morph: 1,
+    })
+    queuePagerPageHeightSv.value = 480
+    progress.value = 1
+    const flight = getExpandArtworkFlightFromChannels(geometry)
+    const landed = pose()
+    if (!landed) throw new Error(NO_POSE_MESSAGE)
+
+    expect(composedScreenCenter(landed, 1, geometry).x).toBeCloseTo(
+      flight.endCenterX - panelWidth / 2,
+      6,
+    )
+    expect(composedVisualScale(landed, 1, geometry)).toEqual({ x: 1, y: 1 })
+    expect(clip()).toEqual({ bottom: 0, top: 0 })
   })
 })
 

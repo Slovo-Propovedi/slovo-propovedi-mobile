@@ -7,6 +7,7 @@ interface ClipInput {
   isQueueSurface: boolean
   morphProgress: number
   pageHeight: number
+  wide?: boolean
 }
 
 const input = (overrides: Partial<ClipInput> = {}): ClipInput => ({
@@ -55,6 +56,14 @@ describe('getQueueClipWindow', () => {
 
     expect(active.top + active.layerOffsetY).toBe(0)
     expect(INACTIVE.top + INACTIVE.layerOffsetY).toBe(0)
+  })
+
+  test('never clips on the wide layout at any morph or expand progress', () => {
+    for (const morphProgress of [0, 0.4, 0.99, 1])
+      for (const expandProgress of [0.5, 1])
+        expect(getQueueClipWindow(input({ expandProgress, morphProgress, wide: true }))).toEqual(
+          INACTIVE,
+        )
   })
 
   test('clamps a negative page height instead of overshooting the band', () => {

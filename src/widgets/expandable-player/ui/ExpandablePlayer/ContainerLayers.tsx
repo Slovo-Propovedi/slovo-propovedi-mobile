@@ -96,6 +96,7 @@ export const ContainerLayers = (props: ContainerViewProps) => {
           progress={progress}
           focusChain={focusChain}
           tabBarHeight={tabBarHeight}
+          morphProgress={morphProgress}
           isExpandedSettled={isExpandedSettled}
         />
       </ExpandStagingContext.Provider>

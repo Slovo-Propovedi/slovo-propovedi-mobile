@@ -38,12 +38,14 @@ interface ExpandTransportLocalPose {
  * transport stays locked to the pill row group for the first slice of the
  * flight and blends into its solo staged flight after that, so it moves with
  * the cover and title near the pill. The optional tuckScreenY offset is applied
- * in screen space before the Y conversion. Worklet-safe.
+ * in screen space before the Y conversion, and the optional shiftX translates
+ * every slot horizontally (the wide queue panel shift). Worklet-safe.
  * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param flight - Transport flight derived from the shared channels.
  * @param channels - Pre-paint window geometry channels.
  * @param reducedMotion - Whether the system asks for reduced motion.
  * @param tuckScreenY - Screen-space tuck/pill-shift offset in dp.
+ * @param shiftX - Horizontal layer shift in dp (wide queue panel shift).
  */
 export const getLocalExpandTransportPose = (
   progress: number,
@@ -51,6 +53,7 @@ export const getLocalExpandTransportPose = (
   channels: ContainerTransformChannels,
   reducedMotion = false,
   tuckScreenY = 0,
+  shiftX = 0,
 ): ExpandTransportLocalPose => {
   'worklet'
   const solo = getExpandTransportPose(progress, flight, reducedMotion)
@@ -76,7 +79,7 @@ export const getLocalExpandTransportPose = (
       opacity,
       scaleX: getContainerLocalScale(scale, scaleX),
       scaleY: getContainerLocalScale(scale, scaleY),
-      translateX: getContainerLocalPoseX(centerX, translateX, scaleX, full.centerX),
+      translateX: getContainerLocalPoseX(centerX, translateX, scaleX, full.centerX) + shiftX,
       translateY: getContainerLocalPoseY(centerY, translateY, scaleY, full.centerY),
     }
   }

@@ -43,3 +43,22 @@ export const getWideQueuePanelTranslateX = (slideProgress: number, panelWidth: n
 
   return panelWidth * (1 - slideProgress)
 }
+
+/**
+ * Horizontal shift of the persistent fullscreen layers: the same content shift
+ * the surface wrappers get while the queue panel slides in, zero on the narrow
+ * layout where the layers fly to the compact queue row instead. Worklet-safe.
+ * @param slideProgress - Queue slide progress (0 = closed, 1 = open).
+ * @param panelWidth - Width of the queue panel, in dp.
+ * @param wide - Whether the wide fullscreen layout applies.
+ */
+export const getWideQueueLayerShiftX = (
+  slideProgress: number,
+  panelWidth: number,
+  wide: boolean,
+): number => {
+  'worklet'
+  if (!wide) return 0
+
+  return getWideQueueContentShiftX(slideProgress, panelWidth)
+}

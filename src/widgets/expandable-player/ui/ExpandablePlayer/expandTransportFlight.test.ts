@@ -561,3 +561,30 @@ describe('getLocalExpandTransportPose', () => {
     }
   })
 })
+
+describe('getLocalExpandTransportPose — wide queue shift', () => {
+  test('shifts every transport slot by the wide panel shift', () => {
+    const geometry = wideGeometry()
+    const flight = getExpandTransportFlightFromChannels(geometry)
+    const PANEL_WIDTH = 400
+    const retreat = getLocalExpandTransportPose(1, flight, geometry, false, 0)
+    const shifted = getLocalExpandTransportPose(1, flight, geometry, false, 0, -PANEL_WIDTH / 2)
+
+    for (const kind of ['prev', 'play', 'next'] as const) {
+      expect(shifted[kind].translateX).toBeCloseTo(retreat[kind].translateX - PANEL_WIDTH / 2, 10)
+      expect(shifted[kind].translateY).toBe(retreat[kind].translateY)
+      expect(shifted[kind].scaleX).toBe(retreat[kind].scaleX)
+      expect(shifted[kind].scaleY).toBe(retreat[kind].scaleY)
+      expect(shifted[kind].opacity).toBe(retreat[kind].opacity)
+    }
+  })
+
+  test('keeps the narrow transport unshifted when no shift is passed', () => {
+    const geometry = compactGeometry(1)
+    const flight = getExpandTransportFlightFromChannels(geometry)
+
+    expect(getLocalExpandTransportPose(1, flight, geometry, false, 0)).toEqual(
+      getLocalExpandTransportPose(1, flight, geometry, false, 0, 0),
+    )
+  })
+})

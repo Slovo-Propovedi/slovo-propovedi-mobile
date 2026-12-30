@@ -13,6 +13,7 @@ interface CaseInput {
   morphQ: number
   pageHeight: number
   pagerProgress: number
+  panelWidth?: number
   reducedMotion: boolean
   scrollY: number
   wide: boolean
@@ -71,6 +72,31 @@ describe('getQueueFlightOffset — single queue context source', () => {
 
     expect(closedWide.enterOpacity).toBe(1)
     expect(closedWide.enterY).toBe(0)
+  })
+
+  test('wide skips every narrow queue-morph term and carries the wide layer shift', () => {
+    const PANEL_WIDTH = 400
+    const from = {
+      expandP: 1,
+      morphQ: 0.5,
+      pageHeight: 480,
+      pagerProgress: 0.5,
+      panelWidth: PANEL_WIDTH,
+      scrollY: 40,
+    }
+    const narrow = getQueueFlightOffset(input(from))
+    const wide = getQueueFlightOffset(input({ ...from, wide: true }))
+
+    expect(narrow.shiftX).toBe(0)
+    expect(wide.weight).toBe(0)
+    expect(wide.contentY).toBe(0)
+    expect(wide.shiftX).toBe(-PANEL_WIDTH / 4)
+
+    const openWide = getQueueFlightOffset(input({ ...from, morphQ: 1, wide: true }))
+
+    expect(openWide.shiftX).toBe(-PANEL_WIDTH / 2)
+    expect(openWide.weight).toBe(0)
+    expect(openWide.contentY).toBe(0)
   })
 
   test('clamps inputs instead of overshooting', () => {
@@ -135,7 +161,7 @@ describe('queue content and substrate slices share one term chain', () => {
 describe('single queue context source structure', () => {
   const ROOT = join(__dirname, '..')
   const CONSUMERS = [
-    'ui/ExpandablePlayer/usePersistentCoverStyle.ts',
+    'ui/ExpandablePlayer/usePersistentCoverPoseStyle.ts',
     'ui/ExpandablePlayer/useTitleQueuePose.ts',
     'ui/ExpandablePlayer/usePersistentFavoritesStyle.ts',
     'ui/FullscreenContent/PlayerStickyBand.tsx',
@@ -161,7 +187,7 @@ describe('single queue context source structure', () => {
   test('every queue clip consumer calls the one clip helper', () => {
     const CLIP_CONSUMERS = [
       'ui/ExpandablePlayer/useQueueClipWindowStyle.ts',
-      'ui/ExpandablePlayer/usePersistentCoverStyle.ts',
+      'ui/ExpandablePlayer/usePersistentCoverPoseStyle.ts',
       'ui/ExpandablePlayer/usePersistentFavoritesStyle.ts',
       'ui/ExpandablePlayer/useTitleQueuePose.ts',
     ]

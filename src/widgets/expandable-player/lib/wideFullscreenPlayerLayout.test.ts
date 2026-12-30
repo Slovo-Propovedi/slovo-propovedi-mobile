@@ -1,5 +1,6 @@
 import {
   getWideQueueContentShiftX,
+  getWideQueueLayerShiftX,
   getWideQueuePanelTranslateX,
   getWideQueuePanelWidth,
   WIDE_QUEUE_PANEL_MAX_WIDTH,
@@ -30,6 +31,20 @@ describe('getWideQueueContentShiftX', () => {
     expect(getWideQueueContentShiftX(0, PANEL_WIDTH)).toBeCloseTo(0, 10)
     expect(getWideQueueContentShiftX(0.5, PANEL_WIDTH)).toBe(-100)
     expect(getWideQueueContentShiftX(1, PANEL_WIDTH)).toBe(-200)
+  })
+})
+
+describe('getWideQueueLayerShiftX', () => {
+  test('shifts wide layers by the same amount as the content surfaces', () => {
+    for (const slide of [0, 0.25, 0.5, 1])
+      expect(getWideQueueLayerShiftX(slide, PANEL_WIDTH, true)).toBe(
+        getWideQueueContentShiftX(slide, PANEL_WIDTH),
+      )
+  })
+
+  test('leaves narrow layers unshifted at any slide progress', () => {
+    for (const slide of [0, 0.5, 1])
+      expect(getWideQueueLayerShiftX(slide, PANEL_WIDTH, false)).toBe(0)
   })
 })
 

@@ -19,14 +19,16 @@ interface QueueCoverLocalPose {
  * in container-local space and attenuated by the expand progress, so at p = 1
  * it lands on the compact queue slot (following the list scroll and pager
  * column) while an overlapping player collapse fades the queue term out and
- * arrives exactly on the mini pill at p = 0. Worklet-safe: called directly from
- * the cover's animated style.
+ * arrives exactly on the mini pill at p = 0. On the wide layout the queue
+ * offset skips the compact blend (weight 0) and carries the panel shift, so
+ * the cover stays on its fullscreen slot moved left with the queue panel.
+ * Worklet-safe: called directly from the cover's animated style.
  * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param flight - Screen-space cover flight geometry.
  * @param channels - Pre-paint window geometry channels.
  * @param reducedMotion - Whether the system asks for reduced motion.
  * @param tuckY - Screen-space tuck/pill-shift offset in dp.
- * @param queueFlight - Composite queue flight offset (weight + content offset).
+ * @param queueFlight - Composite queue flight offset (weight + content offset + wide shift).
  */
 export const getQueueCoverLocalPose = (
   progress: number,
@@ -38,12 +40,13 @@ export const getQueueCoverLocalPose = (
 ): QueueCoverLocalPose => {
   'worklet'
   const base = getExpandArtworkLocalPose(progress, flight, channels, reducedMotion, tuckY)
+  const shiftX = queueFlight?.shiftX ?? 0
   if (!queueFlight || queueFlight.weight <= 0 || progress <= 0)
     return {
       borderRadius: base.radius,
       scaleX: base.scaleX,
       scaleY: base.scaleY,
-      translateX: base.translateX,
+      translateX: base.translateX + shiftX,
       translateY: base.translateY,
     }
 
@@ -60,7 +63,7 @@ export const getQueueCoverLocalPose = (
     borderRadius: base.radius + (restRadius - base.radius) * weight,
     scaleX: base.scaleX + (restScale - base.scaleX) * weight,
     scaleY: base.scaleY + (restScale - base.scaleY) * weight,
-    translateX: base.translateX + (restTranslateX - base.translateX) * weight,
+    translateX: base.translateX + (restTranslateX - base.translateX) * weight + shiftX,
     translateY: base.translateY + (restTranslateY - base.translateY) * weight + offsetY,
   }
 }

@@ -5,10 +5,14 @@ import {
   useDerivedValue,
   useReducedMotion,
 } from 'react-native-reanimated'
-import { useBarBottomPadding } from 'shared/ui/layout'
+import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
 import { COLORS, type ThemeColors } from 'shared/ui/theme'
 import { getPillTuckScreenY } from '../../lib/pillGroupPose'
 import { usePillTuckDrivers } from '../../lib/usePillTuckDrivers'
+import {
+  getWideQueueLayerShiftX,
+  getWideQueuePanelWidth,
+} from '../../lib/wideFullscreenPlayerLayout'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
@@ -21,26 +25,32 @@ import { getFullscreenTransportGeometry } from './getFullscreenTransportGeometry
  * Shared styles of the persistent transport: the container-local slot poses
  * derived from the same flight channels as the cover and title, the pill tuck
  * and fade at the collapsed rest, the fullscreen row box and the title-synced
- * icon colour.
+ * icon colour. On the wide layout every slot also shifts left with the sliding
+ * queue panel, so the trio stays glued to the shifted fullscreen row.
  * @param input - Transport style input.
  * @param input.currentTheme - Active theme (rest icon colour source).
+ * @param input.morphProgress - Queue morph progress (0 = cover, 1 = list).
  * @param input.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param input.tabBarHeight - Measured height of the floating tab row.
  */
 export const usePersistentTransportStyle = ({
   currentTheme,
+  morphProgress,
   progress,
   tabBarHeight,
 }: {
   currentTheme: ThemeColors
+  morphProgress: SharedValue<number>
   progress: SharedValue<number>
   tabBarHeight: number
 }) => {
   const { height: windowHeight, insets, width: windowWidth } = usePlayerViewport()
   const bottomPadding = useBarBottomPadding()
+  const isWide = useIsWideLayout()
   const reducedMotion = useReducedMotion()
   const channels = useExpandFlightGeometry()
   const { focusProgress, pillShift } = usePillTuckDrivers(tabBarHeight)
+  const panelWidth = getWideQueuePanelWidth(windowWidth)
   const fullScreenHeight = windowHeight
   const fullscreen = getFullscreenTransportGeometry({
     bottomInset: bottomPadding,
@@ -53,8 +63,9 @@ export const usePersistentTransportStyle = ({
     const flight = getExpandTransportFlightFromChannels(channels)
     const p = progress.value
     const tuckY = getPillTuckScreenY(focusProgress.value, pillShift.value, p)
+    const shiftX = getWideQueueLayerShiftX(morphProgress.value, panelWidth, isWide)
 
-    return getLocalExpandTransportPose(p, flight, channels, reducedMotion, tuckY)
+    return getLocalExpandTransportPose(p, flight, channels, reducedMotion, tuckY, shiftX)
   })
   const nextStyle = useAnimatedStyle(() => {
     const p = progress.value

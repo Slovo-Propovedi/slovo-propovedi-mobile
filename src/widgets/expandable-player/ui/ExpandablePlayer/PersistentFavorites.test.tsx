@@ -7,6 +7,7 @@ import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
 import { MORPH_ARTWORK_END } from '../../lib/getMorphPoses'
 import { getFullscreenFavoritesRect, getQueueCompactSlots } from '../../lib/queueMorphGeometry'
+import { getWideQueuePanelWidth } from '../../lib/wideFullscreenPlayerLayout'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
 import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
@@ -18,8 +19,8 @@ import { createStyles } from './styles'
 
 const STYLES = createStyles(LightTheme)
 
-const mockWindowHeight = 800
-const mockWindowWidth = 400
+let mockWindowHeight = 800
+let mockWindowWidth = 400
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -97,6 +98,7 @@ const worklets: PoseWorklet[] = []
 
 const renderFavorites = async ({
   expanded = true,
+  geometry,
   isExpandedSettled = true,
   isMorphing = false,
   showPlaylist = false,
@@ -107,6 +109,7 @@ const renderFavorites = async ({
   progress = 1,
 }: {
   expanded?: boolean
+  geometry?: ExpandFlightGeometry
   isExpandedSettled?: boolean
   isMorphing?: boolean
   isQueueSurface?: boolean
@@ -122,13 +125,13 @@ const renderFavorites = async ({
   playlistScrollYSv.value = 0
   queuePagerProgressSv.value = pagerProgress
   queuePagerPageHeightSv.value = pageHeight
-  const geometry = makeGeometry()
+  const resolvedGeometry = geometry ?? makeGeometry()
   const progressSv = makeMutable(progress)
   const morphSv = makeMutable(morphProgress)
   const stagingProgress = makeMutable(progress)
 
   const view = await renderWithProviders(
-    <ExpandFlightProvider value={geometry}>
+    <ExpandFlightProvider value={resolvedGeometry}>
       <ExpandStagingContext.Provider
         value={{
           isSettled: expanded && isExpandedSettled,
@@ -156,7 +159,7 @@ const renderFavorites = async ({
     showPlaylistAtom(ctx, showPlaylist)
   })
 
-  return { geometry, morphSv, progressSv, view }
+  return { geometry: resolvedGeometry, morphSv, progressSv, view }
 }
 
 const lastPose = (): PoseWorklet => {
@@ -468,5 +471,35 @@ describe('<PersistentFavorites>', () => {
     expect(surfacePose).toEqual(restPose)
     expect(surface).toBeDefined()
     expect(rest).toBeDefined()
+  })
+
+  test('shifts the favorites left with the wide queue panel instead of flying to the compact row', async () => {
+    mockWindowWidth = 1440
+    mockWindowHeight = 900
+    try {
+      const geometry: ExpandFlightGeometry = {
+        ...makeGeometry(),
+        contentWidthShared: makeMutable(1440),
+        fullScreenHeightShared: makeMutable(900),
+        screenWidthShared: makeMutable(1440),
+      }
+      const panelWidth = getWideQueuePanelWidth(1440)
+      await renderFavorites({
+        geometry,
+        isQueueSurface: true,
+        morphProgress: 1,
+        progress: 1,
+        showPlaylist: true,
+      })
+      const pose = lastPose()()
+
+      expect(pose.opacity).toBe(1)
+      expect(pose.transform[0].translateX).toBeCloseTo(-panelWidth / 2, 6)
+      expect(pose.transform[1].translateY).toBe(0)
+      expect(lastClipTop()).toBe(0)
+    } finally {
+      mockWindowWidth = 400
+      mockWindowHeight = 800
+    }
   })
 })

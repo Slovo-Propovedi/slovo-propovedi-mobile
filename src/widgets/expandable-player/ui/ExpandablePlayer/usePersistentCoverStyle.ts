@@ -1,22 +1,16 @@
 import { useAtom } from '@reatom/npm-react'
-import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { useBarBottomPadding } from 'shared/ui/layout'
+import { type SharedValue, useReducedMotion } from 'react-native-reanimated'
+import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
-import { getPillTuckScreenY } from '../../lib/pillGroupPose'
-import { getQueueClipWindow } from '../../lib/queueClipWindow'
-import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
 import { usePillTuckDrivers } from '../../lib/usePillTuckDrivers'
+import { getWideQueuePanelWidth } from '../../lib/wideFullscreenPlayerLayout'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
-import { miniPillOpacitySv } from '../../model/miniPillFade'
-import { playlistScrollYSv } from '../../model/playlistScrollY'
-import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { headerControlTop } from '../FullscreenContent/expandedControlsStyles'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
-import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
-import { getQueueCoverLocalPose } from './queueCoverPose'
+import { usePersistentCoverPoseStyle } from './usePersistentCoverPoseStyle'
 import { useQueueClipWindowStyle } from './useQueueClipWindowStyle'
 
 /**
@@ -25,7 +19,8 @@ import { useQueueClipWindowStyle } from './useQueueClipWindowStyle'
  * pill-content ride read, so every layer stays on one path at any drag speed.
  * The cover also owns the cover ↔ queue flight: over the artwork window it
  * shrinks and travels to the compact queue slot, follows the queue scroll and
- * clips under the panel edge. Never hides for the queue (only for details).
+ * clips under the panel edge (wide: it stays on its slot and shifts left with
+ * the queue panel). Never hides for the queue (only for details).
  * @param input - Cover state and measured tab-row height.
  * @param input.isQueueSurface - Whether the queue surface owns the clip window.
  * @param input.morphProgress - Queue morph progress (0 = cover, 1 = list).
@@ -45,11 +40,13 @@ export const usePersistentCoverStyle = ({
 }) => {
   const { fontScale, height: windowHeight, insets, width: windowWidth } = usePlayerViewport()
   const bottomPadding = useBarBottomPadding()
+  const isWide = useIsWideLayout()
   const reducedMotion = useReducedMotion()
   const [showDetails] = useAtom(showDetailsAtom)
   const channels = useExpandFlightGeometry()
   // Shared values only: driver objects carry the Reatom atom Worklets freezes.
   const { focusProgress, pillShift } = usePillTuckDrivers(tabBarHeight)
+  const panelWidth = getWideQueuePanelWidth(windowWidth)
   const middleArea = getFullscreenMiddleArea(
     { height: windowHeight, width: windowWidth },
     bottomPadding,
@@ -65,46 +62,25 @@ export const usePersistentCoverStyle = ({
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
 
-  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop, morphProgress, progress)
-
-  const poseStyle = useAnimatedStyle(() => {
-    const flight = getExpandArtworkFlightFromChannels(channels)
-    const p = progress.value
-    const tuckY = getPillTuckScreenY(focusProgress.value, pillShift.value, p)
-    const clip = getQueueClipWindow({
-      clipTop,
-      expandProgress: p,
-      fullScreenHeight: channels.fullScreenHeightShared.value,
-      isQueueSurface,
-      morphProgress: morphProgress.value,
-      pageHeight: queuePagerPageHeightSv.value,
-    })
-    const pose = getQueueCoverLocalPose(
-      p,
-      flight,
-      channels,
-      reducedMotion,
-      tuckY,
-      getQueueFlightOffset({
-        expandP: p,
-        morphQ: morphProgress.value,
-        pageHeight: queuePagerPageHeightSv.value,
-        pagerProgress: queuePagerProgressSv.value,
-        reducedMotion,
-        scrollY: playlistScrollYSv.value,
-      }),
-    )
-
-    return {
-      borderRadius: pose.borderRadius,
-      opacity: showDetails ? 0 : p > 0 ? 1 : miniPillOpacitySv.value,
-      transform: [
-        { translateX: pose.translateX },
-        { translateY: pose.translateY + clip.layerOffsetY },
-        { scaleX: pose.scaleX },
-        { scaleY: pose.scaleY },
-      ],
-    }
+  const clipWindowStyle = useQueueClipWindowStyle(
+    isQueueSurface,
+    clipTop,
+    morphProgress,
+    progress,
+    isWide,
+  )
+  const poseStyle = usePersistentCoverPoseStyle({
+    channels,
+    clipTop,
+    isQueueSurface,
+    isWide,
+    morphProgress,
+    panelWidth,
+    progress,
+    reducedMotion,
+    showDetails,
+    tuckFocusProgress: focusProgress,
+    tuckPillShift: pillShift,
   })
 
   return {

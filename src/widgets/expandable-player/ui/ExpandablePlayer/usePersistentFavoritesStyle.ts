@@ -1,16 +1,17 @@
 import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { useBarBottomPadding } from 'shared/ui/layout'
+import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { getQueueClipWindow } from '../../lib/queueClipWindow'
 import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
-import { getFullscreenFavoritesRect, getQueueCompactSlots } from '../../lib/queueMorphGeometry'
+import { getFullscreenFavoritesRect } from '../../lib/queueMorphGeometry'
+import { getWideQueuePanelWidth } from '../../lib/wideFullscreenPlayerLayout'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
 import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { headerControlTop } from '../FullscreenContent/expandedControlsStyles'
-import { getExpandFavoritesPose } from './expandFavoritesPose'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
+import { getQueueFavoritesLocalPose } from './queueFavoritesPose'
 import { useQueueClipWindowStyle } from './useQueueClipWindowStyle'
 
 /**
@@ -18,7 +19,8 @@ import { useQueueClipWindowStyle } from './useQueueClipWindowStyle'
  * from behind the fullscreen title during the expand flight, then flies from
  * the fullscreen TrackInfoRow slot into the compact queue row favorites slot
  * over the artwork window, following the queue scroll and pager column and
- * clipping under the panel edge. The queue term is blended in local space and
+ * clipping under the panel edge (wide: it stays on its slot and shifts left
+ * with the queue panel). The queue term is blended in local space and
  * attenuated by the expand progress, so an overlapping player collapse lands
  * on the pill cleanly. Never unmounts across the queue morph.
  * @param input - Favorites style input.
@@ -37,8 +39,10 @@ export const usePersistentFavoritesStyle = ({
 }) => {
   const { fontScale, height: windowHeight, insets, width: windowWidth } = usePlayerViewport()
   const bottomPadding = useBarBottomPadding()
+  const isWide = useIsWideLayout()
   const reducedMotion = useReducedMotion()
   const channels = useExpandFlightGeometry()
+  const panelWidth = getWideQueuePanelWidth(windowWidth)
   const fullRect = getFullscreenFavoritesRect({
     fontScale,
     fullScreenHeight: windowHeight,
@@ -50,12 +54,15 @@ export const usePersistentFavoritesStyle = ({
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
 
-  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop, morphProgress, progress)
+  const clipWindowStyle = useQueueClipWindowStyle(
+    isQueueSurface,
+    clipTop,
+    morphProgress,
+    progress,
+    isWide,
+  )
   const poseStyle = useAnimatedStyle(() => {
     const p = progress.value
-    const titleFlight = getExpandTitleFlightFromChannels(channels)
-    const expandPose = getExpandFavoritesPose(p, titleFlight, channels, reducedMotion)
-    const opacity = p <= 0 ? 0 : expandPose.opacity
     const q = morphProgress.value
     const clip = getQueueClipWindow({
       clipTop,
@@ -64,44 +71,29 @@ export const usePersistentFavoritesStyle = ({
       isQueueSurface,
       morphProgress: q,
       pageHeight: queuePagerPageHeightSv.value,
+      wide: isWide,
     })
-    const queueFlight = getQueueFlightOffset({
-      expandP: p,
-      morphQ: q,
-      pageHeight: queuePagerPageHeightSv.value,
-      pagerProgress: queuePagerProgressSv.value,
+    const pose = getQueueFavoritesLocalPose(
+      p,
+      getExpandTitleFlightFromChannels(channels),
+      channels,
       reducedMotion,
-      scrollY: playlistScrollYSv.value,
-    })
-    if (q <= 0 || p <= 0 || queueFlight.weight <= 0)
-      return {
-        opacity,
-        transform: [{ translateX: expandPose.translateX }, { translateY: clip.layerOffsetY }],
-      }
-
-    const channelsFullRect = getFullscreenFavoritesRect({
-      fontScale: channels.fontScaleShared.value,
-      fullScreenHeight: channels.fullScreenHeightShared.value,
-      insetsLeft: channels.leftInsetShared.value,
-      insetsRight: channels.rightInsetShared.value,
-      insetsTop: channels.topInsetShared.value,
-      screenWidth: channels.screenWidthShared.value,
-      wideBottomInset: channels.wideBottomInsetShared.value,
-    })
-    const compact = getQueueCompactSlots(channels).favorites
-    const weight = queueFlight.weight
-    const offsetY = queueFlight.contentY
-    const restTranslateX = compact.left - channelsFullRect.left
-    const restTranslateY = compact.top - channelsFullRect.top
+      getQueueFlightOffset({
+        expandP: p,
+        morphQ: q,
+        pageHeight: queuePagerPageHeightSv.value,
+        pagerProgress: queuePagerProgressSv.value,
+        panelWidth,
+        reducedMotion,
+        scrollY: playlistScrollYSv.value,
+        wide: isWide,
+      }),
+      clip.layerOffsetY,
+    )
 
     return {
-      opacity,
-      transform: [
-        {
-          translateX: expandPose.translateX + (restTranslateX - expandPose.translateX) * weight,
-        },
-        { translateY: restTranslateY * weight + offsetY + clip.layerOffsetY },
-      ],
+      opacity: pose.opacity,
+      transform: [{ translateX: pose.translateX }, { translateY: pose.translateY }],
     }
   })
 
