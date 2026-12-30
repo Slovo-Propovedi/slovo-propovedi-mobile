@@ -1,4 +1,5 @@
-Keyboard: no IME resize; mini player/tab bar stay bottom (login too), inputs scroll into view.
-Morph: glass no snap-back/stale frame, search never bare, content steady, login closes keyboard.
+Keyboard: no IME resize; content/chrome stay down (login too); inputs scroll.
+Morph: no snap-back/stale frames, search never bare, login hides keyboard.
 Pause beats headset/Android Auto resume: no flicker/self-restart.
-Updates: landing page (git mirrors fallback); TV update prompt w/o restart; right phone/TV package on projectors; Codeberg removed.
+Updates: landing page, mirrors fallback; TV w/o restart; projectors right APK; Codeberg removed.
+Tablets/PC: queue right-side panel, content shifts left; more compact.

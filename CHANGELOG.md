@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The fullscreen player now has a wide-screen layout on tablets, desktop web and Android TV: the queue opens as a right-side panel while the cover, title and transport shift left, the panel keeps the two-page history/queue pager without the compact cover row, the controls column and cover are capped more compactly, and the playlist toggle reads «Скрыть плейлист» while the panel is open
 - While the app stays open, the release check now re-runs every 24 hours, so TV and projector devices receive the update prompt without restarting the app
 
 ### Changed
