@@ -1,3 +1,4 @@
-Keyboard: no IME resize; content, mini player and tab bar stay bottom (login too), inputs scroll focus into view. Morph: no glass snap-back/stale frame, search glass never bare, content steady, login closes keyboard.
-Fixed endless play/pause flicker after headset/Android Auto resume; pause reliably stops it.
-Pausing cancels system auto-resume — playback never restarts on its own.
+Keyboard: no IME resize; mini player/tab bar stay bottom (login too), inputs scroll into view.
+Morph: glass no snap-back/stale frame, search never bare, content steady, login closes keyboard.
+Pause beats headset/Android Auto resume: no flicker/self-restart.
+Updates: landing page (git mirrors fallback); TV update prompt w/o restart; right phone/TV package on projectors; Codeberg removed.

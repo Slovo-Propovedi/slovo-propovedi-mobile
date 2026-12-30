@@ -7,12 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- While the app stays open, the release check now re-runs every 24 hours, so TV and projector devices receive the update prompt without restarting the app
+
+### Changed
+
+- Update checks and downloads are now served by the project landing page first, with the git mirrors (Forgejo → GitHub) kept as a fallback
+
+### Removed
+
+- The Codeberg mirror was removed from update sources and release CI, as its aggressive anti-bot protection broke release fetching
+
 ### Fixed
 
 - The Android keyboard no longer resizes the app window: content stays under the keyboard and the mini player with the tab bar stay anchored at the bottom on every screen (including the admin login), instead of riding a shrunk window and landing mid-page after a redirect. Screens with text inputs now scroll the focused field above the keyboard themselves through one shared focus-scroll hook (admin login, settings server URL, admin lists and invidious, playlist edit and my-playlists drag lists, admin forms), with keyboard padding added to the list footers to give the scroll range.
 - The bottom-bar morph is now seamless in both directions: the tab-island glass keeps its true shape and the mini-player glass follows the pill content on every frame, with no snap-back or stale frame when the morph lands; the search button's glass hands over cleanly as the island sweeps over it without ever going bare, and the mini-player content no longer jumps mid-morph. On the admin login the keyboard is dismissed before returning to «Ещё», so it no longer lingers over the tabs and player.
 - Fixed endless play/pause flicker when resuming from headphones or Android Auto after a long background pause; manual pause now reliably wins over auto-resume (#80)
 - Manual pause/stop now disarms the native focus-resume intent, so playback can no longer restart itself after a paused resume (#80)
+- The phone/TV update archive is now chosen by the installed application id (applicationId), so devices running the TV build that do not report themselves as TV — such as projectors — receive the right TV archive and the in-app update works instead of failing with the phone package
 
 ## [0.43.0] - 2026-12-29
 
