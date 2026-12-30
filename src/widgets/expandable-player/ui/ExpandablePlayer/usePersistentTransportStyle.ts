@@ -58,6 +58,7 @@ export const usePersistentTransportStyle = ({
     insetsLeft: insets.left,
     insetsRight: insets.right,
     screenWidth: windowWidth,
+    wide: isWide,
   })
   const localPose = useDerivedValue(() => {
     const flight = getExpandTransportFlightFromChannels(channels)

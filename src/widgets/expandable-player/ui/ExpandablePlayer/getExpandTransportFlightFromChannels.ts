@@ -94,6 +94,7 @@ export const getExpandTransportFlightFromChannels = (
     insetsLeft: channels.leftInsetShared.value,
     insetsRight: channels.rightInsetShared.value,
     screenWidth,
+    wide: isWideLayout,
   })
 
   return {

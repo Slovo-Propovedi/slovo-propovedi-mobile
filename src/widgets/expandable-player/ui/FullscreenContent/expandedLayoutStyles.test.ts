@@ -9,11 +9,18 @@ import {
   SIDE_ARTWORK_TITLE_GAP,
 } from '../../lib/fullscreenArtworkFit'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
-import { WIDE_FULLSCREEN_ARTWORK_MAX } from '../../lib/wideFullscreenPlayerLayout'
+import { getFullscreenFavoritesRect } from '../../lib/queueMorphGeometry'
+import {
+  getWideQueueContentShiftX,
+  getWideQueuePanelWidth,
+  WIDE_FULLSCREEN_ARTWORK_MAX,
+  WIDE_FULLSCREEN_COLUMN_WIDTH,
+} from '../../lib/wideFullscreenPlayerLayout'
 import { getExpandArtworkFlightFromChannels } from '../ExpandablePlayer/getExpandArtworkFlightFromChannels'
 import { getExpandTitleFlightFromChannels } from '../ExpandablePlayer/getExpandTitleFlightFromChannels'
 import { headerControlTop } from './expandedControlsStyles'
 import { expandedLayoutStyles } from './expandedLayoutStyles'
+import { FAVORITE_CLUSTER_WIDTH } from './favoriteButtonStyles'
 import { getFullscreenMiddleArea } from './useFullscreenCollapseStyles'
 
 describe('fullscreen artwork square', () => {
@@ -65,8 +72,60 @@ describe('fullscreen artwork square', () => {
     expect(wide.size).toBe(WIDE_FULLSCREEN_ARTWORK_MAX)
     expect(wide.left).toBe((1440 - WIDE_FULLSCREEN_ARTWORK_MAX) / 2)
     expect(wide.centerX).toBe(720)
-    expect(wide.titleSlotLeft).toBe(narrow.titleSlotLeft)
-    expect(wide.titleSlotWidth).toBe(narrow.titleSlotWidth)
+    // Native-wide (APP_MAX_CONTENT_WIDTH undefined) must still cap the slot row
+    // at the centered 600 column, while the narrow row keeps the full parent.
+    expect(narrow.titleSlotLeft).toBe(32)
+    expect(narrow.titleSlotWidth).toBe(1440 - 64 - FAVORITE_CLUSTER_WIDTH)
+    expect(wide.titleSlotLeft).toBe((1440 - WIDE_FULLSCREEN_COLUMN_WIDTH) / 2)
+    expect(wide.titleSlotWidth).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH - FAVORITE_CLUSTER_WIDTH)
+  })
+
+  test('caps the native-wide title and favorites slots inside the centered 600 column', () => {
+    const middle = getFullscreenMiddleArea({ height: 600, width: 960 }, 20, 1)
+    const fit = getFullscreenArtworkFit({
+      fontScale: 1,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      middleAreaHeight: middle.height,
+      wide: true,
+      width: 960,
+    })
+    const columnLeft = (960 - WIDE_FULLSCREEN_COLUMN_WIDTH) / 2
+    const columnRight = columnLeft + WIDE_FULLSCREEN_COLUMN_WIDTH
+    const favorites = getFullscreenFavoritesRect({
+      fontScale: 1,
+      fullScreenHeight: 600,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      screenWidth: 960,
+      wide: true,
+      wideBottomInset: 20,
+    })
+
+    expect(fit.titleSlotLeft).toBe(columnLeft)
+    expect(fit.titleSlotLeft + fit.titleSlotWidth + FAVORITE_CLUSTER_WIDTH).toBe(columnRight)
+    expect(favorites.left).toBeGreaterThanOrEqual(columnLeft)
+    expect(favorites.left + favorites.width).toBe(columnRight)
+  })
+
+  test('keeps the wide favorites cluster clear of the open queue panel', () => {
+    const WINDOW_WIDTH = 1136
+    const favorites = getFullscreenFavoritesRect({
+      fontScale: 1,
+      fullScreenHeight: 744,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      screenWidth: WINDOW_WIDTH,
+      wide: true,
+      wideBottomInset: 20,
+    })
+    const panelWidth = getWideQueuePanelWidth(WINDOW_WIDTH)
+    const shiftedRight = favorites.left + favorites.width + getWideQueueContentShiftX(1, panelWidth)
+
+    expect(shiftedRight).toBeLessThan(WINDOW_WIDTH - panelWidth)
   })
 
   test('offers a wide artwork slot cap matching the wide fit maximum', () => {

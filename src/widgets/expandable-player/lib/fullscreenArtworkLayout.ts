@@ -13,7 +13,10 @@ import {
   SIDE_ARTWORK_TITLE_GAP,
 } from './fullscreenArtworkFit'
 import { FULLSCREEN_TRACK_FONT_SIZE, getTrackTextHeight } from './trackTextMetrics'
-import { WIDE_FULLSCREEN_ARTWORK_MAX } from './wideFullscreenPlayerLayout'
+import {
+  WIDE_FULLSCREEN_ARTWORK_MAX,
+  WIDE_FULLSCREEN_COLUMN_WIDTH,
+} from './wideFullscreenPlayerLayout'
 
 /** Fullscreen artwork frame, layout mode and the matching title-block slot. */
 export interface FullscreenArtworkFit {
@@ -44,7 +47,7 @@ export interface FullscreenArtworkFit {
  * @param input.insetsTop - Top safe-area inset.
  * @param input.middleAreaHeight - Height of the fullscreen middle area.
  * @param input.width - Live window width.
- * @param input.wide - Wide layout: cap the square at the wide artwork maximum.
+ * @param input.wide - Wide layout: cap the square at the wide artwork maximum and the slot row at the wide content column.
  */
 export const getFullscreenArtworkFit = ({
   fontScale,
@@ -69,8 +72,8 @@ export const getFullscreenArtworkFit = ({
   const gutterLeft = playerLateralGutterEdge(insetsLeft)
   const gutterRight = playerLateralGutterEdge(insetsRight)
   const parentWidth = Math.max(0, width - gutterLeft - gutterRight)
-  const rowWidth =
-    APP_MAX_CONTENT_WIDTH == null ? parentWidth : Math.min(parentWidth, APP_MAX_CONTENT_WIDTH)
+  const columnCap = wide ? WIDE_FULLSCREEN_COLUMN_WIDTH : APP_MAX_CONTENT_WIDTH
+  const rowWidth = columnCap == null ? parentWidth : Math.min(parentWidth, columnCap)
   const rowLeft = gutterLeft + (parentWidth - rowWidth) / 2
   const artworkCap = wide ? WIDE_FULLSCREEN_ARTWORK_MAX : FULLSCREEN_ARTWORK_MAX_WIDTH
 
