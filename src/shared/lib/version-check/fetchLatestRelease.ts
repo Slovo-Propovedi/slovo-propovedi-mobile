@@ -2,7 +2,7 @@
 import axios from 'axios'
 import z from 'zod'
 import { LATEST_RELEASE_API_URLS } from '../../config/repository'
-import { isTVPlatform } from '../tv/isTVPlatform'
+import { isTvArtifactTarget } from '../tv/isTvArtifactTarget'
 import { isApkZipAssetName, isTvZipAssetName } from './isApkZipAssetName'
 import { type LatestReleaseInfo } from './types'
 
@@ -98,7 +98,7 @@ const fetchFromGitHub = async (preferTv: boolean): Promise<LatestReleaseInfo | n
 export const fetchLatestRelease = async (): Promise<LatestReleaseInfo | null> => {
   // TV is a separate application with its own release archive. Read the flag
   // once per probe so every source in the chain selects the same flavor.
-  const preferTv = isTVPlatform()
+  const preferTv = await isTvArtifactTarget()
   const forgejoResult = await fetchFromForgejo(preferTv)
   if (forgejoResult) return forgejoResult
 

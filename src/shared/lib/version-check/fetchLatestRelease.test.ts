@@ -1,10 +1,15 @@
 /* eslint-disable camelcase -- GitHub/Forgejo release API fields are snake_case */
 import axios from 'axios'
-import { Platform } from 'react-native'
 import { fetchLatestRelease } from './fetchLatestRelease'
 import { type LatestReleaseInfo } from './types'
 
 jest.mock('axios')
+
+const mockIsTvArtifactTarget = jest.fn<Promise<boolean>, []>()
+
+jest.mock('../tv/isTvArtifactTarget', () => ({
+  isTvArtifactTarget: () => mockIsTvArtifactTarget(),
+}))
 
 const mockedAxios = axios as jest.Mocked<typeof axios>
 
@@ -32,7 +37,7 @@ const TV_ZIP_ASSET = {
 const SUMS_ASSET_NAME = 'SHA256SUMS.txt'
 const SUMS_ASSET = { browser_download_url: SUMS_DOWNLOAD_URL, name: SUMS_ASSET_NAME }
 
-const replaceIsTV = (isTV: boolean) => jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV)
+const replaceIsTV = (isTV: boolean) => mockIsTvArtifactTarget.mockResolvedValue(isTV)
 const RELEASE_BODY = 'Release notes\r\nSecond line'
 const FORGEJO_RELEASE_HTML_URL =
   'https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/releases/tag/v0.3.0'
@@ -69,6 +74,7 @@ const makeExpectedRelease = (htmlUrl: string): LatestReleaseInfo => ({
 describe('fetchLatestRelease', () => {
   beforeEach(() => {
     jest.resetAllMocks()
+    mockIsTvArtifactTarget.mockResolvedValue(false)
     jest.spyOn(console, 'warn').mockImplementation(() => {})
     jest.spyOn(console, 'error').mockImplementation(() => {})
   })

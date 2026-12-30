@@ -7,6 +7,7 @@ export interface InstallResult {
 interface ApkInstallerNativeModule {
   canRequestPackageInstalls: () => Promise<boolean>
   computeSha256: (fileUri: string) => Promise<string>
+  getApplicationId: () => Promise<string>
   installApk: (apkPath: string) => Promise<InstallResult>
   openInstallPermissionSettings: () => Promise<void>
 }
@@ -43,4 +44,14 @@ export const openInstallPermissionSettings = (): Promise<void> => {
   const nativeModule = getNativeModule()
   if (!nativeModule) return Promise.resolve()
   return nativeModule.openInstallPermissionSettings()
+}
+
+export const getApplicationId = async (): Promise<null | string> => {
+  const nativeModule = getNativeModule()
+  if (!nativeModule) return null
+  try {
+    return await nativeModule.getApplicationId()
+  } catch {
+    return null
+  }
 }

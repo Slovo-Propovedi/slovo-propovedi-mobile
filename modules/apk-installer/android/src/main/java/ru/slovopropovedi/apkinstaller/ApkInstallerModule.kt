@@ -111,6 +111,10 @@ class ApkInstallerModule : Module() {
     AsyncFunction("computeSha256") { fileUri: String, promise: Promise ->
       computeSha256(fileUri, promise)
     }
+
+    AsyncFunction("getApplicationId") { promise: Promise ->
+      promise.resolve(context.packageName)
+    }
   }
 
   private fun installApk(apkPath: String, promise: Promise) {
