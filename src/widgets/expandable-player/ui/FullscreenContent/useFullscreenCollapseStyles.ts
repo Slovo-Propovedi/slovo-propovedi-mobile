@@ -107,6 +107,7 @@ export const useFullscreenCollapseStyles = (progress: SharedValue<number>, inset
       insetsRight: insets.right,
       insetsTop,
       middleAreaHeight: middleArea.height,
+      wide: isWideLayout,
       width,
     }).size,
     controlsHeight: BOTTOM_CONTROLS_CONTENT_HEIGHT + bottomPadding,

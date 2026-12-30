@@ -96,6 +96,7 @@ export const getExpandTitleFlightFromChannels = (
     insetsRight: channels.rightInsetShared.value,
     insetsTop: channels.topInsetShared.value,
     screenWidth,
+    wide: isWideLayout,
     wideBottomInset,
   })
   const pill = getMiniPlayerGeometry({

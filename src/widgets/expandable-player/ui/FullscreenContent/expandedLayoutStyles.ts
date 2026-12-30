@@ -5,6 +5,10 @@ import {
   FULLSCREEN_ARTWORK_MAX_WIDTH,
   FULLSCREEN_ARTWORK_WIDTH_RATIO,
 } from '../../lib/fullscreenArtworkFit'
+import {
+  WIDE_FULLSCREEN_ARTWORK_MAX,
+  WIDE_FULLSCREEN_COLUMN_WIDTH,
+} from '../../lib/wideFullscreenPlayerLayout'
 
 // Percentage string for the style; derived from the single ratio so the style,
 // the morph fallback slots and the collapse threshold can never drift apart.
@@ -25,6 +29,14 @@ export const expandedLayoutStyles = StyleSheet.create({
     transformOrigin: 'bottom center',
   },
 
+  // Whole fullscreen controls column (progress block + transport + actions).
+  // It fills the gutter box on narrow screens; the wide variant caps the same
+  // column so every row shares one centered column width.
+  controlsColumn: {
+    alignSelf: 'center',
+    width: '100%',
+  },
+
   fullContainer: {
     bottom: 0,
     flex: 1,
@@ -42,6 +54,12 @@ export const expandedLayoutStyles = StyleSheet.create({
     maxWidth: FULLSCREEN_ARTWORK_MAX_WIDTH,
     overflow: 'hidden',
     width: FULLSCREEN_ARTWORK_WIDTH_PERCENT,
+  },
+
+  // Wide layout cap for the same square: matches `getFullscreenArtworkFit`'s
+  // wide maximum so the invisible slot and the persistent cover agree.
+  fullscreenArtworkWide: {
+    maxWidth: WIDE_FULLSCREEN_ARTWORK_MAX,
   },
 
   // Flex-column space between header and controls; centers the square.
@@ -82,5 +100,11 @@ export const expandedLayoutStyles = StyleSheet.create({
   // titles measure against a text-wide container.
   trackInfoTextContainer: {
     flex: 1,
+  },
+
+  // Wide layout: the controls column is capped so progress, time labels,
+  // transport and actions form one centered column on tablet/desktop windows.
+  wideControlsColumn: {
+    maxWidth: WIDE_FULLSCREEN_COLUMN_WIDTH,
   },
 })

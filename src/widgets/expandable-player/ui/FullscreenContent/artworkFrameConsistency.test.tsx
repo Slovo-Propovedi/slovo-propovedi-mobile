@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { getIsWideLayoutSync } from 'shared/ui/layout'
 import { LightTheme, RADIUSES } from 'shared/ui/theme'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
@@ -76,6 +77,7 @@ const renderArrangement = async (width: number, height: number) => {
   mockWindowHeight = height
   const geometry = makeGeometry(width, height)
   const progress = makeMutable(1)
+  const isWide = getIsWideLayoutSync(width, height)
 
   await renderWithProviders(
     <ExpandFlightProvider value={geometry}>
@@ -87,6 +89,7 @@ const renderArrangement = async (width: number, height: number) => {
       />
       <PlayerMiddleArea
         audio={AUDIO}
+        isWide={isWide}
         progress={progress}
         showDetails={false}
         tapSeek={jest.fn()}
@@ -129,6 +132,7 @@ describe('fullscreen artwork frame — placeholder and persistent cover agree', 
   test.each([
     { expectedLayout: 'side', height: 390, width: 844 },
     { expectedLayout: 'top', height: 800, width: 400 },
+    { expectedLayout: 'top', height: 1200, width: 1440 },
   ])(
     '$width×$height: placeholder rect == persistent cover posed rect at p=1 ($expectedLayout)',
     async ({ expectedLayout, height, width }) => {
@@ -142,6 +146,7 @@ describe('fullscreen artwork frame — placeholder and persistent cover agree', 
         insetsRight: 0,
         insetsTop: 0,
         middleAreaHeight: middle.height,
+        wide: getIsWideLayoutSync(width, height),
         width,
       })
       const flight = getExpandArtworkFlightFromChannels(geometry)

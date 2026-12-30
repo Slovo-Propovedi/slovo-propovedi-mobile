@@ -18,6 +18,7 @@ import {
   withAlpha,
 } from 'shared/ui/theme'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
+import { WIDE_FULLSCREEN_COLUMN_WIDTH } from '../../lib/wideFullscreenPlayerLayout'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles, PLAYER_ROWS_GAP } from './expandedControlsStyles'
@@ -499,6 +500,45 @@ describe('<PlayerControlsSection> playlist toggle outside list mode', () => {
     expect(style.backgroundColor).toBeUndefined()
     expect(style.borderRadius).toBeUndefined()
     expect(paintedChips).toHaveLength(0)
+  })
+})
+
+describe('<PlayerControlsSection> wide controls column', () => {
+  const insets = { left: 0, right: 0 }
+
+  test('caps the whole controls column at the wide column width and centers it', async () => {
+    mockIsWideLayout = true
+    try {
+      await renderSection(insets)
+
+      const capped =
+        screen.root?.queryAll(
+          node => StyleSheet.flatten(node.props.style)?.maxWidth === WIDE_FULLSCREEN_COLUMN_WIDTH,
+        ) ?? []
+      const column = capped[0]
+      const style = StyleSheet.flatten(column?.props.style)
+
+      expect(column).toBeTruthy()
+      expect(style?.maxWidth).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH)
+      expect(style?.width).toBe('100%')
+      expect(style?.alignSelf).toBe('center')
+      // One coherent column wraps the progress block and the transport/actions.
+      expect(capped).toHaveLength(1)
+    } finally {
+      mockIsWideLayout = false
+    }
+  })
+
+  test('keeps the narrow controls column uncapped', async () => {
+    mockIsWideLayout = false
+    await renderSection(insets)
+
+    const capped =
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.maxWidth === WIDE_FULLSCREEN_COLUMN_WIDTH,
+      ) ?? []
+
+    expect(capped).toHaveLength(0)
   })
 })
 

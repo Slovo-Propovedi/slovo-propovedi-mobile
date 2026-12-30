@@ -32,6 +32,7 @@ export const getExpandArtworkFlightFromChannels = (
     insetsRight: channels.rightInsetShared.value,
     insetsTop: channels.topInsetShared.value,
     middleAreaHeight,
+    wide: isWideLayout,
     width: screenWidth,
   })
 

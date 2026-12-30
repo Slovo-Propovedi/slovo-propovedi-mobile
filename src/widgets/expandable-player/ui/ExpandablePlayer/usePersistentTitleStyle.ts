@@ -57,6 +57,7 @@ export const usePersistentTitleStyle = ({
     insetsRight: insets.right,
     insetsTop: insets.top,
     screenWidth: windowWidth,
+    wide: isWide,
     wideBottomInset: bottomPadding,
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low

@@ -3,6 +3,7 @@ import {
   getWideQueueLayerShiftX,
   getWideQueuePanelTranslateX,
   getWideQueuePanelWidth,
+  WIDE_FULLSCREEN_COLUMN_WIDTH,
   WIDE_QUEUE_PANEL_MAX_WIDTH,
   WIDE_QUEUE_PANEL_MIN_WIDTH,
 } from './wideFullscreenPlayerLayout'
@@ -45,6 +46,12 @@ describe('getWideQueueLayerShiftX', () => {
   test('leaves narrow layers unshifted at any slide progress', () => {
     for (const slide of [0, 0.5, 1])
       expect(getWideQueueLayerShiftX(slide, PANEL_WIDTH, false)).toBe(0)
+  })
+})
+
+describe('WIDE_FULLSCREEN_COLUMN_WIDTH', () => {
+  test('caps the wide fullscreen controls column at 600dp', () => {
+    expect(WIDE_FULLSCREEN_COLUMN_WIDTH).toBe(600)
   })
 })
 

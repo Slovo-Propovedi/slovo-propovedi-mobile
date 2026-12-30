@@ -50,6 +50,7 @@ export const usePersistentFavoritesStyle = ({
     insetsRight: insets.right,
     insetsTop: insets.top,
     screenWidth: windowWidth,
+    wide: isWide,
     wideBottomInset: bottomPadding,
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
@@ -89,6 +90,7 @@ export const usePersistentFavoritesStyle = ({
         wide: isWide,
       }),
       clip.layerOffsetY,
+      isWide,
     )
 
     return {

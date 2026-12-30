@@ -4,6 +4,7 @@ import { FAVORITE_CLUSTER_WIDTH } from '../ui/FullscreenContent/favoriteButtonSt
 import { playerLateralGutterEdge } from '../ui/FullscreenContent/playerLateralGutter'
 import {
   FULLSCREEN_ARTWORK_BOTTOM_CLEARANCE,
+  FULLSCREEN_ARTWORK_MAX_WIDTH,
   type FullscreenArtworkLayout,
   getFullscreenArtworkSize,
   getFullscreenArtworkTopInset,
@@ -12,6 +13,7 @@ import {
   SIDE_ARTWORK_TITLE_GAP,
 } from './fullscreenArtworkFit'
 import { FULLSCREEN_TRACK_FONT_SIZE, getTrackTextHeight } from './trackTextMetrics'
+import { WIDE_FULLSCREEN_ARTWORK_MAX } from './wideFullscreenPlayerLayout'
 
 /** Fullscreen artwork frame, layout mode and the matching title-block slot. */
 export interface FullscreenArtworkFit {
@@ -42,6 +44,7 @@ export interface FullscreenArtworkFit {
  * @param input.insetsTop - Top safe-area inset.
  * @param input.middleAreaHeight - Height of the fullscreen middle area.
  * @param input.width - Live window width.
+ * @param input.wide - Wide layout: cap the square at the wide artwork maximum.
  */
 export const getFullscreenArtworkFit = ({
   fontScale,
@@ -49,6 +52,7 @@ export const getFullscreenArtworkFit = ({
   insetsRight,
   insetsTop,
   middleAreaHeight,
+  wide = false,
   width,
 }: {
   fontScale: number
@@ -56,6 +60,7 @@ export const getFullscreenArtworkFit = ({
   insetsRight: number
   insetsTop: number
   middleAreaHeight: number
+  wide?: boolean
   width: number
 }): FullscreenArtworkFit => {
   'worklet'
@@ -67,9 +72,10 @@ export const getFullscreenArtworkFit = ({
   const rowWidth =
     APP_MAX_CONTENT_WIDTH == null ? parentWidth : Math.min(parentWidth, APP_MAX_CONTENT_WIDTH)
   const rowLeft = gutterLeft + (parentWidth - rowWidth) / 2
+  const artworkCap = wide ? WIDE_FULLSCREEN_ARTWORK_MAX : FULLSCREEN_ARTWORK_MAX_WIDTH
 
   if (bandHeight >= SIDE_ARTWORK_MIN_BAND) {
-    const size = getFullscreenArtworkSize(width, bandHeight)
+    const size = Math.min(getFullscreenArtworkSize(width, bandHeight), artworkCap)
 
     return {
       bandHeight,
@@ -98,6 +104,7 @@ export const getFullscreenArtworkFit = ({
     rowWidth - FAVORITE_CLUSTER_WIDTH - SIDE_ARTWORK_TITLE_GAP - MIN_TOUCH_TARGET,
   )
   const size = Math.min(
+    artworkCap,
     SIDE_ARTWORK_MAX_SIZE,
     Math.max(MIN_TOUCH_TARGET, verticalRoom * 2),
     horizontalRoom,

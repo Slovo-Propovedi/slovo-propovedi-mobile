@@ -5,6 +5,12 @@
 export const WIDE_QUEUE_PANEL_MIN_WIDTH = 320 as const
 /** Maximum width of the wide queue panel, in dp. */
 export const WIDE_QUEUE_PANEL_MAX_WIDTH = 440 as const
+// Wide fullscreen controls column cap: progress, time labels, transport and
+// actions form one centered column of this width on tablet/desktop windows.
+export const WIDE_FULLSCREEN_COLUMN_WIDTH = 600 as const
+// Wide fullscreen artwork cap: the big cover shrinks below the desktop maximum
+// so the wide layout reads more compact beside the queue panel.
+export const WIDE_FULLSCREEN_ARTWORK_MAX = 420 as const
 // Share of the window width the panel takes before clamping.
 export const WIDE_QUEUE_PANEL_WIDTH_RATIO = 0.42
 

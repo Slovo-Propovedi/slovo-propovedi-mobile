@@ -25,6 +25,7 @@ interface QueueFavoritesLocalPose {
  * @param reducedMotion - Whether the system asks for reduced motion.
  * @param queueFlight - Composite queue flight offset (weight + content offset + wide shift).
  * @param clipLayerOffsetY - Clip-window layer offset in dp.
+ * @param wide - Wide layout: the artwork fit uses the wide cap.
  */
 export const getQueueFavoritesLocalPose = (
   progress: number,
@@ -33,6 +34,7 @@ export const getQueueFavoritesLocalPose = (
   reducedMotion: boolean,
   queueFlight: QueueFlightOffset,
   clipLayerOffsetY: number,
+  wide = false,
 ): QueueFavoritesLocalPose => {
   'worklet'
   const expandPose = getExpandFavoritesPose(progress, titleFlight, channels, reducedMotion)
@@ -52,6 +54,7 @@ export const getQueueFavoritesLocalPose = (
     insetsRight: channels.rightInsetShared.value,
     insetsTop: channels.topInsetShared.value,
     screenWidth: channels.screenWidthShared.value,
+    wide,
     wideBottomInset: channels.wideBottomInsetShared.value,
   })
   const compact = getQueueCompactSlots(channels).favorites

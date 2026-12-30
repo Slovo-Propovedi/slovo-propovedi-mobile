@@ -58,6 +58,7 @@ export const usePersistentCoverStyle = ({
     insetsRight: insets.right,
     insetsTop: insets.top,
     middleAreaHeight: middleArea.height,
+    wide: isWide,
     width: windowWidth,
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low

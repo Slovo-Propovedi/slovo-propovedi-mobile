@@ -2,12 +2,14 @@ import { StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import {
+  FULLSCREEN_ARTWORK_MAX_WIDTH,
   getFullscreenArtworkSize,
   SIDE_ARTWORK_MAX_SIZE,
   SIDE_ARTWORK_MIN_BAND,
   SIDE_ARTWORK_TITLE_GAP,
 } from '../../lib/fullscreenArtworkFit'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
+import { WIDE_FULLSCREEN_ARTWORK_MAX } from '../../lib/wideFullscreenPlayerLayout'
 import { getExpandArtworkFlightFromChannels } from '../ExpandablePlayer/getExpandArtworkFlightFromChannels'
 import { getExpandTitleFlightFromChannels } from '../ExpandablePlayer/getExpandTitleFlightFromChannels'
 import { headerControlTop } from './expandedControlsStyles'
@@ -42,6 +44,34 @@ describe('fullscreen artwork square', () => {
 
     expect(getFullscreenArtworkSize(portrait.width, portraitMiddle.height)).toBe(
       portrait.width * 0.62,
+    )
+  })
+
+  test('caps the wide artwork at the wide maximum while keeping the narrow size math', () => {
+    const middle = getFullscreenMiddleArea({ height: 1200, width: 1440 }, 20, 1)
+    const base = {
+      fontScale: 1,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      middleAreaHeight: middle.height,
+      width: 1440,
+    }
+    const narrow = getFullscreenArtworkFit(base)
+    const wide = getFullscreenArtworkFit({ ...base, wide: true })
+
+    expect(narrow.layout).toBe('top')
+    expect(narrow.size).toBe(FULLSCREEN_ARTWORK_MAX_WIDTH)
+    expect(wide.size).toBe(WIDE_FULLSCREEN_ARTWORK_MAX)
+    expect(wide.left).toBe((1440 - WIDE_FULLSCREEN_ARTWORK_MAX) / 2)
+    expect(wide.centerX).toBe(720)
+    expect(wide.titleSlotLeft).toBe(narrow.titleSlotLeft)
+    expect(wide.titleSlotWidth).toBe(narrow.titleSlotWidth)
+  })
+
+  test('offers a wide artwork slot cap matching the wide fit maximum', () => {
+    expect(StyleSheet.flatten(expandedLayoutStyles.fullscreenArtworkWide)?.maxWidth).toBe(
+      WIDE_FULLSCREEN_ARTWORK_MAX,
     )
   })
 

@@ -16,6 +16,7 @@ import { type ExpandTitleRect } from './expandTitlePose'
  * @param input.insetsRight - Right safe-area inset.
  * @param input.insetsTop - Top safe-area inset.
  * @param input.screenWidth - Live window width.
+ * @param input.wide - Wide layout: cap the artwork at the wide artwork maximum.
  * @param input.wideBottomInset - Chrome bottom padding.
  */
 export const getExpandTitleFullRect = ({
@@ -25,6 +26,7 @@ export const getExpandTitleFullRect = ({
   insetsRight,
   insetsTop,
   screenWidth,
+  wide = false,
   wideBottomInset,
 }: {
   fontScale: number
@@ -33,6 +35,7 @@ export const getExpandTitleFullRect = ({
   insetsRight: number
   insetsTop: number
   screenWidth: number
+  wide?: boolean
   wideBottomInset: number
 }): ExpandTitleRect => {
   'worklet'
@@ -47,6 +50,7 @@ export const getExpandTitleFullRect = ({
     insetsRight,
     insetsTop,
     middleAreaHeight,
+    wide,
     width: screenWidth,
   })
   const height = getTrackTextHeight(FULLSCREEN_TRACK_FONT_SIZE, fontScale)

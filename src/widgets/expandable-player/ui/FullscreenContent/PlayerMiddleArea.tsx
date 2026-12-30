@@ -22,6 +22,7 @@ export const PlayerMiddleArea = ({
   artworkStyle,
   audio,
   insets,
+  isWide = false,
   onCloseDetails,
   onTogglePlay,
   progress,
@@ -35,6 +36,8 @@ export const PlayerMiddleArea = ({
   artworkStyle?: AnimatedStyle<ViewStyle>
   audio: AudioPlayerData
   insets: { left: number; right: number; top: number }
+  /** Wide layout: the slot matches the wide artwork cap and shifts with the panel. */
+  isWide?: boolean
   onCloseDetails: () => void
   onTogglePlay: () => void
   /** Expand/collapse progress driving the placeholder compensation. */
@@ -59,6 +62,7 @@ export const PlayerMiddleArea = ({
       bottomPadding,
       fontScale,
     ).height,
+    wide: isWide,
     width: windowWidth,
   })
   // Staged-invisible middle area (tap surface + edge seek zones) must not
@@ -107,6 +111,7 @@ export const PlayerMiddleArea = ({
         <Animated.View
           style={[
             styles.fullscreenArtwork,
+            isWide && styles.fullscreenArtworkWide,
             {
               height: fit.size,
               left: fit.left,

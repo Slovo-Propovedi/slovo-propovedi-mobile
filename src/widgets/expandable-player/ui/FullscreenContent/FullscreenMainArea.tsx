@@ -65,6 +65,7 @@ export const FullscreenMainArea = ({
             audio={audio}
             styles={styles}
             insets={insets}
+            isWide={isWide}
             progress={progress}
             artworkStyle={coverStyle}
             tapSeek={handlers.tapSeek}

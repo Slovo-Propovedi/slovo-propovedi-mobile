@@ -37,7 +37,7 @@ describe('getQueueFavoritesLocalPose — wide fullscreen layout', () => {
         panelWidth: PANEL_WIDTH,
         wide: true,
       })
-      const pose = getQueueFavoritesLocalPose(1, flight, geometry, false, queueFlight, 0)
+      const pose = getQueueFavoritesLocalPose(1, flight, geometry, false, queueFlight, 0, true)
 
       expect(pose.opacity).toBe(base.opacity)
       expect(pose.translateX).toBeCloseTo(base.translateX - (PANEL_WIDTH / 2) * morphQ, 10)
