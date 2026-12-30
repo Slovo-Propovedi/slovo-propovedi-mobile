@@ -29,8 +29,6 @@ const LANDING_PAYLOAD = {
 }
 const FORGEJO_API_URL =
   'https://git.lightnode.ru/api/v1/repos/Slovo_Propovedi/slovo-propovedi-mobile/releases/latest'
-const CODEBERG_API_URL =
-  'https://codeberg.org/api/v1/repos/Slovo_Propovedi/slovo-propovedi-mobile/releases/latest'
 const GITHUB_API_URL =
   'https://api.github.com/repos/Slovo-Propovedi/slovo-propovedi-mobile/releases/latest'
 const ZIP_DOWNLOAD_URL = 'https://example.com/releases/download/v0.3.0/slovo-propovedi-v0.3.0.zip'
@@ -57,8 +55,6 @@ const rejectLanding = () => mockedAxios.get.mockRejectedValueOnce(new Error('Lan
 const RELEASE_BODY = 'Release notes\r\nSecond line'
 const FORGEJO_RELEASE_HTML_URL =
   'https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/releases/tag/v0.3.0'
-const CODEBERG_RELEASE_HTML_URL =
-  'https://codeberg.org/Slovo_Propovedi/slovo-propovedi-mobile/releases/tag/v0.3.0'
 const GITHUB_RELEASE_HTML_URL =
   'https://github.com/Slovo-Propovedi/slovo-propovedi-mobile/releases/tag/v0.3.0'
 const RELEASE_NAME = 'Слово.Проповеди v0.3.0'
@@ -143,24 +139,9 @@ describe('fetchLatestRelease', () => {
     expect(mockedAxios.get).toHaveBeenNthCalledWith(2, FORGEJO_API_URL, { timeout: 10000 })
   })
 
-  test('falls back to Codeberg when Forgejo fails', async () => {
+  test('falls back to GitHub when Forgejo fails', async () => {
     rejectLanding()
     mockedAxios.get.mockRejectedValueOnce(new Error('Forgejo unavailable'))
-    mockedAxios.get.mockResolvedValueOnce({
-      data: { ...validRelease, html_url: CODEBERG_RELEASE_HTML_URL },
-    })
-
-    const result = await fetchLatestRelease()
-
-    expect(result).toEqual(makeExpectedRelease(CODEBERG_RELEASE_HTML_URL))
-    expect(mockedAxios.get).toHaveBeenCalledTimes(3)
-    expect(mockedAxios.get).toHaveBeenNthCalledWith(3, CODEBERG_API_URL, { timeout: 10000 })
-  })
-
-  test('falls back to GitHub when Forgejo and Codeberg fail', async () => {
-    rejectLanding()
-    mockedAxios.get.mockRejectedValueOnce(new Error('Forgejo unavailable'))
-    mockedAxios.get.mockRejectedValueOnce(new Error('Codeberg unavailable'))
     mockedAxios.get.mockResolvedValueOnce({
       data: { ...validRelease, html_url: GITHUB_RELEASE_HTML_URL },
     })
@@ -168,8 +149,8 @@ describe('fetchLatestRelease', () => {
     const result = await fetchLatestRelease()
 
     expect(result).toEqual(makeExpectedRelease(GITHUB_RELEASE_HTML_URL))
-    expect(mockedAxios.get).toHaveBeenCalledTimes(4)
-    expect(mockedAxios.get).toHaveBeenNthCalledWith(4, GITHUB_API_URL, { timeout: 10000 })
+    expect(mockedAxios.get).toHaveBeenCalledTimes(3)
+    expect(mockedAxios.get).toHaveBeenNthCalledWith(3, GITHUB_API_URL, { timeout: 10000 })
   })
 
   test('returns null when all sources fail', async () => {
@@ -178,7 +159,7 @@ describe('fetchLatestRelease', () => {
     const result = await fetchLatestRelease()
 
     expect(result).toBeNull()
-    expect(mockedAxios.get).toHaveBeenCalledTimes(4)
+    expect(mockedAxios.get).toHaveBeenCalledTimes(3)
   })
 
   test('returns null for a prerelease', async () => {

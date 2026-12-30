@@ -122,7 +122,7 @@ changes --> create-release (только native)
 - `build-remote` — лёгкий диспетчер, только native: js-only тег вообще не обращается к GitHub. `DISPATCH_INPUTS={"mode":"native"}`, `ARTIFACTS="unsigned-apk=unsigned-apk"`, `VERIFY_REF=1`. GitHub теперь собирает только APK (его job `web` удалён); скачанный `unsigned-apk/` он перекладывает в Forgejo-артефакт (форки Forgejo с v4-API — см. «Артефакт-actions»). При `fallback=true` ничего не загружает — `android-package` соберёт локально. `if-no-files-found: error`: на успешном пути артефакт обязан быть, иначе падаем до digest-гейта. В группе `memory-heavy-jobs` не состоит.
 - `android-package` (native) — либо скачивает `unsigned-apk` (два APK: телефон и TV) и подписывает оба, либо при fallback собирает и подписывает локально; результат — артефакт `release-assets` (два ZIP + `SHA256SUMS.txt`). Подпись удалённых APK предваряется digest-гейтом `expectedSha256`/`expectedTvSha256` (см. «Привязка артефакта к коммиту»).
 - `web-package` — всегда собирает `dist/` локально (`./actions/release-web`, `profile: constrained`), без артефакта из GitHub. `needs: [changes, android-package]` + skip-aware `if`: на native-теге job стартует только после успешной подписи APK, поэтому провал `android-package` не оставляет в реестре образ (включая мутабельный `latest`), не деплоит VPS и не прикрепляет web-zip. На js-only `android-package` пропущен (`skipped`), условие проходит, и web выходит как раньше. Далее — прежние шаги: сборка/пуш образа, деплой на VPS, zip и прикрепление к релизу в native-режиме.
-- `publish-release` — `needs: [create-release, android-package]`; скачивает `release-assets` и публикует в Forgejo, GitHub и Codeberg (без изменений).
+- `publish-release` — `needs: [create-release, android-package]`; скачивает `release-assets` и публикует в Forgejo и GitHub (без изменений).
 - `ota` — только js-only; остаётся локальным (см. ниже).
 
 Артефактные контракты:
@@ -213,9 +213,9 @@ Forgejo проверяет подпись **тега** при рендере с�
 
 Композитные actions читают конфигурацию из обычного окружения: `secrets` им недоступны, а `vars` не попадают в env сами по себе — значения передаёт вызывающий workflow через `env:` шага. Поэтому на каждой стороне свой набор.
 
-На GitHub (репозиторий-зеркало) секретов **нет**. Нужны 10 repository/org variables, потому что сборка выполняется там:
+На GitHub (репозиторий-зеркало) секретов **нет**. Нужны 9 repository/org variables, потому что сборка выполняется там:
 
-- plain-переменные (их же валидирует `actions/release-android`): `BACKEND_API_HOSTNAME`, `LANDING_HOSTNAME`, `WEB_HOSTNAME`, `MIRROR_CODEBERG_URL`, `MIRROR_GITHUB_URL`, `MOBILE_REPOSITORY_NAME`;
+- plain-переменные (их же валидирует `actions/release-android`): `BACKEND_API_HOSTNAME`, `LANDING_HOSTNAME`, `WEB_HOSTNAME`, `MIRROR_GITHUB_URL`, `MOBILE_REPOSITORY_NAME`;
 - OTA/xprem (своих plain-аналогов нет): `EXPO_PUBLIC_OTA_URL`, `EXPO_PUBLIC_XPREM_APP_ID`, `EXPO_PUBLIC_XPREM_CHANNEL_NAME`, `EXPO_PUBLIC_XPREM_BRANCH_NAME`.
 
 `EXPO_PUBLIC_*` host/mirror/repo имена отдельными переменными не дублируются: `.github/workflows/release.yml` выводит их из plain-переменных workflow-level `env:`-блоком (`EXPO_PUBLIC_BACKEND_API_HOSTNAME: ${{ vars.BACKEND_API_HOSTNAME }}` и т.д.) — та же схема, что была в prebuild-шаге старого Forgejo `release.yml`. `EXPO_PUBLIC_REPOSITORY_URL`/`_OWNER` тоже не дублируются: actions берут их из `github.server_url`/`github.repository_owner`. Composite-шаги наследуют этот `env:` и читают только обычное окружение; значения публичны по природе — вшиваются в клиентский бандл и манифест.
@@ -271,7 +271,7 @@ scripts/ci/setup-github-mirror.sh
 ## Как проверить живьём
 
 1. **Зеркало:** запустить `scripts/ci/setup-github-mirror.sh` с `FORGEJO_TOKEN`/`GITHUB_MIRROR_TOKEN`; повторный запуск должен напечатать «already configured».
-2. **GitHub-variables:** завести 10 переменных — 6 plain (`BACKEND_API_HOSTNAME`, `LANDING_HOSTNAME`, `WEB_HOSTNAME`, `MIRROR_CODEBERG_URL`, `MIRROR_GITHUB_URL`, `MOBILE_REPOSITORY_NAME`) и 4 OTA/xprem (`EXPO_PUBLIC_OTA_URL`, `EXPO_PUBLIC_XPREM_APP_ID`, `EXPO_PUBLIC_XPREM_CHANNEL_NAME`, `EXPO_PUBLIC_XPREM_BRANCH_NAME`); `EXPO_PUBLIC_*` host/mirror workflow выводит из plain-переменных сам.
+2. **GitHub-variables:** завести 9 переменных — 5 plain (`BACKEND_API_HOSTNAME`, `LANDING_HOSTNAME`, `WEB_HOSTNAME`, `MIRROR_GITHUB_URL`, `MOBILE_REPOSITORY_NAME`) и 4 OTA/xprem (`EXPO_PUBLIC_OTA_URL`, `EXPO_PUBLIC_XPREM_APP_ID`, `EXPO_PUBLIC_XPREM_CHANNEL_NAME`, `EXPO_PUBLIC_XPREM_BRANCH_NAME`); `EXPO_PUBLIC_*` host/mirror workflow выводит из plain-переменных сам.
 3. **Токен dispatch:** org-level секрет `CI_GITHUB_TOKEN` в Forgejo (classic PAT: `repo` + `workflow`).
 4. **CI:** push в `main` → `dco` → `remote` → `gate`; в Forgejo появился статус `CI / checks` со ссылкой на GitHub-run; job summary показывает таблицу remote/local/verdict.
 5. **Релиз:** prerelease-тег `v*` → `changes` → `build-remote` → `android-package` → (`web-package` после успешной подписи) → `publish-release`; проверить артефакты `release-assets` (zip + `SHA256SUMS.txt`); `publish-release` — на реальном теге (он создаёт релиз).
@@ -316,13 +316,3 @@ Renovate переехал на GitHub-hosted во всех репозитори�
 Релизные и деплойные пайплайны backend/docs/landing остаются на Forgejo без изменений: тронуто только окно ожидания статуса в `create-release` (40 → 60 попыток × 15 с). У playbook релизного пайплайна нет. Особенности: у backend/docs/landing релизы деплойные и завязаны на секреты (VPS, реестр, ключи), поэтому на GitHub-hosted уезжает **только CI**. Детали переноса и открытые вопросы — в [`debt.md`](../debt.md) → «CI: Forgejo → GitHub».
 
 Новый репозиторий подключается копированием `scripts/ci/`, `actions/` и `.github/workflows/` плюс настройкой зеркала (`scripts/ci/setup-github-mirror.sh`); dispatch-секрет `CI_GITHUB_TOKEN` org-level, повторно заводить его не нужно.
-
-### Codeberg как вычислительный tier — отклонено
-
-Вариант «диспетчеризовать проверки в Codeberg-hosted раннеры» рассмотрен и отклонён (2026-11-11). Решающие факты:
-
-- **Лейблы и бюджеты.** Codeberg принимает только `codeberg-tiny`/`small`/`medium(-lazy)`; `ubuntu-*` не матчится, а бюджет лимитирован на лейбл (2/5/10 мин) — проверкам мобильного нужно 15–40 мин.
-- **Политика использования.** Usage policy Codeberg запрещает «extensive LLM-driven pipelines»; наш оркестратор построен AI-агентами и диспетчеризует запуски автоматически.
-- **Приоритет каталогов workflow.** Побеждает первый существующий каталог: `.forgejo/workflows` перекрывает `.github/workflows`, поэтому GitHub-исполнители на Codeberg невидимы, а оркестратор там бы исполнялся.
-
-Итог: Codeberg остаётся зеркалом релизов (`publish-release`), не вычислительным tier'ом. Пересматривать — только если Codeberg изменит лейблы, бюджеты или политику.

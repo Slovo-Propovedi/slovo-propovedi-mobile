@@ -18,7 +18,7 @@
 #   version   release version without the leading "v" (e.g. 0.33.1).
 #
 # Env supplied by the caller (step-level `env:` on the `uses:` step):
-#   BACKEND_API_HOSTNAME, LANDING_HOSTNAME, WEB_HOSTNAME, MIRROR_CODEBERG_URL,
+#   BACKEND_API_HOSTNAME, LANDING_HOSTNAME, WEB_HOSTNAME,
 #   MIRROR_GITHUB_URL, MOBILE_REPOSITORY_NAME  (required, validated up front)
 #   EXPO_PUBLIC_* and EXPO_PUBLIC_OTA_*/*XPREM* values inlined by app.config.ts
 #   signing=env only: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
@@ -54,7 +54,7 @@ runs:
           echo ''
         } | scripts/ci/step-summary.sh
 
-        vars="BACKEND_API_HOSTNAME LANDING_HOSTNAME WEB_HOSTNAME MIRROR_CODEBERG_URL MIRROR_GITHUB_URL MOBILE_REPOSITORY_NAME"
+        vars="BACKEND_API_HOSTNAME LANDING_HOSTNAME WEB_HOSTNAME MIRROR_GITHUB_URL MOBILE_REPOSITORY_NAME"
         # APK_SIGNER_SHA256 only matters when this action signs the APK.
         if [ "$SIGNING" = "env" ]; then
           vars="$vars APK_SIGNER_SHA256"

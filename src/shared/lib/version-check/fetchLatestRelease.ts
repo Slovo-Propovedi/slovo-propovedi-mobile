@@ -8,11 +8,7 @@ import { isApkZipAssetName, isTvZipAssetName } from './isApkZipAssetName'
 import { type LatestReleaseInfo } from './types'
 
 // Built from the repository coordinates (EXPO_PUBLIC_*, validated in env.ts).
-const {
-  codeberg: CODEBERG_API_URL,
-  forgejo: FORGEJO_API_URL,
-  github: GITHUB_API_URL,
-} = LATEST_RELEASE_API_URLS
+const { forgejo: FORGEJO_API_URL, github: GITHUB_API_URL } = LATEST_RELEASE_API_URLS
 const REQUEST_TIMEOUT = 10000
 const CHECKSUM_ASSET_NAME = 'SHA256SUMS.txt'
 
@@ -76,16 +72,6 @@ const fetchFromForgejo = async (preferTv: boolean): Promise<LatestReleaseInfo | 
   }
 }
 
-const fetchFromCodeberg = async (preferTv: boolean): Promise<LatestReleaseInfo | null> => {
-  try {
-    const { data } = await axios.get<unknown>(CODEBERG_API_URL, { timeout: REQUEST_TIMEOUT })
-    return parseRelease(data, preferTv)
-  } catch (error) {
-    console.warn('[version-check] Failed to fetch release from Codeberg:', error)
-    return null
-  }
-}
-
 const fetchFromGitHub = async (preferTv: boolean): Promise<LatestReleaseInfo | null> => {
   try {
     const { data } = await axios.get<unknown>(GITHUB_API_URL, { timeout: REQUEST_TIMEOUT })
@@ -105,9 +91,6 @@ export const fetchLatestRelease = async (): Promise<LatestReleaseInfo | null> =>
 
   const forgejoResult = await fetchFromForgejo(preferTv)
   if (forgejoResult) return forgejoResult
-
-  const codebergResult = await fetchFromCodeberg(preferTv)
-  if (codebergResult) return codebergResult
 
   return fetchFromGitHub(preferTv)
 }

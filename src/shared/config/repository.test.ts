@@ -11,8 +11,6 @@ describe('repository config', () => {
       'https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile',
     )
     expect(LATEST_RELEASE_API_URLS).toEqual({
-      codeberg:
-        'https://codeberg.org/api/v1/repos/Slovo_Propovedi/slovo-propovedi-mobile/releases/latest',
       forgejo:
         'https://git.lightnode.ru/api/v1/repos/Slovo_Propovedi/slovo-propovedi-mobile/releases/latest',
       github: 'https://api.github.com/repos/Slovo-Propovedi/slovo-propovedi-mobile/releases/latest',
@@ -20,7 +18,6 @@ describe('repository config', () => {
     expect(RELEASE_DOWNLOAD_URL_PREFIXES).toEqual([
       'https://slovo-propovedi.ru/apk/',
       'https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/releases/download/',
-      'https://codeberg.org/Slovo_Propovedi/slovo-propovedi-mobile/releases/download/',
       'https://github.com/Slovo-Propovedi/slovo-propovedi-mobile/releases/download/',
     ])
   })
@@ -30,8 +27,6 @@ describe('repository config', () => {
   test.each([
     ['EXPO_PUBLIC_REPOSITORY_URL', 'https://git.lightnode.ru/evil'],
     ['EXPO_PUBLIC_REPOSITORY_URL', 'http://git.lightnode.ru'],
-    ['EXPO_PUBLIC_MIRROR_CODEBERG_URL', 'https://codeberg.org/Slovo_Propovedi/extra'],
-    ['EXPO_PUBLIC_MIRROR_CODEBERG_URL', 'http://codeberg.org/Slovo_Propovedi'],
     ['EXPO_PUBLIC_MIRROR_GITHUB_URL', 'https://github.com'],
     ['EXPO_PUBLIC_MOBILE_REPOSITORY_NAME', ''],
   ])('rejects %s=%p at load time', (name, value) => {

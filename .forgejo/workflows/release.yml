@@ -16,7 +16,7 @@ on:
 #              expo_runtime_version on every release, so those files are
 #              judged by content (see the `changes` job); create-release then
 #              re-checks each of them against the tag. Native builds the APK
-#              (ZIP + SHA256SUMS), mirrors it to GitHub and Codeberg, and
+#              (ZIP + SHA256SUMS), mirrors it to GitHub, and
 #              attaches it to the Forgejo release.
 #   JS-only  — only JS/TS/assets changed: deploy the web PWA and publish the
 #              bundle to xprem (OTA). NO Forgejo release is created — the git
@@ -56,7 +56,7 @@ on:
 #   publish-release — needs: [create-release, android-package, web-package],
 #                     native only — download `release-assets` + `web-assets`,
 #                     attach them to the Forgejo release and mirror the full
-#                     asset set to GitHub and Codeberg. Re-running this job alone
+#                     asset set to GitHub. Re-running this job alone
 #                     re-publishes WITHOUT rebuilding.
 #   ota             — needs: changes, JS-only — publish the OTA bundle to xprem
 # `web-package` depends on `android-package` (needs: [changes, android-package]):
@@ -541,14 +541,12 @@ jobs:
       BACKEND_API_HOSTNAME: ${{ vars.BACKEND_API_HOSTNAME }}
       LANDING_HOSTNAME: ${{ vars.LANDING_HOSTNAME }}
       WEB_HOSTNAME: ${{ vars.WEB_HOSTNAME }}
-      MIRROR_CODEBERG_URL: ${{ vars.MIRROR_CODEBERG_URL }}
       MIRROR_GITHUB_URL: ${{ vars.MIRROR_GITHUB_URL }}
       MOBILE_REPOSITORY_NAME: ${{ vars.MOBILE_REPOSITORY_NAME }}
       APK_SIGNER_SHA256: ${{ vars.APK_SIGNER_SHA256 }}
       EXPO_PUBLIC_BACKEND_API_HOSTNAME: ${{ vars.BACKEND_API_HOSTNAME }}
       EXPO_PUBLIC_LANDING_HOSTNAME: ${{ vars.LANDING_HOSTNAME }}
       EXPO_PUBLIC_WEB_HOSTNAME: ${{ vars.WEB_HOSTNAME }}
-      EXPO_PUBLIC_MIRROR_CODEBERG_URL: ${{ vars.MIRROR_CODEBERG_URL }}
       EXPO_PUBLIC_MIRROR_GITHUB_URL: ${{ vars.MIRROR_GITHUB_URL }}
       EXPO_PUBLIC_MOBILE_REPOSITORY_NAME: ${{ vars.MOBILE_REPOSITORY_NAME }}
       EXPO_PUBLIC_OTA_URL: ${{ vars.EXPO_PUBLIC_OTA_URL }}
@@ -712,7 +710,6 @@ jobs:
           BACKEND_API_HOSTNAME: ${{ vars.BACKEND_API_HOSTNAME }}
           LANDING_HOSTNAME: ${{ vars.LANDING_HOSTNAME }}
           WEB_HOSTNAME: ${{ vars.WEB_HOSTNAME }}
-          MIRROR_CODEBERG_URL: ${{ vars.MIRROR_CODEBERG_URL }}
           MIRROR_GITHUB_URL: ${{ vars.MIRROR_GITHUB_URL }}
           MOBILE_REPOSITORY_NAME: ${{ vars.MOBILE_REPOSITORY_NAME }}
           # Registry push token — releases always push the images to the
@@ -728,7 +725,7 @@ jobs:
 
           missing=0
           missing_list=""
-          for v in BACKEND_API_HOSTNAME LANDING_HOSTNAME WEB_HOSTNAME MIRROR_CODEBERG_URL MIRROR_GITHUB_URL MOBILE_REPOSITORY_NAME PACKAGE_REGISTRY_TOKEN; do
+          for v in BACKEND_API_HOSTNAME LANDING_HOSTNAME WEB_HOSTNAME MIRROR_GITHUB_URL MOBILE_REPOSITORY_NAME PACKAGE_REGISTRY_TOKEN; do
             if [ -z "${!v}" ]; then
               echo "::error::Required Forgejo variable $v is not set (org- or repo-level vars) — refusing to build"
               missing=1
@@ -752,7 +749,6 @@ jobs:
           EXPO_PUBLIC_BACKEND_API_HOSTNAME: ${{ vars.BACKEND_API_HOSTNAME }}
           EXPO_PUBLIC_LANDING_HOSTNAME: ${{ vars.LANDING_HOSTNAME }}
           EXPO_PUBLIC_WEB_HOSTNAME: ${{ vars.WEB_HOSTNAME }}
-          EXPO_PUBLIC_MIRROR_CODEBERG_URL: ${{ vars.MIRROR_CODEBERG_URL }}
           EXPO_PUBLIC_MIRROR_GITHUB_URL: ${{ vars.MIRROR_GITHUB_URL }}
           EXPO_PUBLIC_MOBILE_REPOSITORY_NAME: ${{ vars.MOBILE_REPOSITORY_NAME }}
 
@@ -904,7 +900,7 @@ jobs:
 
       # Native mode only: the zip is published as the `web-assets` artifact and
       # attached to the release by publish-release with the APK assets, so the
-      # GitHub/Codeberg mirrors always carry the full asset set. No release
+      # GitHub mirror always carries the full asset set. No release
       # dependency here (create-release runs in parallel).
       - name: Zip web build
         id: zip-web
@@ -921,7 +917,7 @@ jobs:
         id: upload-web
         if: needs.changes.outputs.native == 'true'
         # Attached to the release in publish-release with the APK assets, so
-        # the GitHub/Codeberg mirrors include it too.
+        # the GitHub mirror includes it too.
         uses: https://data.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
         with:
           name: web-assets
@@ -979,7 +975,7 @@ jobs:
     # skips this job too. Split out of the build job so a failed attach/mirror
     # can be re-run (re-run failed jobs) from the retained artifacts — no
     # rebuild. The web zip is attached here with the APK assets, so the
-    # GitHub/Codeberg mirrors always carry the full asset set.
+    # GitHub mirror always carries the full asset set.
     needs: [create-release, android-package, web-package]
     runs-on: ubuntu-latest
 
@@ -990,10 +986,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # Full history + all tags: the Codeberg mirror step pushes
-          # refs/remotes/origin/main and every local tag to Codeberg itself
-          # (the scheduled git mirror lags behind the tag push), so a shallow
-          # single-ref clone is not enough.
+          # Full history + all tags — complete tag context for release
+          # tooling.
           fetch-depth: 0
           fetch-tags: true
 
@@ -1047,8 +1041,7 @@ jobs:
           fi
 
           # Forgejo does not dedupe attachment names, so a re-run must skip
-          # assets that are already attached (GitHub handles 422, Codeberg
-          # checks names itself).
+          # assets that are already attached (GitHub handles 422).
           asset_exists() {
             jq -e --arg name "$1" '[.assets[]? | select(.name == $name)] | length > 0' "$RELEASE_JSON" >/dev/null
           }
@@ -1221,367 +1214,6 @@ jobs:
             summary_row "- GitHub mirror: ⚠️ failed (web asset status $WEB_UPLOAD_STATUS)"
           fi
 
-      - name: Mirror release to Codeberg
-        id: mirror-codeberg
-        env:
-          # Codeberg runs Forgejo, so auth uses the `token` scheme - NOT the
-          # `Bearer` scheme the GitHub step needs.
-          MIRROR_CODEBERG_TOKEN: ${{ secrets.MIRROR_CODEBERG_TOKEN }}
-          # Mirror coordinates — org variables shared with the landing.
-          MIRROR_CODEBERG_URL: ${{ vars.MIRROR_CODEBERG_URL }}
-          MOBILE_REPOSITORY_NAME: ${{ vars.MOBILE_REPOSITORY_NAME }}
-        run: |
-          summary_row() { printf '%s\n' "$1" | scripts/ci/step-summary.sh; }
-          if [ -z "${MIRROR_CODEBERG_TOKEN:-}" ]; then
-            echo "MIRROR_CODEBERG_TOKEN is not configured - skipping Codeberg mirror"
-            summary_row "- Codeberg mirror: ⏭️ skipped (MIRROR_CODEBERG_TOKEN not set)"
-            exit 0
-          fi
-
-          TAG="${{ github.ref_name }}"
-          VERSION="${{ needs.create-release.outputs.version }}"
-          ZIP_FILE="slovo-propovedi-v${VERSION}.zip"
-          ZIP_PATH="release-assets/$ZIP_FILE"
-          TV_ZIP_FILE="slovo-propovedi-tv-v${VERSION}.zip"
-          TV_ZIP_PATH="release-assets/$TV_ZIP_FILE"
-          WEB_ZIP_FILE="slovo-propovedi-web-v${VERSION}.zip"
-          WEB_ZIP_PATH="web-assets/$WEB_ZIP_FILE"
-          if [ -z "${MIRROR_CODEBERG_URL:-}" ] || [ -z "${MOBILE_REPOSITORY_NAME:-}" ]; then
-            echo "::warning::MIRROR_CODEBERG_URL / MOBILE_REPOSITORY_NAME org variables are not set - skipping"
-            summary_row "- Codeberg: ⚠️ skipped (MIRROR_CODEBERG_* / MOBILE_REPOSITORY_NAME not set)"
-            exit 0
-          fi
-          # The URL carries the owner as its only path segment; Forgejo's API
-          # lives OUTSIDE the owner path, so derive origin and owner from the
-          # single URL — a host or owner rename is a variable change.
-          CODEBERG_ORIGIN="${MIRROR_CODEBERG_URL%/*}"
-          CODEBERG_ORG="${MIRROR_CODEBERG_URL%/}"
-          CODEBERG_ORG="${CODEBERG_ORG##*/}"
-          [ -n "$CODEBERG_ORIGIN" ] || {
-            echo "::warning::CODEBERG_ORIGIN empty — MIRROR_CODEBERG_URL='${MIRROR_CODEBERG_URL:-}'"
-            summary_row "- Codeberg mirror: ⚠️ skipped (cannot derive API origin)"
-            exit 0
-          }
-          API_BASE="$CODEBERG_ORIGIN/api/v1/repos/$CODEBERG_ORG/$MOBILE_REPOSITORY_NAME"
-          AUTH_HEADER="Authorization: token ${MIRROR_CODEBERG_TOKEN}"
-
-          # The scheduled git mirror to Codeberg lags behind the tag push (at
-          # release time the tag - and often its commit - may not exist there
-          # yet), so this step pushes the refs itself instead of waiting for the
-          # mirror. Sequence in the 404 branch (release not created yet):
-          #   1. push main + all tags to Codeberg (force - mirror semantics:
-          #      the Codeberg repo is a read-only public mirror);
-          #   2. create the release WITHOUT target_commitish - the tag exists by
-          #      then, so Forgejo attaches the release to it;
-          #   3. upload the assets (unchanged).
-          # If the push fails the step degrades to a warning - the Forgejo
-          # release (source of truth) is already out.
-          RELEASE_STATUS=$(curl -s -o /tmp/cb-release.json -w "%{http_code}" \
-            -H "$AUTH_HEADER" \
-            "$API_BASE/releases/tags/$TAG" || true)
-
-          UPLOAD_ZIP=true
-          UPLOAD_TV=true
-          UPLOAD_SUMS=true
-          UPLOAD_WEB=true
-
-          if [ "$RELEASE_STATUS" = "200" ]; then
-            RELEASE_ID=$(jq -r .id /tmp/cb-release.json 2>/dev/null || echo null)
-            if [ -z "$RELEASE_ID" ] || [ "$RELEASE_ID" = "null" ]; then
-              echo "::warning::Codeberg mirror failed: could not read release id for $TAG"
-              summary_row "- Codeberg mirror: ⚠️ failed (could not read release id)"
-              exit 0
-            fi
-            # Forgejo does not reject duplicate attachment names, so the existing
-            # assets are the dedup mechanism: upload only what is missing.
-            ZIP_EXISTS=$(jq -r --arg n "$ZIP_FILE" '[.assets[]? | select(.name == $n)] | length > 0' /tmp/cb-release.json 2>/dev/null || echo false)
-            TV_EXISTS=$(jq -r --arg n "$TV_ZIP_FILE" '[.assets[]? | select(.name == $n)] | length > 0' /tmp/cb-release.json 2>/dev/null || echo false)
-            SUMS_EXISTS=$(jq -r --arg n "SHA256SUMS.txt" '[.assets[]? | select(.name == $n)] | length > 0' /tmp/cb-release.json 2>/dev/null || echo false)
-            WEB_EXISTS=$(jq -r --arg n "$WEB_ZIP_FILE" '[.assets[]? | select(.name == $n)] | length > 0' /tmp/cb-release.json 2>/dev/null || echo false)
-            if [ "$ZIP_EXISTS" = "true" ]; then UPLOAD_ZIP=false; fi
-            if [ "$TV_EXISTS" = "true" ]; then UPLOAD_TV=false; fi
-            if [ "$SUMS_EXISTS" = "true" ]; then UPLOAD_SUMS=false; fi
-            if [ "$WEB_EXISTS" = "true" ]; then UPLOAD_WEB=false; fi
-            if [ "$UPLOAD_ZIP" = "false" ] && [ "$UPLOAD_TV" = "false" ] && [ "$UPLOAD_SUMS" = "false" ] && [ "$UPLOAD_WEB" = "false" ]; then
-              echo "Assets already attached to Codeberg release $TAG - skipping upload"
-              summary_row "- Codeberg mirror: ✅ asset already attached"
-              exit 0
-            fi
-            echo "Codeberg release for $TAG already exists (id: $RELEASE_ID)"
-            summary_row "- Codeberg mirror: ✅ release already exists"
-          elif [ "$RELEASE_STATUS" = "404" ]; then
-            # Push the refs ourselves: the git mirror is scheduled and lags, so
-            # waiting for it timed out repeatedly. No credentials in the remote
-            # URL - the token is served by the inline credential helper below,
-            # so it never reaches git's echoed URLs or the logs.
-            git remote remove codeberg 2>/dev/null || true
-            git remote add codeberg "$CODEBERG_ORIGIN/$CODEBERG_ORG/$MOBILE_REPOSITORY_NAME.git"
-
-            # Force is intentional: Codeberg is a read-only public mirror, so
-            # its main and tags must follow Forgejo exactly. The helper only
-            # answers the credential request of this single codeberg push.
-            # Codeberg/Gitea intermittently answers large HTTP/2 pushes with
-            # 504 + "send-pack: unexpected disconnect" while the pack HAS been
-            # processed server-side (the trailing "Everything up-to-date").
-            # Force HTTP/1.1 (known Gitea workaround), retry, and verify the
-            # tag via ls-remote before declaring failure — a 504 after
-            # server-side processing must not skip release creation.
-            PUSH_OK=""
-            for ATTEMPT in 1 2 3; do
-              if git -c http.version=HTTP/1.1 -c credential.helper='!f() { test "$1" = get && printf "username=mirror\npassword=%s\n" "$MIRROR_CODEBERG_TOKEN"; }; f' push codeberg "+refs/remotes/origin/main:refs/heads/main" "+refs/tags/*:refs/tags/*"; then
-                PUSH_OK=1
-                break
-              fi
-              # Anonymous on purpose: Codeberg is a public read-only mirror
-              # (see the comment above), so its refs are world-readable.
-              if git ls-remote --exit-code codeberg "refs/tags/$TAG" >/dev/null 2>&1; then
-                echo "tag $TAG already present on Codeberg despite push error (504 after server-side processing) - continuing"
-                PUSH_OK=1
-                break
-              fi
-              if [ "$ATTEMPT" -lt 3 ]; then
-                echo "push attempt $ATTEMPT failed; retrying in 15s"
-                sleep 15
-              fi
-            done
-            if [ -z "$PUSH_OK" ]; then
-              echo "::warning::Codeberg mirror failed: git push to Codeberg failed — check that MIRROR_CODEBERG_TOKEN may write to the repo, that the Codeberg repo exists, and whether its history diverged from Forgejo"
-              summary_row "- Codeberg mirror: ⚠️ failed (git push)"
-              exit 0
-            fi
-            summary_row "- Codeberg mirror: ✅ git refs pushed (main + tags)"
-
-            jq -n \
-              --arg tag "$TAG" \
-              --arg name "$TAG" \
-              --arg body "$(cat release-body.md)" \
-              '{tag_name: $tag, name: $name, body: $body}' > /tmp/cb-release-body.json
-            CREATE_STATUS=$(curl -s -o /tmp/cb-create.json -w "%{http_code}" -X POST \
-              -H "$AUTH_HEADER" -H "Content-Type: application/json" \
-              --data @/tmp/cb-release-body.json \
-              "$API_BASE/releases" || true)
-            RELEASE_ID=$(jq -r .id /tmp/cb-create.json 2>/dev/null || echo null)
-            if [ -z "$RELEASE_ID" ] || [ "$RELEASE_ID" = "null" ]; then
-              echo "::warning::Codeberg mirror failed: could not create release for $TAG (status $CREATE_STATUS) - $(jq -r .message /tmp/cb-create.json 2>/dev/null || true)"
-              summary_row "- Codeberg mirror: ⚠️ failed (create release, status $CREATE_STATUS)"
-              exit 0
-            fi
-            echo "Created Codeberg release for $TAG (id: $RELEASE_ID)"
-            summary_row "- Codeberg mirror: ✅ release created"
-
-            # POST /releases is idempotent for an orphaned tag: the scheduled
-            # git mirror can re-point the tag between runs, which breaks the
-            # release-to-tag association, so releases/tags/$TAG 404s even
-            # though the release (and its assets) still exist - the create
-            # then returns the SAME release with the old assets attached.
-            # Dedup by asset name here too, like the 200 branch above.
-            CB_ASSETS=$(curl -s -H "$AUTH_HEADER" "$API_BASE/releases/$RELEASE_ID" | jq -r '.assets[]?.name' 2>/dev/null || true)
-            has_asset() { printf '%s\n' "$CB_ASSETS" | grep -Fxq -- "$1"; }
-            if has_asset "$ZIP_FILE"; then UPLOAD_ZIP=false; fi
-            if has_asset "$TV_ZIP_FILE"; then UPLOAD_TV=false; fi
-            if has_asset "SHA256SUMS.txt"; then UPLOAD_SUMS=false; fi
-            if has_asset "$WEB_ZIP_FILE"; then UPLOAD_WEB=false; fi
-            if [ "$UPLOAD_ZIP" = "false" ] && [ "$UPLOAD_TV" = "false" ] && [ "$UPLOAD_SUMS" = "false" ] && [ "$UPLOAD_WEB" = "false" ]; then
-              echo "Assets already attached to re-created Codeberg release $RELEASE_ID - skipping upload"
-              summary_row "- Codeberg mirror: ✅ asset already attached"
-              exit 0
-            fi
-          else
-            echo "::warning::Codeberg mirror failed: unexpected status $RELEASE_STATUS for $API_BASE/releases/tags/$TAG"
-            summary_row "- Codeberg mirror: ⚠️ failed (status $RELEASE_STATUS)"
-            exit 0
-          fi
-
-          if [ "$UPLOAD_ZIP" = "true" ]; then
-            # Raw body upload: the ?name= query param is mandatory in this mode.
-            UPLOAD_STATUS=$(curl -s -o /tmp/cb-upload.json -w "%{http_code}" -X POST \
-              -H "$AUTH_HEADER" -H "Content-Type: application/zip" \
-              --data-binary @"$ZIP_PATH" \
-              "$API_BASE/releases/$RELEASE_ID/assets?name=$ZIP_FILE" || true)
-
-            if [ "$UPLOAD_STATUS" = "201" ]; then
-              echo "Uploaded $ZIP_FILE to Codeberg release $RELEASE_ID"
-              summary_row "- Codeberg mirror: ✅ asset uploaded"
-            else
-              echo "::warning::Codeberg mirror failed: asset upload returned status $UPLOAD_STATUS - $(jq -r .message /tmp/cb-upload.json 2>/dev/null || true)"
-              summary_row "- Codeberg mirror: ⚠️ failed (asset upload status $UPLOAD_STATUS)"
-            fi
-          fi
-
-          if [ "$UPLOAD_TV" = "true" ]; then
-            TV_UPLOAD_STATUS=$(curl -s -o /tmp/cb-tv-upload.json -w "%{http_code}" -X POST \
-              -H "$AUTH_HEADER" -H "Content-Type: application/zip" \
-              --data-binary @"$TV_ZIP_PATH" \
-              "$API_BASE/releases/$RELEASE_ID/assets?name=$TV_ZIP_FILE" || true)
-
-            if [ "$TV_UPLOAD_STATUS" = "201" ]; then
-              echo "Uploaded $TV_ZIP_FILE to Codeberg release $RELEASE_ID"
-              summary_row "- Codeberg mirror: ✅ TV asset uploaded"
-            else
-              echo "::warning::Codeberg mirror failed: TV asset upload returned status $TV_UPLOAD_STATUS - $(jq -r .message /tmp/cb-tv-upload.json 2>/dev/null || true)"
-              summary_row "- Codeberg mirror: ⚠️ failed (TV asset upload status $TV_UPLOAD_STATUS)"
-            fi
-          fi
-
-          if [ "$UPLOAD_SUMS" = "true" ]; then
-            SUMS_UPLOAD_STATUS=$(curl -s -o /tmp/cb-sums-upload.json -w "%{http_code}" -X POST \
-              -H "$AUTH_HEADER" -H "Content-Type: text/plain" \
-              --data-binary @release-assets/SHA256SUMS.txt \
-              "$API_BASE/releases/$RELEASE_ID/assets?name=SHA256SUMS.txt" || true)
-
-            if [ "$SUMS_UPLOAD_STATUS" = "201" ]; then
-              echo "Uploaded SHA256SUMS.txt to Codeberg release $RELEASE_ID"
-              summary_row "- Codeberg mirror: ✅ checksum uploaded"
-            else
-              echo "::warning::Codeberg mirror failed: checksum upload returned status $SUMS_UPLOAD_STATUS - $(jq -r .message /tmp/cb-sums-upload.json 2>/dev/null || true)"
-              summary_row "- Codeberg mirror: ⚠️ failed (checksum upload status $SUMS_UPLOAD_STATUS)"
-            fi
-          fi
-
-          if [ "$UPLOAD_WEB" = "true" ]; then
-            WEB_UPLOAD_STATUS=$(curl -s -o /tmp/cb-web-upload.json -w "%{http_code}" -X POST \
-              -H "$AUTH_HEADER" -H "Content-Type: application/zip" \
-              --data-binary @"$WEB_ZIP_PATH" \
-              "$API_BASE/releases/$RELEASE_ID/assets?name=$WEB_ZIP_FILE" || true)
-
-            if [ "$WEB_UPLOAD_STATUS" = "201" ]; then
-              echo "Uploaded $WEB_ZIP_FILE to Codeberg release $RELEASE_ID"
-              summary_row "- Codeberg mirror: ✅ web asset uploaded"
-            else
-              echo "::warning::Codeberg mirror failed: web asset upload returned status $WEB_UPLOAD_STATUS - $(jq -r .message /tmp/cb-web-upload.json 2>/dev/null || true)"
-              summary_row "- Codeberg mirror: ⚠️ failed (web asset upload status $WEB_UPLOAD_STATUS)"
-            fi
-          fi
-
-      - name: Prune old Codeberg release assets
-        id: prune-codeberg
-        env:
-          MIRROR_CODEBERG_TOKEN: ${{ secrets.MIRROR_CODEBERG_TOKEN }}
-          # Mirror coordinates — org variables shared with the landing.
-          MIRROR_CODEBERG_URL: ${{ vars.MIRROR_CODEBERG_URL }}
-          MOBILE_REPOSITORY_NAME: ${{ vars.MOBILE_REPOSITORY_NAME }}
-          # Retention window: keep this many newest release zips. 10 zips of
-          # 60-100MB stay well under Codeberg's ~1.5 GiB attachment soft quota.
-          # Empty (variable not set) falls back to 10 in the script below.
-          RELEASE_KEEP_COUNT: ${{ vars.RELEASE_KEEP_COUNT }}
-        run: |
-          summary_row() { printf '%s\n' "$1" | scripts/ci/step-summary.sh; }
-          if [ -z "${MIRROR_CODEBERG_TOKEN:-}" ]; then
-            echo "MIRROR_CODEBERG_TOKEN is not configured - skipping Codeberg prune"
-            summary_row "- Codeberg prune: ⏭️ skipped (MIRROR_CODEBERG_TOKEN not set)"
-            exit 0
-          fi
-
-          KEEP_COUNT="${RELEASE_KEEP_COUNT:-10}"
-          case "$KEEP_COUNT" in
-            ''|*[!0-9]*) KEEP_COUNT=10 ;;
-            # Values beyond bash/CI sanity reset to the default: a count this
-            # large overflows the integer comparison below and would prune
-            # everything outside the current tag.
-            ?????????*) KEEP_COUNT=10 ;;
-          esac
-
-          TAG="${{ github.ref_name }}"
-          if [ -z "${MIRROR_CODEBERG_URL:-}" ] || [ -z "${MOBILE_REPOSITORY_NAME:-}" ]; then
-            echo "::warning::MIRROR_CODEBERG_URL / MOBILE_REPOSITORY_NAME org variables are not set - skipping"
-            summary_row "- Codeberg: ⚠️ skipped (MIRROR_CODEBERG_* / MOBILE_REPOSITORY_NAME not set)"
-            exit 0
-          fi
-          # The URL carries the owner as its only path segment; Forgejo's API
-          # lives OUTSIDE the owner path, so derive origin and owner from the
-          # single URL — a host or owner rename is a variable change.
-          CODEBERG_ORIGIN="${MIRROR_CODEBERG_URL%/*}"
-          CODEBERG_ORG="${MIRROR_CODEBERG_URL%/}"
-          CODEBERG_ORG="${CODEBERG_ORG##*/}"
-          [ -n "$CODEBERG_ORIGIN" ] || {
-            echo "::warning::CODEBERG_ORIGIN empty — MIRROR_CODEBERG_URL='${MIRROR_CODEBERG_URL:-}'"
-            summary_row "- Codeberg prune: ⚠️ skipped (cannot derive API origin)"
-            exit 0
-          }
-          API_BASE="$CODEBERG_ORIGIN/api/v1/repos/$CODEBERG_ORG/$MOBILE_REPOSITORY_NAME"
-          AUTH_HEADER="Authorization: token ${MIRROR_CODEBERG_TOKEN}"
-
-          # One page of 50 is far above the keep window; anything older was
-          # already pruned by a previous run.
-          RELEASES_STATUS=$(curl -s -o /tmp/cb-releases.json -w "%{http_code}" \
-            -H "$AUTH_HEADER" \
-            "$API_BASE/releases?limit=50" || true)
-
-          if [ "$RELEASES_STATUS" != "200" ]; then
-            echo "::warning::Codeberg prune failed: releases list returned status $RELEASES_STATUS from $API_BASE/releases?limit=50"
-            summary_row "- Codeberg prune: ⚠️ failed (releases status $RELEASES_STATUS)"
-            exit 0
-          fi
-
-          if ! jq -e 'type == "array"' /tmp/cb-releases.json >/dev/null 2>&1; then
-            echo "::warning::Codeberg prune failed: unexpected releases payload"
-            summary_row "- Codeberg prune: ⚠️ failed (unexpected releases payload)"
-            exit 0
-          fi
-
-          # Newest first: created_at is the primary key, id breaks ties (the
-          # endpoint already returns newest-first, but sort explicitly so the
-          # keep window does not depend on server ordering). One release per
-          # line with ALL .zip assets (APK + web bundle) resolved up front.
-          jq -c 'sort_by([(.created_at // ""), .id]) | reverse | .[] | {id, tag: (.tag_name // ""), zips: [.assets[]? | select(.name | endswith(".zip")) | {id, name}]}' \
-            /tmp/cb-releases.json > /tmp/cb-releases-sorted.jsonl || {
-            echo "::warning::Codeberg prune failed: releases payload transform failed"
-            summary_row "- Codeberg prune: ⚠️ failed (payload transform)"
-            exit 0
-          }
-
-          KEPT=0
-          PRUNED=0
-          INDEX=0
-
-          while IFS= read -r RELEASE; do
-            [ -n "$RELEASE" ] || continue
-            INDEX=$((INDEX + 1))
-
-            RELEASE_ID=$(jq -r '.id' <<<"$RELEASE")
-            RELEASE_TAG=$(jq -r '.tag' <<<"$RELEASE")
-            ASSET_COUNT=$(jq -r '.zips | length' <<<"$RELEASE")
-
-            WITHIN_WINDOW=false
-            if [ "$INDEX" -le "$KEEP_COUNT" ]; then
-              WITHIN_WINDOW=true
-            fi
-            # Defensive: never prune the release being published, even if it
-            # falls outside the keep window.
-            if [ "$RELEASE_TAG" = "$TAG" ]; then
-              if [ "$WITHIN_WINDOW" = "false" ]; then
-                echo "Keeping current release $RELEASE_TAG outside the keep window"
-              fi
-              WITHIN_WINDOW=true
-            fi
-
-            if [ "$WITHIN_WINDOW" = "true" ]; then
-              KEPT=$((KEPT + ASSET_COUNT))
-              continue
-            fi
-
-            # Only .zip attachments are pruned (APK + web bundle):
-            # SHA256SUMS.txt is tiny and keeping it leaves old release pages
-            # self-consistent.
-            while IFS=$'\t' read -r ASSET_ID ASSET_NAME; do
-              [ -n "$ASSET_ID" ] || continue
-
-              DELETE_STATUS=$(curl -s -o /tmp/cb-delete.json -w "%{http_code}" -X DELETE \
-                -H "$AUTH_HEADER" \
-                "$API_BASE/releases/$RELEASE_ID/assets/$ASSET_ID" || true)
-
-              if [ "$DELETE_STATUS" = "204" ]; then
-                echo "Pruned $ASSET_NAME from Codeberg release $RELEASE_TAG"
-                summary_row "- Codeberg prune: ✅ pruned $RELEASE_TAG ($ASSET_NAME)"
-                PRUNED=$((PRUNED + 1))
-              else
-                echo "::warning::Codeberg prune failed for $RELEASE_TAG ($ASSET_NAME): status $DELETE_STATUS - $(jq -r .message /tmp/cb-delete.json 2>/dev/null || true)"
-              fi
-            done < <(jq -r '.zips[] | [.id, .name] | @tsv' <<<"$RELEASE")
-          done < /tmp/cb-releases-sorted.jsonl
-
-          summary_row "- Codeberg prune: kept newest $KEPT zips, pruned $PRUNED"
-
       # Footer: always runs, so the summary gets a verdict table even when a
       # step above failed. An empty outcome means the step never ran, not a pass.
       - name: Job summary
@@ -1592,8 +1224,6 @@ jobs:
           DOWNLOAD_WEB_OUTCOME: ${{ steps.download-web.outcome }}
           UPLOAD_APK_OUTCOME: ${{ steps.upload-apk.outcome }}
           MIRROR_GITHUB_OUTCOME: ${{ steps.mirror-github.outcome }}
-          MIRROR_CODEBERG_OUTCOME: ${{ steps.mirror-codeberg.outcome }}
-          PRUNE_CODEBERG_OUTCOME: ${{ steps.prune-codeberg.outcome }}
         run: |
           [ -f scripts/ci/step-summary.sh ] || exit 0
           status_emoji() {
@@ -1616,8 +1246,6 @@ jobs:
             summary_row download-web "$DOWNLOAD_WEB_OUTCOME"
             summary_row upload-apk "$UPLOAD_APK_OUTCOME"
             summary_row mirror-github "$MIRROR_GITHUB_OUTCOME"
-            summary_row mirror-codeberg "$MIRROR_CODEBERG_OUTCOME"
-            summary_row prune-codeberg "$PRUNE_CODEBERG_OUTCOME"
           } | scripts/ci/step-summary.sh || true
 
   ota:
@@ -1695,7 +1323,6 @@ jobs:
           # sources, update allowlist.
           EXPO_PUBLIC_REPOSITORY_URL: ${{ github.server_url }}
           EXPO_PUBLIC_REPOSITORY_OWNER: ${{ github.repository_owner }}
-          EXPO_PUBLIC_MIRROR_CODEBERG_URL: ${{ vars.MIRROR_CODEBERG_URL }}
           EXPO_PUBLIC_MIRROR_GITHUB_URL: ${{ vars.MIRROR_GITHUB_URL }}
           EXPO_PUBLIC_MOBILE_REPOSITORY_NAME: ${{ vars.MOBILE_REPOSITORY_NAME }}
           # xprem deployment values (Forgejo org/repo vars): `eoas publish` runs

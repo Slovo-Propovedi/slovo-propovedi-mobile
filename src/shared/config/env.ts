@@ -23,9 +23,9 @@ export const resolveWebUrl = (host: string): string =>
   LOCAL_HOST_PREFIXES.some(prefix => host.startsWith(prefix)) ? `http://${host}` : `https://${host}`
 
 // Mobile repository coordinates. In CI, _URL and _OWNER are derived from the
-// runner context (github.server_url / github.repository_owner) and the mirrors
-// from Forgejo org variables (MIRROR_CODEBERG_URL, MIRROR_GITHUB_URL,
-// MOBILE_REPOSITORY_NAME). They define where updates come from AND the
+// runner context (github.server_url / github.repository_owner) and the mirror
+// from Forgejo org variables (MIRROR_GITHUB_URL, MOBILE_REPOSITORY_NAME).
+// They define where updates come from AND the
 // update-download allowlist, so the shape is strict: the primary is a bare
 // https origin plus a plain slug owner; each mirror travels as ONE https URL
 // whose only path segment is the owner (different owner spellings per host
@@ -52,7 +52,6 @@ const mirrorUrlSchema = z
 const envSchema = z.object({
   backendApiHostname: hostnameSchema,
   landingHostname: hostnameSchema,
-  mirrorCodebergUrl: mirrorUrlSchema,
   mirrorGithubUrl: mirrorUrlSchema,
   mobileRepositoryName: slugSchema,
   repositoryOwner: slugSchema,
@@ -63,7 +62,6 @@ const envSchema = z.object({
 const parsedEnv = envSchema.safeParse({
   backendApiHostname: process.env.EXPO_PUBLIC_BACKEND_API_HOSTNAME,
   landingHostname: process.env.EXPO_PUBLIC_LANDING_HOSTNAME,
-  mirrorCodebergUrl: process.env.EXPO_PUBLIC_MIRROR_CODEBERG_URL,
   mirrorGithubUrl: process.env.EXPO_PUBLIC_MIRROR_GITHUB_URL,
   mobileRepositoryName: process.env.EXPO_PUBLIC_MOBILE_REPOSITORY_NAME,
   repositoryOwner: process.env.EXPO_PUBLIC_REPOSITORY_OWNER,

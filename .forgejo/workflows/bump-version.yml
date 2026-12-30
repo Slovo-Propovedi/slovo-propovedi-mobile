@@ -340,7 +340,7 @@ jobs:
           summary_row() { printf '%s\n' "$1" | scripts/ci/step-summary.sh || true; }
 
           # No credentials in the remote URL: the token is served by this inline
-          # helper (same mechanics as release.yml's Codeberg push), so it never
+          # helper (same mechanics as release.yml's mirror push), so it never
           # reaches git's echoed URLs or the logs.
           HELPER='!f() { test "$1" = get && printf "username=slovo-ci\npassword=%s\n" "$BUMP_TOKEN"; }; f'
 
