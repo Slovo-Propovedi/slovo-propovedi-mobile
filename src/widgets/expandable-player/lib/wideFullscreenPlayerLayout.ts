@@ -12,7 +12,7 @@ export const WIDE_FULLSCREEN_COLUMN_WIDTH = 600 as const
 // so the wide layout reads more compact beside the queue panel.
 export const WIDE_FULLSCREEN_ARTWORK_MAX = 420 as const
 // Share of the window width the panel takes before clamping.
-export const WIDE_QUEUE_PANEL_WIDTH_RATIO = 0.42
+const WIDE_QUEUE_PANEL_WIDTH_RATIO = 0.42
 
 /**
  * Width of the wide queue panel for a window width: a ratio of the window
