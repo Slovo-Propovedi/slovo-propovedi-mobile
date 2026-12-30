@@ -2,7 +2,7 @@ import { render } from '@testing-library/react-native'
 import { Text } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
-import { getWideQueuePanelWidth } from '../lib/wideFullscreenPlayerLayout'
+import { getWidePlayerComposition, getWideQueuePanelWidth } from '../lib/wideFullscreenPlayerLayout'
 import { useWideQueueSlideStyles } from './useWideQueueSlideStyles'
 
 let mockWindowWidth = 1024
@@ -21,7 +21,9 @@ interface HarnessState {
 }
 
 interface SlideStylesResult {
+  composition: { offsetX: number; width: number }
   contentShiftStyle: unknown
+  panelLeft: number
   panelWidth: number
   queuePanelStyle: unknown
 }
@@ -96,6 +98,17 @@ describe('useWideQueueSlideStyles', () => {
     const result = await renderHarness(true)
 
     expect(result.panelWidth).toBe(getWideQueuePanelWidth(1024))
+  })
+
+  test('reports the centered composition and the panel resting left edge', async () => {
+    mockWindowWidth = 1440
+    const result = await renderHarness(true)
+    const composition = getWidePlayerComposition(1440)
+
+    expect(result.composition).toEqual(composition)
+    expect(result.panelLeft).toBe(
+      composition.offsetX + composition.width - getWideQueuePanelWidth(1440),
+    )
   })
 
   test('shifts the content by half the panel as the morph progresses', async () => {

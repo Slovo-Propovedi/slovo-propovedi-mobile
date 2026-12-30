@@ -1,69 +1,54 @@
 // Wide fullscreen player (tablet/desktop) geometry: the queue slides in as a
-// right-hand panel while the main content shifts left by half the panel.
+// right-hand panel inside a centered player composition while the main content
+// shifts left by half the panel. Narrow layouts never call these helpers.
 import { PLAYER_LATERAL_GUTTER } from '../ui/FullscreenContent/playerLateralGutter'
 
+/** Largest tablet long side (iPad Pro 12.9"): the composition never grows wider. */
+export const WIDE_PLAYER_MAX_WIDTH = 1366 as const
 /** Minimum width of the wide queue panel, in dp. */
 export const WIDE_QUEUE_PANEL_MIN_WIDTH = 320 as const
-/** Maximum width of the wide queue panel, in dp. */
-export const WIDE_QUEUE_PANEL_MAX_WIDTH = 440 as const
-// Wide fullscreen controls column maximum cap: progress, time labels, transport
-// and actions form one centered column of this width on tablet/desktop windows.
+/** Wide fullscreen controls column maximum cap, in dp. */
 export const WIDE_FULLSCREEN_COLUMN_WIDTH = 600 as const
-// Floor of the dynamic wide column: even beside the queue panel on a small
-// window the column never collapses below this usable width.
+/** Floor of the dynamic wide column, in dp. */
 const WIDE_FULLSCREEN_COLUMN_MIN_WIDTH = 320 as const
 // Both lateral gutters the wide controls column sits in.
 const WIDE_FULLSCREEN_COLUMN_GUTTERS = PLAYER_LATERAL_GUTTER * 2
-// Wide fullscreen artwork cap: the big cover shrinks below the desktop maximum
-// so the wide layout reads more compact beside the queue panel.
+// Left region reserve (column floor + both gutters) the panel never eats into.
+const WIDE_QUEUE_PANEL_LEFT_RESERVE =
+  WIDE_FULLSCREEN_COLUMN_MIN_WIDTH + WIDE_FULLSCREEN_COLUMN_GUTTERS
+/** Wide fullscreen artwork cap, in dp. */
 export const WIDE_FULLSCREEN_ARTWORK_MAX = 420 as const
-// Share of the window width the panel takes before clamping.
-const WIDE_QUEUE_PANEL_WIDTH_RATIO = 0.42
+// Share of the composition width the panel takes before clamping (Apple Music reference).
+const WIDE_QUEUE_PANEL_WIDTH_RATIO = 0.53
 
 /**
- * Width of the wide queue panel for a window width: a ratio of the window
- * clamped between the min and max caps. Worklet-safe.
+ * Centered composition of a wide window, capped at the largest tablet long side. Worklet-safe.
+ * @param windowWidth - Live window width, in dp.
+ */
+export const getWidePlayerComposition = (
+  windowWidth: number,
+): { offsetX: number; width: number } => {
+  'worklet'
+  const width = Math.min(windowWidth, WIDE_PLAYER_MAX_WIDTH)
+
+  return { offsetX: (windowWidth - width) / 2, width }
+}
+
+/**
+ * Queue panel width: 53% of the composition, clamped to min and left reserve. Worklet-safe.
  * @param windowWidth - Live window width, in dp.
  */
 export const getWideQueuePanelWidth = (windowWidth: number): number => {
   'worklet'
-  const scaled = Math.round(windowWidth * WIDE_QUEUE_PANEL_WIDTH_RATIO)
+  const { width: compositionWidth } = getWidePlayerComposition(windowWidth)
+  const scaled = Math.round(compositionWidth * WIDE_QUEUE_PANEL_WIDTH_RATIO)
+  const max = Math.max(WIDE_QUEUE_PANEL_MIN_WIDTH, compositionWidth - WIDE_QUEUE_PANEL_LEFT_RESERVE)
 
-  return Math.min(Math.max(scaled, WIDE_QUEUE_PANEL_MIN_WIDTH), WIDE_QUEUE_PANEL_MAX_WIDTH)
+  return Math.min(Math.max(scaled, WIDE_QUEUE_PANEL_MIN_WIDTH), max)
 }
 
 /**
- * Width of the wide fullscreen content column for a window width: the 600 cap,
- * narrowed so the centered column always fits the left region beside the open
- * queue panel within the shared lateral gutters, floored at 320. Worklet-safe.
- * @param windowWidth - Live window width, in dp.
- */
-export const getWideFullscreenColumnWidth = (windowWidth: number): number => {
-  'worklet'
-  const besidePanel =
-    windowWidth - getWideQueuePanelWidth(windowWidth) - WIDE_FULLSCREEN_COLUMN_GUTTERS
-
-  return Math.min(
-    Math.max(besidePanel, WIDE_FULLSCREEN_COLUMN_MIN_WIDTH),
-    WIDE_FULLSCREEN_COLUMN_WIDTH,
-  )
-}
-
-/**
- * Horizontal shift of the main content while the queue panel slides in: half
- * the panel width to the left at full open, zero at rest. Worklet-safe.
- * @param slideProgress - Queue slide progress (0 = closed, 1 = open).
- * @param panelWidth - Width of the queue panel, in dp.
- */
-export const getWideQueueContentShiftX = (slideProgress: number, panelWidth: number): number => {
-  'worklet'
-
-  return -(panelWidth / 2) * slideProgress
-}
-
-/**
- * Horizontal translation of the queue panel: parked off the right edge when
- * closed, flush with the right edge when open. Worklet-safe.
+ * Queue panel slide translate: off the right edge at 0, flush at 1. Worklet-safe.
  * @param slideProgress - Queue slide progress (0 = closed, 1 = open).
  * @param panelWidth - Width of the queue panel, in dp.
  */
@@ -74,13 +59,65 @@ export const getWideQueuePanelTranslateX = (slideProgress: number, panelWidth: n
 }
 
 /**
- * Horizontal shift of the persistent fullscreen layers: the same content shift
- * the surface wrappers get while the queue panel slides in, zero on the narrow
- * layout where the layers fly to the compact queue row instead. Worklet-safe.
+ * Queue panel window X: composition right edge plus the live slide translate. Worklet-safe.
+ * @param windowWidth - Live window width, in dp.
+ * @param slideProgress - Queue slide progress (0 = closed, 1 = open).
+ */
+export const getWideQueuePanelWindowX = (windowWidth: number, slideProgress: number): number => {
+  'worklet'
+  const composition = getWidePlayerComposition(windowWidth)
+  const panelWidth = getWideQueuePanelWidth(windowWidth)
+
+  return (
+    composition.offsetX +
+    composition.width -
+    panelWidth +
+    getWideQueuePanelTranslateX(slideProgress, panelWidth)
+  )
+}
+
+/**
+ * Column width: 600 cap, narrowed to fit the left region, floored at 320. Worklet-safe.
+ * @param windowWidth - Live window width, in dp.
+ */
+export const getWideFullscreenColumnWidth = (windowWidth: number): number => {
+  'worklet'
+  const compositionWidth = getWidePlayerComposition(windowWidth).width
+  const leftRegion = compositionWidth - getWideQueuePanelWidth(windowWidth)
+
+  return Math.min(
+    Math.max(leftRegion - WIDE_FULLSCREEN_COLUMN_GUTTERS, WIDE_FULLSCREEN_COLUMN_MIN_WIDTH),
+    WIDE_FULLSCREEN_COLUMN_WIDTH,
+  )
+}
+
+/**
+ * Artwork cap: 420, narrowed to fit the left region beside the open panel. Worklet-safe.
+ * @param windowWidth - Live window width, in dp.
+ */
+export const getWideArtworkFitCap = (windowWidth: number): number => {
+  'worklet'
+  const compositionWidth = getWidePlayerComposition(windowWidth).width
+  const leftRegion = compositionWidth - getWideQueuePanelWidth(windowWidth)
+
+  return Math.min(
+    WIDE_FULLSCREEN_ARTWORK_MAX,
+    Math.max(0, leftRegion - WIDE_FULLSCREEN_COLUMN_GUTTERS),
+  )
+}
+
+/**
+ * Main content shift: half the panel left at full open, zero at rest. Worklet-safe.
  * @param slideProgress - Queue slide progress (0 = closed, 1 = open).
  * @param panelWidth - Width of the queue panel, in dp.
- * @param wide - Whether the wide fullscreen layout applies.
  */
+export const getWideQueueContentShiftX = (slideProgress: number, panelWidth: number): number => {
+  'worklet'
+
+  return -(panelWidth / 2) * slideProgress
+}
+
+// Persistent layer shift: the content shift on wide, zero on the narrow layout. Worklet-safe.
 export const getWideQueueLayerShiftX = (
   slideProgress: number,
   panelWidth: number,

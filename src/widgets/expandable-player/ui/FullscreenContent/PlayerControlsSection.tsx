@@ -15,7 +15,7 @@ export const PlayerControlsSection = (props: PlayerControlsSectionProps) => {
   // sheet's current width (no inverse-x — width-bound exactly as before).
   const compensationStyle = useExpandInverseScaleStyle(progress, { x: false })
   const fallbackMorphProgress = useSharedValue(0)
-  const { contentShiftStyle } = useWideQueueSlideStyles({
+  const { composition, contentShiftStyle } = useWideQueueSlideStyles({
     isWide,
     morphProgress: morphProgress ?? fallbackMorphProgress,
   })
@@ -27,14 +27,14 @@ export const PlayerControlsSection = (props: PlayerControlsSectionProps) => {
         styles.bottomContentContainer,
         {
           paddingBottom: bottomPadding,
-          paddingLeft: gutter.left,
-          paddingRight: gutter.right,
+          paddingLeft: isWide ? 0 : gutter.left,
+          paddingRight: isWide ? 0 : gutter.right,
         },
+        isWide && { alignSelf: 'center', width: composition.width, zIndex: 300 },
         compensationStyle,
-        contentShiftStyle,
       ]}
     >
-      <PlayerControlsContent {...props} />
+      <PlayerControlsContent {...props} contentShiftStyle={contentShiftStyle} />
     </Animated.View>
   )
 }

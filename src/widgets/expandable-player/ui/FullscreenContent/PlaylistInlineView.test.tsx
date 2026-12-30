@@ -440,13 +440,13 @@ describe('<PlaylistInlineView> wide panel variant', () => {
     expect(enterWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 0 }] })
   })
 
-  test('pads the wide panel with the compact panel gutter instead of the screen gutter', async () => {
+  test('pads the wide panel with the panel gutter instead of the screen gutter', async () => {
     await renderView({ isWide: true })
 
     const root = screen.root?.queryAll(node => {
       const style = StyleSheet.flatten(node.props.style)
 
-      return style?.paddingLeft === INDENTS.medium && style?.paddingRight === INDENTS.medium
+      return style?.paddingLeft === INDENTS.high && style?.paddingRight === INDENTS.high
     })[0]
 
     expect(root).toBeTruthy()
@@ -460,8 +460,8 @@ describe('<PlaylistInlineView> wide panel variant', () => {
       const style = StyleSheet.flatten(node.props.style)
 
       return (
-        style?.paddingLeft === INDENTS.medium + panelInsets.left &&
-        style?.paddingRight === INDENTS.medium + panelInsets.right
+        style?.paddingLeft === INDENTS.high + panelInsets.left &&
+        style?.paddingRight === INDENTS.high + panelInsets.right
       )
     })[0]
 

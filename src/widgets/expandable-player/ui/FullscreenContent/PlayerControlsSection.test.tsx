@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native'
+import { fireEvent, screen, within } from '@testing-library/react-native'
 import { useEffect } from 'react'
 import { Platform, StyleSheet } from 'react-native'
 import { makeMutable, type SharedValue } from 'react-native-reanimated'
@@ -20,6 +20,8 @@ import {
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import {
   getWideFullscreenColumnWidth,
+  getWidePlayerComposition,
+  getWideQueuePanelWidth,
   WIDE_FULLSCREEN_COLUMN_WIDTH,
 } from '../../lib/wideFullscreenPlayerLayout'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
@@ -27,7 +29,7 @@ import { createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles, PLAYER_ROWS_GAP } from './expandedControlsStyles'
 import { type FullscreenControlsFocus } from './fullscreenControlsFocus.types'
 import { PlayerControlsSection } from './PlayerControlsSection'
-import { playerLateralGutter } from './playerLateralGutter'
+import { PLAYER_LATERAL_GUTTER, playerLateralGutter } from './playerLateralGutter'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 
 const NO_PLAYLIST_TITLE = 'Плейлист не выбран'
@@ -159,6 +161,7 @@ const renderSection = (
   focusChain?: FullscreenControlsFocus,
   progress: SharedValue<number> = makeMutable(1),
   isWide = false,
+  morphProgress?: SharedValue<number>,
 ) =>
   renderWithProviders(
     <ExpandFlightProvider value={makeGeometry()}>
@@ -182,6 +185,7 @@ const renderSection = (
         setShowMenu={jest.fn()}
         onShowDetails={jest.fn()}
         onToggleCache={jest.fn()}
+        morphProgress={morphProgress}
         showTrackInfo={showTrackInfo}
         onOpenPlaylist={onOpenPlaylist}
         onOpenSoundSettings={jest.fn()}
@@ -525,20 +529,116 @@ describe('<PlayerControlsSection> wide controls column', () => {
     // the hook mock stays false while the prop is true.
     mockIsWideLayout = false
     await renderSection(insets, PLAYLIST, jest.fn(), false, true, undefined, makeMutable(1), true)
+    const expectedWidth = getWideFullscreenColumnWidth(mockWindowWidth)
 
     const capped =
       screen.root?.queryAll(
-        node => StyleSheet.flatten(node.props.style)?.maxWidth === WIDE_FULLSCREEN_COLUMN_WIDTH,
+        node => StyleSheet.flatten(node.props.style)?.maxWidth === expectedWidth,
       ) ?? []
     const column = capped[0]
     const style = StyleSheet.flatten(column?.props.style)
 
     expect(column).toBeTruthy()
-    expect(style?.maxWidth).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH)
+    expect(expectedWidth).toBeLessThanOrEqual(WIDE_FULLSCREEN_COLUMN_WIDTH)
+    expect(style?.maxWidth).toBe(expectedWidth)
     expect(style?.width).toBe('100%')
     expect(style?.alignSelf).toBe('center')
     // One coherent column wraps the progress block and the transport/actions.
     expect(capped).toHaveLength(1)
+  })
+
+  test('frames the shifted controls block to the centered wide composition', async () => {
+    mockIsWideLayout = false
+    await renderSection(insets, PLAYLIST, jest.fn(), false, true, undefined, makeMutable(1), true)
+    const composition = getWidePlayerComposition(mockWindowWidth)
+
+    const framed = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.width === composition.width && style?.alignSelf === 'center'
+    })
+
+    expect(framed).toHaveLength(1)
+  })
+
+  const findPinnedActions = () =>
+    screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.position === 'absolute' && style?.right === PLAYER_LATERAL_GUTTER
+    })[0]
+
+  test('pins the wide actions cluster to the composition right gutter without the content shift', async () => {
+    mockIsWideLayout = false
+    const morphProgress = makeMutable(1)
+    await renderSection(
+      insets,
+      PLAYLIST,
+      jest.fn(),
+      false,
+      true,
+      undefined,
+      makeMutable(1),
+      true,
+      morphProgress,
+    )
+    const pinned = findPinnedActions()
+    if (!pinned) throw new Error('the wide actions cluster was not pinned')
+
+    const style = StyleSheet.flatten(pinned.props.style)
+
+    expect(style).toMatchObject({ height: MIN_TOUCH_TARGET, position: 'absolute' })
+    expect(style?.zIndex).toBeGreaterThan(0)
+    expect(style?.transform).toBeUndefined()
+    expect(pinned.props.pointerEvents).toBe('auto')
+    expect(within(pinned).getByLabelText(OPEN_PLAYLIST_LABEL)).toBeTruthy()
+
+    const expectedColumnWidth = getWideFullscreenColumnWidth(mockWindowWidth)
+    const shiftedColumn = screen.root?.queryAll(node => {
+      const nodeStyle = StyleSheet.flatten(node.props.style)
+
+      return nodeStyle?.maxWidth === expectedColumnWidth && Array.isArray(nodeStyle.transform)
+    })[0]
+    if (!shiftedColumn) throw new Error('the shifted controls column was not found')
+
+    expect(StyleSheet.flatten(shiftedColumn.props.style).transform).toEqual([
+      { translateX: -getWideQueuePanelWidth(mockWindowWidth) / 2 },
+    ])
+  })
+
+  test('keeps the flow spacer of the actions row height so the column and fade geometry stay put', async () => {
+    mockIsWideLayout = false
+    await renderSection(insets, PLAYLIST, jest.fn(), false, true, undefined, makeMutable(1), true)
+    const spacers = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.height === MIN_TOUCH_TARGET && node.props.pointerEvents === 'none'
+    })
+
+    expect(spacers ?? []).toHaveLength(1)
+    expect(StyleSheet.flatten(createStyles(LightTheme).wideActionsSpacer)).toEqual({
+      height: MIN_TOUCH_TARGET,
+    })
+  })
+
+  test('keeps the narrow actions row centered in flow with no pinned cluster', async () => {
+    mockIsWideLayout = false
+    await renderSection(insets, PLAYLIST)
+
+    expect(findPinnedActions()).toBeUndefined()
+    const playlistButton = screen.getByLabelText(OPEN_PLAYLIST_LABEL)
+    let node: null | typeof playlistButton = playlistButton
+    while (node) {
+      const ancestorStyle = StyleSheet.flatten(node.props.style)
+      if (ancestorStyle?.flexDirection === 'row' && ancestorStyle?.justifyContent === 'center')
+        break
+      node = node.parent
+    }
+
+    expect(StyleSheet.flatten(node?.props.style)).toMatchObject({
+      flexDirection: 'row',
+      justifyContent: 'center',
+    })
   })
 
   test('narrows the wide column to fit beside the queue panel on medium windows', async () => {

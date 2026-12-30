@@ -11,11 +11,13 @@ import {
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { getFullscreenFavoritesRect } from '../../lib/queueMorphGeometry'
 import {
+  getWideArtworkFitCap,
   getWideFullscreenColumnWidth,
+  getWidePlayerComposition,
   getWideQueueContentShiftX,
   getWideQueuePanelWidth,
+  getWideQueuePanelWindowX,
   WIDE_FULLSCREEN_ARTWORK_MAX,
-  WIDE_FULLSCREEN_COLUMN_WIDTH,
 } from '../../lib/wideFullscreenPlayerLayout'
 import { getExpandArtworkFlightFromChannels } from '../ExpandablePlayer/getExpandArtworkFlightFromChannels'
 import { getExpandTitleFlightFromChannels } from '../ExpandablePlayer/getExpandTitleFlightFromChannels'
@@ -75,23 +77,26 @@ describe('fullscreen artwork square', () => {
     expect(wide.size).toBe(WIDE_FULLSCREEN_ARTWORK_MAX)
     expect(wide.left).toBe((1440 - WIDE_FULLSCREEN_ARTWORK_MAX) / 2)
     expect(wide.centerX).toBe(720)
+    const titledColumnWidth = getWideFullscreenColumnWidth(1440)
     // Native-wide (APP_MAX_CONTENT_WIDTH undefined) must still cap the slot row
-    // at the centered 600 column, while the narrow row keeps the full parent.
+    // at the centered dynamic column, while the narrow row keeps the full parent.
     expect(narrow.titleSlotLeft).toBe(32)
     expect(narrow.titleSlotWidth).toBe(1440 - 64 - FAVORITE_CLUSTER_WIDTH)
-    expect(wide.titleSlotLeft).toBe((1440 - WIDE_FULLSCREEN_COLUMN_WIDTH) / 2)
-    expect(wide.titleSlotWidth).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH - FAVORITE_CLUSTER_WIDTH)
+    expect(wide.titleSlotLeft).toBe((1440 - titledColumnWidth) / 2)
+    expect(wide.titleSlotWidth).toBe(titledColumnWidth - FAVORITE_CLUSTER_WIDTH)
   })
 
-  test.each([768, 960, 1024, 1440])(
-    '%i: wide slots stay in the dynamic column and clear the open queue panel',
+  test.each([768, 960, 1024, 1440, 2560])(
+    '%i: wide slots stay in the composition, the dynamic column and clear the open queue panel',
     WINDOW_WIDTH => {
       const WINDOW_HEIGHT = 600
       const wideBottomInset = 20
       const gutter = playerLateralGutterEdge(0)
+      const composition = getWidePlayerComposition(WINDOW_WIDTH)
       const columnWidth = getWideFullscreenColumnWidth(WINDOW_WIDTH)
       const columnLeft = (WINDOW_WIDTH - columnWidth) / 2
       const columnRight = columnLeft + columnWidth
+      const compositionRight = composition.offsetX + composition.width
       const middle = getFullscreenMiddleArea(
         { height: WINDOW_HEIGHT, width: WINDOW_WIDTH },
         wideBottomInset,
@@ -125,7 +130,11 @@ describe('fullscreen artwork square', () => {
         wide: true,
       })
       const panelWidth = getWideQueuePanelWidth(WINDOW_WIDTH)
-      const shiftedRight = columnRight + getWideQueueContentShiftX(1, panelWidth)
+      const panelWindowX = getWideQueuePanelWindowX(WINDOW_WIDTH, 1)
+      const shiftX = getWideQueueContentShiftX(1, panelWidth)
+      const shiftedRight = columnRight + shiftX
+      const shiftedArtworkRight = fit.left + fit.size + shiftX
+      const artworkCap = getWideArtworkFitCap(WINDOW_WIDTH)
 
       expect(fit.titleSlotLeft).toBe(columnLeft)
       expect(favorites.left).toBeGreaterThanOrEqual(columnLeft)
@@ -133,7 +142,16 @@ describe('fullscreen artwork square', () => {
       expect(transport.contentLeft).toBe(columnLeft)
       expect(transport.contentWidth).toBe(columnWidth)
       expect(transport.contentLeft + transport.contentWidth).toBe(columnRight)
-      expect(shiftedRight + gutter).toBeLessThanOrEqual(WINDOW_WIDTH - panelWidth)
+      // The whole composition (panel + shifted content) stays inside its frame.
+      expect(fit.left).toBeGreaterThanOrEqual(composition.offsetX)
+      expect(fit.left + fit.size).toBeLessThanOrEqual(compositionRight)
+      expect(columnLeft).toBeGreaterThanOrEqual(composition.offsetX)
+      expect(columnRight).toBeLessThanOrEqual(compositionRight)
+      expect(panelWindowX + panelWidth).toBeLessThanOrEqual(compositionRight)
+      expect(fit.size).toBeLessThanOrEqual(artworkCap)
+      expect(fit.size).toBeLessThanOrEqual(WIDE_FULLSCREEN_ARTWORK_MAX)
+      expect(shiftedRight + gutter).toBeLessThanOrEqual(panelWindowX)
+      expect(shiftedArtworkRight).toBeLessThanOrEqual(panelWindowX)
     },
   )
 

@@ -21,8 +21,12 @@ jest.mock('./PlaylistInlineView', () => ({ PlaylistInlineView: jest.fn(() => nul
 const SHIFT_TRANSFORM = [{ translateX: -123 }]
 const SHIFT_STYLE = { transform: SHIFT_TRANSFORM } as unknown as AnimatedStyle<ViewStyle>
 
+const COMPOSITION = { offsetX: 37, width: 1366 }
+
 jest.mocked(useWideQueueSlideStyles).mockImplementation(({ isWide }) => ({
+  composition: COMPOSITION,
   contentShiftStyle: isWide ? SHIFT_STYLE : undefined,
+  panelLeft: 679,
   panelWidth: 430,
   queuePanelStyle: undefined,
 }))
@@ -130,6 +134,28 @@ describe('<FullscreenMainArea> cover derivation', () => {
     await renderArea()
 
     expect(PlayerMiddleArea).toHaveBeenCalledTimes(1)
+  })
+
+  test('frames the shifted cover inside the centered wide composition', async () => {
+    await renderArea({ isWide: true })
+    const shifted = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.transform === SHIFT_TRANSFORM,
+    )[0]
+    const style = StyleSheet.flatten(shifted?.props.style)
+
+    expect(style).toMatchObject({
+      left: COMPOSITION.offsetX,
+      width: COMPOSITION.width,
+    })
+  })
+
+  test('keeps the narrow cover full-bleed without a composition frame', async () => {
+    await renderArea()
+    const framed = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.width === COMPOSITION.width,
+    )
+
+    expect(framed).toHaveLength(0)
   })
 })
 

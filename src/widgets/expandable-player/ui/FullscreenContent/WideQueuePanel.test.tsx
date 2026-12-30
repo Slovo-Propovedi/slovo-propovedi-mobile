@@ -15,6 +15,8 @@ jest.mock('../../model/useWideQueueSlideStyles', () => ({
 jest.mock('./PlaylistInlineView', () => ({ PlaylistInlineView: jest.fn(() => null) }))
 
 const PANEL_WIDTH = 430
+const PANEL_LEFT = 770
+const COMPOSITION = { offsetX: 0, width: 1200 }
 const PANEL_TRANSFORM = [{ translateX: 0 }]
 const PANEL_STYLE = { transform: PANEL_TRANSFORM } as unknown as AnimatedStyle<ViewStyle>
 const INSETS = { left: 0, right: 0, top: 0 }
@@ -110,7 +112,9 @@ describe('<WideQueuePanel>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     jest.mocked(useWideQueueSlideStyles).mockReturnValue({
+      composition: COMPOSITION,
       contentShiftStyle: undefined,
+      panelLeft: PANEL_LEFT,
       panelWidth: PANEL_WIDTH,
       queuePanelStyle: PANEL_STYLE,
     })
@@ -165,6 +169,14 @@ describe('<WideQueuePanel>', () => {
 
     expect(wrapper).toBeTruthy()
     expect(StyleSheet.flatten(wrapper?.props.style as never).transform).toEqual(PANEL_TRANSFORM)
+  })
+
+  test('anchors the panel to the composition right edge instead of the window right edge', async () => {
+    await renderPanel({ isExpandedSettled: true })
+    const style = StyleSheet.flatten(panelWrapper()?.props.style as never)
+
+    expect(style?.left).toBe(PANEL_LEFT)
+    expect(style?.right).toBeUndefined()
   })
 
   test('marks the closed panel aria-hidden and out of touches', async () => {

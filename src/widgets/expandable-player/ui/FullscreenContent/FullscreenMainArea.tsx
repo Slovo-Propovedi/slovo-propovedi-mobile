@@ -51,15 +51,24 @@ export const FullscreenMainArea = ({
   showCover: boolean
   styles: ReturnType<typeof createStyles>
 }) => {
-  const { contentShiftStyle } = useWideQueueSlideStyles({ isWide, morphProgress })
+  const { composition, contentShiftStyle } = useWideQueueSlideStyles({ isWide, morphProgress })
   const showList = !isWide && (handlers.showPlaylist || isMorphing || isExpandedSettled)
+  const coverFrameStyle = isWide
+    ? {
+        bottom: 0,
+        left: composition.offsetX,
+        position: 'absolute' as const,
+        top: 0,
+        width: composition.width,
+      }
+    : StyleSheet.absoluteFill
 
   return (
     <View style={styles.spacer}>
       {showCover && (
         <Animated.View
           pointerEvents={isMorphing ? 'none' : 'auto'}
-          style={[StyleSheet.absoluteFill, contentShiftStyle]}
+          style={[coverFrameStyle, contentShiftStyle]}
         >
           <PlayerMiddleArea
             audio={audio}

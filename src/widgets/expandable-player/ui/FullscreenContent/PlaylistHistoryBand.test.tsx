@@ -8,10 +8,7 @@ import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
 import { COLORS, LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { LIST_ENTER_START } from '../../lib/getMorphPoses'
-import {
-  getWideQueuePanelTranslateX,
-  getWideQueuePanelWidth,
-} from '../../lib/wideFullscreenPlayerLayout'
+import { getWideQueuePanelWindowX } from '../../lib/wideFullscreenPlayerLayout'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { queuePagerPageAtom } from '../../model/queuePagerState'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
@@ -209,14 +206,13 @@ describe('<PlaylistHistoryBand>', () => {
     const midEnter = LIST_ENTER_START + (1 - LIST_ENTER_START) / 2
     const morphProgress = makeMutable(midEnter)
     const windowWidth = Dimensions.get('window').width
-    const panelWidth = getWideQueuePanelWidth(windowWidth)
 
     try {
       await renderBand({ isWide: true, morphProgress })
       const copyStyle = copyWorklets[0]
       if (!copyStyle) throw new Error('the band copy style worklet was not registered')
       const offset = playlistInlineViewportOffset(INSETS, true)
-      const midPanelX = windowWidth - panelWidth + getWideQueuePanelTranslateX(midEnter, panelWidth)
+      const midPanelX = getWideQueuePanelWindowX(windowWidth, midEnter)
 
       expect(copyStyle().left).toBe(-(offset.left + midPanelX))
       // Wide keeps the enter pose identity: no narrow 24dp enterY leak.

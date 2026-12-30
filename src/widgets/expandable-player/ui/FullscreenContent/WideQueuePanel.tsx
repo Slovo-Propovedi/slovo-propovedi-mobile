@@ -53,7 +53,10 @@ export const WideQueuePanel = ({
   scrollY: SharedValue<number>
   sheetContainerRef?: RefObject<null | ViewInstance>
 }) => {
-  const { panelWidth, queuePanelStyle } = useWideQueueSlideStyles({ isWide: true, morphProgress })
+  const { panelLeft, panelWidth, queuePanelStyle } = useWideQueueSlideStyles({
+    isWide: true,
+    morphProgress,
+  })
   const isMounted = handlers.showPlaylist || isMorphing || isExpandedSettled
 
   if (!isMounted) return null
@@ -61,8 +64,8 @@ export const WideQueuePanel = ({
   return (
     <Animated.View
       aria-hidden={!handlers.showPlaylist}
-      style={[styles.panel, { width: panelWidth }, queuePanelStyle]}
       pointerEvents={handlers.showPlaylist && !isMorphing ? 'auto' : 'none'}
+      style={[styles.panel, { left: panelLeft, width: panelWidth }, queuePanelStyle]}
     >
       <PlaylistInlineView
         isWide
@@ -85,7 +88,6 @@ const styles = StyleSheet.create({
   panel: {
     bottom: 0,
     position: 'absolute',
-    right: 0,
     top: 0,
   },
 })

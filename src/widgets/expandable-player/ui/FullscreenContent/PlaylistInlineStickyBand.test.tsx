@@ -7,10 +7,7 @@ import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithPr
 import { COLORS, INDENTS, LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { LIST_ENTER_START } from '../../lib/getMorphPoses'
-import {
-  getWideQueuePanelTranslateX,
-  getWideQueuePanelWidth,
-} from '../../lib/wideFullscreenPlayerLayout'
+import { getWideQueuePanelWindowX } from '../../lib/wideFullscreenPlayerLayout'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
@@ -254,9 +251,9 @@ describe('<PlaylistInlineStickyBand>', () => {
     const scrollY = await renderBand(0, { isWide: true })
     const offset = playlistInlineViewportOffset(INSETS, true)
     const frame = StyleSheet.flatten(findCopyFrame()?.props.style)
-    const panelWidth = getWideQueuePanelWidth(WINDOW.width)
+    const panelWindowX = getWideQueuePanelWindowX(WINDOW.width, 1)
 
-    expect(offset.left).toBe(INDENTS.medium + INSETS.left)
+    expect(offset.left).toBe(INDENTS.high + INSETS.left)
     expect(frame).toEqual(expect.objectContaining({ left: -offset.left, top: -offset.top }))
 
     const copyStyle = copyWorklets[0]
@@ -265,13 +262,13 @@ describe('<PlaylistInlineStickyBand>', () => {
     // The band cell lives in the right panel: the copy must subtract the
     // panel's window origin on top of the compact gutter.
     expect(copyStyle()).toEqual({
-      left: -(offset.left + WINDOW.width - panelWidth),
+      left: -(offset.left + panelWindowX),
       transform: [{ translateY: 0 }],
     })
 
     scrollY.value = 10
     expect(copyStyle()).toEqual({
-      left: -(offset.left + WINDOW.width - panelWidth),
+      left: -(offset.left + panelWindowX),
       transform: [{ translateY: 0 }],
     })
   })
@@ -282,11 +279,10 @@ describe('<PlaylistInlineStickyBand>', () => {
     await renderBand(0, { isWide: true, morphProgress })
     const copyStyle = copyWorklets[0]
     const offset = playlistInlineViewportOffset(INSETS, true)
-    const panelWidth = getWideQueuePanelWidth(WINDOW.width)
 
     if (!copyStyle) throw new Error(COPY_WORKLET_MISSING)
 
-    const midPanelX = WINDOW.width - panelWidth + getWideQueuePanelTranslateX(midEnter, panelWidth)
+    const midPanelX = getWideQueuePanelWindowX(WINDOW.width, midEnter)
 
     expect(copyStyle()).toEqual({
       left: -(offset.left + midPanelX),
@@ -295,7 +291,7 @@ describe('<PlaylistInlineStickyBand>', () => {
 
     morphProgress.value = 1
     expect(copyStyle()).toEqual({
-      left: -(offset.left + WINDOW.width - panelWidth),
+      left: -(offset.left + getWideQueuePanelWindowX(WINDOW.width, 1)),
       transform: [{ translateY: 0 }],
     })
   })

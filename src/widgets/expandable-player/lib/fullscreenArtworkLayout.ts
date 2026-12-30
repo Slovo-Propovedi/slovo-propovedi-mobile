@@ -14,8 +14,9 @@ import {
 } from './fullscreenArtworkFit'
 import { FULLSCREEN_TRACK_FONT_SIZE, getTrackTextHeight } from './trackTextMetrics'
 import {
+  getWideArtworkFitCap,
   getWideFullscreenColumnWidth,
-  WIDE_FULLSCREEN_ARTWORK_MAX,
+  getWidePlayerComposition,
 } from './wideFullscreenPlayerLayout'
 
 /** Fullscreen artwork frame, layout mode and the matching title-block slot. */
@@ -33,13 +34,11 @@ export interface FullscreenArtworkFit {
 }
 
 /**
- * Single source of truth for the fullscreen artwork frame, its layout mode and
- * the title block slot (placeholder, persistent cover, flight pose and title
- * pose all read this). Above the band threshold the square is top-centred in
- * the band between the header zone and the title clearance; below it the
- * artwork moves to the LEFT of the title/subtitle block, vertically centred on
- * the (right-shifted) title block, so a narrow landscape always shows a
- * meaningful, never-hidden cover. Worklet-safe.
+ * Single source of truth for the fullscreen artwork frame, layout mode and title
+ * slot (placeholder, persistent cover, flight pose and title pose all read this).
+ * Above the band threshold the square is top-centred; below it the artwork moves
+ * to the LEFT of the title block so a narrow landscape always shows a meaningful,
+ * never-hidden cover. On wide it rides the centered composition. Worklet-safe.
  * @param input - Fit inputs.
  * @param input.fontScale - OS font scale (title row height).
  * @param input.insetsLeft - Left safe-area inset.
@@ -47,7 +46,7 @@ export interface FullscreenArtworkFit {
  * @param input.insetsTop - Top safe-area inset.
  * @param input.middleAreaHeight - Height of the fullscreen middle area.
  * @param input.width - Live window width.
- * @param input.wide - Wide layout: cap the square at the wide artwork maximum and the slot row at the wide content column.
+ * @param input.wide - Wide layout: fit the composition, cap the square beside the panel and the slot row at the wide content column.
  */
 export const getFullscreenArtworkFit = ({
   fontScale,
@@ -71,22 +70,23 @@ export const getFullscreenArtworkFit = ({
   const bandHeight = Math.max(0, middleAreaHeight - bandTop - FULLSCREEN_ARTWORK_BOTTOM_CLEARANCE)
   const gutterLeft = playerLateralGutterEdge(insetsLeft)
   const gutterRight = playerLateralGutterEdge(insetsRight)
-  const parentWidth = Math.max(0, width - gutterLeft - gutterRight)
+  const composition = wide ? getWidePlayerComposition(width) : { offsetX: 0, width }
+  const parentWidth = Math.max(0, composition.width - gutterLeft - gutterRight)
   const columnCap = wide ? getWideFullscreenColumnWidth(width) : APP_MAX_CONTENT_WIDTH
   const rowWidth = columnCap == null ? parentWidth : Math.min(parentWidth, columnCap)
-  const rowLeft = gutterLeft + (parentWidth - rowWidth) / 2
-  const artworkCap = wide ? WIDE_FULLSCREEN_ARTWORK_MAX : FULLSCREEN_ARTWORK_MAX_WIDTH
+  const rowLeft = composition.offsetX + gutterLeft + (parentWidth - rowWidth) / 2
+  const artworkCap = wide ? getWideArtworkFitCap(width) : FULLSCREEN_ARTWORK_MAX_WIDTH
 
   if (bandHeight >= SIDE_ARTWORK_MIN_BAND) {
-    const size = Math.min(getFullscreenArtworkSize(width, bandHeight), artworkCap)
+    const size = Math.min(getFullscreenArtworkSize(composition.width, bandHeight), artworkCap)
 
     return {
       bandHeight,
       bandTop,
-      centerX: width / 2,
+      centerX: composition.offsetX + composition.width / 2,
       centerY: bandTop + bandHeight / 2,
       layout: 'top',
-      left: (width - size) / 2,
+      left: composition.offsetX + (composition.width - size) / 2,
       size,
       titleSlotLeft: rowLeft,
       titleSlotWidth: Math.max(0, rowWidth - FAVORITE_CLUSTER_WIDTH),

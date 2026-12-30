@@ -1,20 +1,46 @@
 import {
+  getWideArtworkFitCap,
   getWideFullscreenColumnWidth,
+  getWidePlayerComposition,
   getWideQueueContentShiftX,
   getWideQueueLayerShiftX,
   getWideQueuePanelTranslateX,
   getWideQueuePanelWidth,
+  getWideQueuePanelWindowX,
+  WIDE_FULLSCREEN_ARTWORK_MAX,
   WIDE_FULLSCREEN_COLUMN_WIDTH,
-  WIDE_QUEUE_PANEL_MAX_WIDTH,
+  WIDE_PLAYER_MAX_WIDTH,
   WIDE_QUEUE_PANEL_MIN_WIDTH,
 } from './wideFullscreenPlayerLayout'
 
 const PANEL_WIDTH = 400
+const LAYOUT_WIDTHS = [768, 1024, 1440, 2560]
+
+describe('getWidePlayerComposition', () => {
+  test('keeps the composition at the window width below the cap', () => {
+    expect(getWidePlayerComposition(768)).toEqual({ offsetX: 0, width: 768 })
+    expect(getWidePlayerComposition(1024)).toEqual({ offsetX: 0, width: 1024 })
+  })
+
+  test('caps the composition at the largest tablet long side and centers it', () => {
+    expect(WIDE_PLAYER_MAX_WIDTH).toBe(1366)
+    expect(getWidePlayerComposition(1440)).toEqual({ offsetX: 37, width: 1366 })
+    expect(getWidePlayerComposition(2560)).toEqual({ offsetX: 597, width: 1366 })
+  })
+
+  test.each(LAYOUT_WIDTHS)('%i: keeps the composition centered symmetrically', windowWidth => {
+    const composition = getWidePlayerComposition(windowWidth)
+
+    expect(composition.offsetX * 2 + composition.width).toBe(windowWidth)
+  })
+})
 
 describe('getWideQueuePanelWidth', () => {
-  test('scales with the window width between the min and max caps', () => {
-    expect(getWideQueuePanelWidth(1024)).toBe(430)
-    expect(getWideQueuePanelWidth(768)).toBe(323)
+  test('takes 53% of the composition width clamped by the min and the left reserve', () => {
+    expect(getWideQueuePanelWidth(768)).toBe(384)
+    expect(getWideQueuePanelWidth(1024)).toBe(543)
+    expect(getWideQueuePanelWidth(1440)).toBe(724)
+    expect(getWideQueuePanelWidth(2560)).toBe(724)
   })
 
   test('clamps to the minimum for narrow windows', () => {
@@ -22,9 +48,33 @@ describe('getWideQueuePanelWidth', () => {
     expect(getWideQueuePanelWidth(0)).toBe(WIDE_QUEUE_PANEL_MIN_WIDTH)
   })
 
-  test('clamps to the maximum on large windows', () => {
-    expect(getWideQueuePanelWidth(1440)).toBe(WIDE_QUEUE_PANEL_MAX_WIDTH)
-    expect(getWideQueuePanelWidth(2000)).toBe(WIDE_QUEUE_PANEL_MAX_WIDTH)
+  test.each(LAYOUT_WIDTHS)(
+    '%i: leaves the left region at least column min + gutters',
+    windowWidth => {
+      const compositionWidth = getWidePlayerComposition(windowWidth).width
+
+      expect(getWideQueuePanelWidth(windowWidth)).toBeLessThanOrEqual(compositionWidth - 384)
+    },
+  )
+})
+
+describe('getWideQueuePanelWindowX', () => {
+  test('anchors the open panel to the right edge of the composition', () => {
+    expect(getWideQueuePanelWindowX(768, 1)).toBe(384)
+    expect(getWideQueuePanelWindowX(1024, 1)).toBe(481)
+    expect(getWideQueuePanelWindowX(1440, 1)).toBe(679)
+    expect(getWideQueuePanelWindowX(2560, 1)).toBe(1239)
+  })
+
+  test('slides the panel in from the composition right edge', () => {
+    const windowWidth = 1440
+    const composition = getWidePlayerComposition(windowWidth)
+    const panelWidth = getWideQueuePanelWidth(windowWidth)
+
+    expect(getWideQueuePanelWindowX(windowWidth, 0)).toBe(composition.offsetX + composition.width)
+    expect(getWideQueuePanelWindowX(windowWidth, 0.5)).toBe(
+      composition.offsetX + composition.width - panelWidth / 2,
+    )
   })
 })
 
@@ -59,22 +109,48 @@ describe('WIDE_FULLSCREEN_COLUMN_WIDTH', () => {
 describe('getWideFullscreenColumnWidth', () => {
   const GUTTERS = 2 * 32
 
-  test('fits the column beside the panel on medium windows', () => {
-    for (const windowWidth of [768, 960, 1024])
-      expect(getWideFullscreenColumnWidth(windowWidth)).toBe(
-        windowWidth - getWideQueuePanelWidth(windowWidth) - GUTTERS,
-      )
+  test.each([
+    [768, 320],
+    [960, 387],
+    [1024, 417],
+    [1440, 578],
+    [2560, 578],
+  ])('%i: fits the column beside the panel inside the composition', (windowWidth, expected) => {
+    expect(getWideFullscreenColumnWidth(windowWidth)).toBe(expected)
   })
 
-  test('caps the column at 600dp on large windows', () => {
-    expect(getWideFullscreenColumnWidth(1440)).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH)
-    expect(getWideFullscreenColumnWidth(2000)).toBe(WIDE_FULLSCREEN_COLUMN_WIDTH)
-  })
+  test.each(LAYOUT_WIDTHS)(
+    '%i: derives the column from the composition left region',
+    windowWidth => {
+      const composition = getWidePlayerComposition(windowWidth)
+      const leftRegion = composition.width - getWideQueuePanelWidth(windowWidth)
+
+      expect(getWideFullscreenColumnWidth(windowWidth)).toBe(
+        Math.min(Math.max(leftRegion - GUTTERS, 320), WIDE_FULLSCREEN_COLUMN_WIDTH),
+      )
+    },
+  )
 
   test('floors the column at 320dp on tiny windows', () => {
     expect(getWideFullscreenColumnWidth(600)).toBe(320)
     expect(getWideFullscreenColumnWidth(300)).toBe(320)
     expect(getWideFullscreenColumnWidth(0)).toBe(320)
+  })
+})
+
+describe('getWideArtworkFitCap', () => {
+  test.each([
+    [768, 320],
+    [1024, 417],
+    [1440, WIDE_FULLSCREEN_ARTWORK_MAX],
+    [2560, WIDE_FULLSCREEN_ARTWORK_MAX],
+  ])('%i: caps the artwork beside the open panel', (windowWidth, expected) => {
+    expect(getWideArtworkFitCap(windowWidth)).toBe(expected)
+  })
+
+  test('never exceeds the wide artwork maximum', () => {
+    for (const windowWidth of LAYOUT_WIDTHS)
+      expect(getWideArtworkFitCap(windowWidth)).toBeLessThanOrEqual(WIDE_FULLSCREEN_ARTWORK_MAX)
   })
 })
 

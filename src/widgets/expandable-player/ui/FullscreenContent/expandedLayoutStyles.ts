@@ -1,11 +1,12 @@
 import { StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
-import { INDENTS, RADIUSES } from 'shared/ui/theme'
+import { INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 import {
   FULLSCREEN_ARTWORK_MAX_WIDTH,
   FULLSCREEN_ARTWORK_WIDTH_RATIO,
 } from '../../lib/fullscreenArtworkFit'
 import { WIDE_FULLSCREEN_ARTWORK_MAX } from '../../lib/wideFullscreenPlayerLayout'
+import { PLAYER_LATERAL_GUTTER } from './playerLateralGutter'
 
 // Percentage string for the style; derived from the single ratio so the style,
 // the morph fallback slots and the collapse threshold can never drift apart.
@@ -97,5 +98,18 @@ export const expandedLayoutStyles = StyleSheet.create({
   // titles measure against a text-wide container.
   trackInfoTextContainer: {
     flex: 1,
+  },
+
+  // Wide actions cluster: pinned to the composition right gutter, above the
+  // later-painted queue panel, while its flow spacer keeps the column height.
+  wideActionsCluster: {
+    flexDirection: 'row',
+    height: MIN_TOUCH_TARGET,
+    position: 'absolute',
+    right: PLAYER_LATERAL_GUTTER,
+    zIndex: 300,
+  },
+  wideActionsSpacer: {
+    height: MIN_TOUCH_TARGET,
   },
 })

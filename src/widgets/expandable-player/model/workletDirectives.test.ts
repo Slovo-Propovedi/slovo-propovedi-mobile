@@ -61,7 +61,11 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   [
     '../lib/wideFullscreenPlayerLayout.ts',
     [
+      'getWidePlayerComposition',
       'getWideQueuePanelWidth',
+      'getWideQueuePanelWindowX',
+      'getWideFullscreenColumnWidth',
+      'getWideArtworkFitCap',
       'getWideQueueContentShiftX',
       'getWideQueuePanelTranslateX',
       'getWideQueueLayerShiftX',
