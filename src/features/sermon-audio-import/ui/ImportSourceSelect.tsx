@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, TextInput, View } from 'react-native'
 import { AdminSelect } from 'shared/ui'
+import { useFormFieldScroll } from 'shared/ui/form'
 import { formStyles } from 'shared/ui/form/formStyles'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { normalizeInvidiousBaseUrl } from '../lib/importSettings'
@@ -44,6 +45,7 @@ export const ImportSourceSelect = ({
   source: ImportSource
 }) => {
   const { currentTheme } = useTheme()
+  const scrollFieldIntoView = useFormFieldScroll()
   const [isCustomSelected, setIsCustomSelected] = useState(false)
   const [customDraft, setCustomDraft] = useState('')
 
@@ -101,6 +103,7 @@ export const ImportSourceSelect = ({
           onBlur={commitCustomInstance}
           onChangeText={setCustomDraft}
           accessibilityLabel={CUSTOM_INPUT_LABEL}
+          onFocus={scrollFieldIntoView ?? undefined}
           placeholderTextColor={currentTheme.placeholder}
           style={[formStyles.input, { color: currentTheme.text }]}
         />

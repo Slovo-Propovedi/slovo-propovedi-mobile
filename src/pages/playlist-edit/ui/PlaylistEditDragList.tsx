@@ -2,7 +2,8 @@ import { type ReactNode } from 'react'
 import { View } from 'react-native'
 import DraggableFlatList from 'react-native-draggable-flatlist'
 import { type SermonShape } from 'shared/model'
-import { EmptyState, ListFocusContainer, webScrollHostProps } from 'shared/ui'
+import { EmptyState, KeyboardInsetPadding, ListFocusContainer, webScrollHostProps } from 'shared/ui'
+import { FormFieldScrollProvider, useKeyboardFieldScroll } from 'shared/ui/form'
 import { usePlaylistEditContainerKeyDown } from '../lib/usePlaylistEditContainerKeyDown'
 import { usePlaylistEditDrag } from '../lib/usePlaylistEditDrag'
 import {
@@ -47,9 +48,11 @@ export const PlaylistEditDragList = ({
     handleScrollToIndexFailed,
     isEntered,
     listFocusModel,
+    listRef,
     listViewport,
     setListRef,
   } = usePlaylistEditDragFocus(sermons.length)
+  const { listProps, offsetRef, scrollFieldIntoView } = useKeyboardFieldScroll(listRef)
   const { dragModeId, enterDragMode, exitDragMode, handleDragKey, toggleDragMode } =
     usePlaylistEditDrag({ listFocusModel, onReorder, sermons })
   const renderItem = usePlaylistEditItemRenderer()
@@ -80,20 +83,27 @@ export const PlaylistEditDragList = ({
         viewport={listViewport}
         bindings={{ ...containerProps, onKeyDown: handleContainerKeyDown }}
       >
-        <DraggableFlatList
-          {...webScrollHostProps()}
-          data={sermons}
-          ref={setListRef}
-          renderItem={renderItem}
-          onLayout={handleListLayout}
-          containerStyle={styles.list}
-          keyExtractor={sermon => sermon.id}
-          onDragEnd={({ data }) => onReorder(data)}
-          contentContainerStyle={styles.listContent}
-          ListHeaderComponent={<View>{header}</View>}
-          onScrollToIndexFailed={handleScrollToIndexFailed}
-          ListEmptyComponent={<EmptyState message={EMPTY_MESSAGE} />}
-        />
+        <FormFieldScrollProvider value={scrollFieldIntoView}>
+          <DraggableFlatList
+            {...webScrollHostProps()}
+            {...listProps}
+            data={sermons}
+            ref={setListRef}
+            renderItem={renderItem}
+            onLayout={handleListLayout}
+            containerStyle={styles.list}
+            keyExtractor={sermon => sermon.id}
+            onDragEnd={({ data }) => onReorder(data)}
+            contentContainerStyle={styles.listContent}
+            ListHeaderComponent={<View>{header}</View>}
+            ListFooterComponent={<KeyboardInsetPadding />}
+            onScrollToIndexFailed={handleScrollToIndexFailed}
+            ListEmptyComponent={<EmptyState message={EMPTY_MESSAGE} />}
+            onScrollOffsetChange={offset => {
+              offsetRef.current = offset
+            }}
+          />
+        </FormFieldScrollProvider>
         <PlaylistEditHintChip
           isEntered={isEntered}
           dragModeId={dragModeId}

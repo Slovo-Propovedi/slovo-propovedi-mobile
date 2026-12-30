@@ -49,6 +49,7 @@ export const usePlaylistEditDragFocus = (rowCount: number) => {
     handleScrollToIndexFailed,
     isEntered,
     listFocusModel,
+    listRef,
     listViewport,
     setListRef,
   }

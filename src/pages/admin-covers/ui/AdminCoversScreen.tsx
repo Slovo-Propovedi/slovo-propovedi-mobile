@@ -1,12 +1,13 @@
 import { useAction } from '@reatom/npm-react'
 import { Stack, useRouter } from 'expo-router'
-import { useCallback } from 'react'
-import { FlatList, Text, useWindowDimensions, View } from 'react-native'
+import { useCallback, useRef } from 'react'
+import { FlatList, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAdminListHeaderActions } from 'widgets/admin-list-header'
 import { rememberCoverHandoff } from 'entities/cover'
 import { type APITypes } from 'shared/api'
 import { createRefreshControl, PullToRefresh } from 'shared/ui'
+import { FormFieldScrollProvider, useKeyboardFieldScroll } from 'shared/ui/form'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useOrientationInsets } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
@@ -15,15 +16,11 @@ import { useCovers } from '../lib/useCovers'
 import { useCreateCover } from '../lib/useCreateCover'
 import { CoversEmpty } from './CoversEmpty'
 import { CoversGridRowSeparator } from './CoversGridRowSeparator'
+import { CoversHeader } from './CoversHeader'
 import { CoversListFooter } from './CoversListFooter'
-import { CoversOrderToggle } from './CoversOrderToggle'
-import { CoversSearchField } from './CoversSearchField'
-import { CoversSortField } from './CoversSortField'
 import { CoverTile } from './CoverTile'
 import { styles } from './styles'
 
-const TITLE = 'Обложки'
-const SUBTITLE = 'Обложки используются в проповедях и плейлистах; замена картинки сохраняет ID.'
 const UPLOAD_LABEL = 'Загрузить обложку'
 
 export const AdminCoversScreen = () => {
@@ -63,6 +60,8 @@ export const AdminCoversScreen = () => {
     [openCover, refresh],
   )
   const { createCover, isUploading, progress } = useCreateCover(handleCreated)
+  const listRef = useRef<FlatList<APITypes.CoverDto>>(null)
+  const { listProps, scrollFieldIntoView } = useKeyboardFieldScroll(listRef)
   const { numColumns, tileSize } = measureCoverGrid(windowWidth - left - right)
   const headerOptions = useAdminListHeaderActions({
     icon: 'cloud-upload-outline',
@@ -78,48 +77,49 @@ export const AdminCoversScreen = () => {
       <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
         <Stack.Screen options={headerOptions} />
         <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-          <FlatList
-            data={covers}
-            numColumns={numColumns}
-            testID='admin-covers-list'
-            onEndReachedThreshold={0.5}
-            keyboardDismissMode='on-drag'
-            keyExtractor={item => item.id}
-            key={`covers-grid-${numColumns}`}
-            columnWrapperStyle={styles.gridRow}
-            keyboardShouldPersistTaps='handled'
-            onEndReached={() => void loadMore()}
-            ItemSeparatorComponent={CoversGridRowSeparator}
-            ListFooterComponent={<CoversListFooter isLoadingMore={isLoadingMore} />}
-            refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
-            contentContainerStyle={[styles.listContent, { paddingBottom: bottom + INDENTS.low }]}
-            renderItem={({ item }) => (
-              <CoverTile cover={item} size={tileSize} onPress={() => openCover(item)} />
-            )}
-            ListEmptyComponent={
-              <CoversEmpty
-                isError={isError}
-                isLoading={isLoading}
-                isSearchActive={search.trim() !== ''}
-              />
-            }
-            ListHeaderComponent={
-              <View style={styles.header}>
-                <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
-                <Text style={[styles.subtitle, { color: currentTheme.textMuted }]}>{SUBTITLE}</Text>
-                <CoversSearchField value={search} isLoading={isLoading} onChangeText={setSearch} />
-                <View style={styles.controls}>
-                  <CoversSortField value={sortBy} onChange={setSortBy} />
-                  <CoversOrderToggle order={order} onToggle={toggleOrder} />
-                </View>
-                {isUploading ? (
-                  <View style={[styles.progressTrack, { backgroundColor: currentTheme.surface }]}>
-                    <View style={[styles.progressFill, { width: `${progress}%` }]} />
-                  </View>
-                ) : null}
-              </View>
-            }
-          />
+          <FormFieldScrollProvider value={scrollFieldIntoView}>
+            <FlatList
+              ref={listRef}
+              {...listProps}
+              data={covers}
+              numColumns={numColumns}
+              testID='admin-covers-list'
+              onEndReachedThreshold={0.5}
+              keyboardDismissMode='on-drag'
+              keyExtractor={item => item.id}
+              key={`covers-grid-${numColumns}`}
+              columnWrapperStyle={styles.gridRow}
+              keyboardShouldPersistTaps='handled'
+              onEndReached={() => void loadMore()}
+              ItemSeparatorComponent={CoversGridRowSeparator}
+              ListFooterComponent={<CoversListFooter isLoadingMore={isLoadingMore} />}
+              refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
+              contentContainerStyle={[styles.listContent, { paddingBottom: bottom + INDENTS.low }]}
+              renderItem={({ item }) => (
+                <CoverTile cover={item} size={tileSize} onPress={() => openCover(item)} />
+              )}
+              ListEmptyComponent={
+                <CoversEmpty
+                  isError={isError}
+                  isLoading={isLoading}
+                  isSearchActive={search.trim() !== ''}
+                />
+              }
+              ListHeaderComponent={
+                <CoversHeader
+                  order={order}
+                  search={search}
+                  sortBy={sortBy}
+                  progress={progress}
+                  isLoading={isLoading}
+                  onChangeSort={setSortBy}
+                  isUploading={isUploading}
+                  onChangeSearch={setSearch}
+                  onChangeOrder={toggleOrder}
+                />
+              }
+            />
+          </FormFieldScrollProvider>
         </PullToRefresh>
       </View>
     </InsetSyncView>

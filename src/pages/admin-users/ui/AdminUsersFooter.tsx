@@ -1,4 +1,5 @@
 import { Text } from 'react-native'
+import { KeyboardInsetPadding } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { AdminUserRow } from './AdminUserRow'
@@ -17,17 +18,21 @@ export const AdminUsersFooter = ({
 }) => {
   const { currentTheme } = useTheme()
 
-  if (isLoadingMore) return <AdminUserRow.Skeleton />
-  if (!loadMoreFailed) return null
-
   return (
-    <TouchableItem
-      onPress={onRetry}
-      style={[styles.retry, { backgroundColor: currentTheme.surface }]}
-    >
-      <Text style={[styles.retryText, { color: currentTheme.primary }]}>
-        {LOAD_MORE_FAILED_LABEL}
-      </Text>
-    </TouchableItem>
+    <>
+      {isLoadingMore ? (
+        <AdminUserRow.Skeleton />
+      ) : loadMoreFailed ? (
+        <TouchableItem
+          onPress={onRetry}
+          style={[styles.retry, { backgroundColor: currentTheme.surface }]}
+        >
+          <Text style={[styles.retryText, { color: currentTheme.primary }]}>
+            {LOAD_MORE_FAILED_LABEL}
+          </Text>
+        </TouchableItem>
+      ) : null}
+      <KeyboardInsetPadding />
+    </>
   )
 }

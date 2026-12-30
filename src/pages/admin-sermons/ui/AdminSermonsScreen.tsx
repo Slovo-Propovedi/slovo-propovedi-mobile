@@ -8,6 +8,7 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
+import { FormFieldScrollProvider, useKeyboardFieldScroll } from 'shared/ui/form'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
@@ -48,6 +49,7 @@ export const AdminSermonsScreen = () => {
   const listData = isLoading ? [] : sermons
   const { containerProps, getRowFocus, handleScrollToIndexFailed, listRef } =
     useAdminSermonsListFocus(listData.length)
+  const { listProps, scrollFieldIntoView } = useKeyboardFieldScroll(listRef)
 
   const openSermon = (sermon: APITypes.SermonEntity) => {
     router.push({ params: { id: sermon.id }, pathname: '/admin/sermons/[id]' })
@@ -67,50 +69,53 @@ export const AdminSermonsScreen = () => {
         <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
           <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
             <View {...containerProps} style={styles.listWrapper}>
-              <FlatList
-                ref={listRef}
-                data={listData}
-                testID={LIST_TEST_ID}
-                onEndReachedThreshold={0.5}
-                keyboardDismissMode='on-drag'
-                keyExtractor={item => item.id}
-                keyboardShouldPersistTaps='handled'
-                onEndReached={() => void loadMore()}
-                onScrollToIndexFailed={handleScrollToIndexFailed}
-                refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
-                ListEmptyComponent={<AdminSermonsEmpty isError={isError} isLoading={isLoading} />}
-                contentContainerStyle={[
-                  styles.listContent,
-                  { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: scrollInset },
-                ]}
-                renderItem={({ index, item }) => (
-                  <AdminSermonRow
-                    item={item}
-                    listFocus={getRowFocus(index)}
-                    onPress={() => openSermon(item)}
-                  />
-                )}
-                ListFooterComponent={
-                  <AdminSermonsRetryFooter
-                    isLoadingMore={isLoadingMore}
-                    loadMoreFailed={loadMoreFailed}
-                    onRetry={() => void loadMore()}
-                  />
-                }
-                ListHeaderComponent={
-                  <AdminSermonsHeader
-                    sort={sort}
-                    order={order}
-                    search={search}
-                    showActions={!isWide}
-                    count={sermons.length}
-                    onOrderChange={onOrderChange}
-                    onSortChange={handleSortChange}
-                    onSearchChange={onSearchChange}
-                    onCreate={() => router.push(CREATE_ROUTE)}
-                  />
-                }
-              />
+              <FormFieldScrollProvider value={scrollFieldIntoView}>
+                <FlatList
+                  ref={listRef}
+                  {...listProps}
+                  data={listData}
+                  testID={LIST_TEST_ID}
+                  onEndReachedThreshold={0.5}
+                  keyboardDismissMode='on-drag'
+                  keyExtractor={item => item.id}
+                  keyboardShouldPersistTaps='handled'
+                  onEndReached={() => void loadMore()}
+                  onScrollToIndexFailed={handleScrollToIndexFailed}
+                  refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
+                  ListEmptyComponent={<AdminSermonsEmpty isError={isError} isLoading={isLoading} />}
+                  contentContainerStyle={[
+                    styles.listContent,
+                    { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: scrollInset },
+                  ]}
+                  renderItem={({ index, item }) => (
+                    <AdminSermonRow
+                      item={item}
+                      listFocus={getRowFocus(index)}
+                      onPress={() => openSermon(item)}
+                    />
+                  )}
+                  ListFooterComponent={
+                    <AdminSermonsRetryFooter
+                      isLoadingMore={isLoadingMore}
+                      loadMoreFailed={loadMoreFailed}
+                      onRetry={() => void loadMore()}
+                    />
+                  }
+                  ListHeaderComponent={
+                    <AdminSermonsHeader
+                      sort={sort}
+                      order={order}
+                      search={search}
+                      showActions={!isWide}
+                      count={sermons.length}
+                      onOrderChange={onOrderChange}
+                      onSortChange={handleSortChange}
+                      onSearchChange={onSearchChange}
+                      onCreate={() => router.push(CREATE_ROUTE)}
+                    />
+                  }
+                />
+              </FormFieldScrollProvider>
             </View>
             <WideTopActions>
               <AdminSermonsTopActions onCreate={() => router.push(CREATE_ROUTE)} />

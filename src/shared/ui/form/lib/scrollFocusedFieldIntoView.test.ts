@@ -7,6 +7,7 @@ import {
   type ScrollViewInstance,
   UIManager,
 } from 'react-native'
+import { type FocusScrollContainer } from './focusScrollContainer'
 import { scrollFocusedFieldIntoView } from './scrollFocusedFieldIntoView'
 
 type MeasureCallback = (x?: number, y?: number, width?: number, height?: number) => void
@@ -51,6 +52,29 @@ const makeDeps = ({ keyboardTop = 0, offset = 0 }: { keyboardTop?: number; offse
     scroll,
   }
 }
+
+interface TestListScroll {
+  getScrollResponder: () => {
+    scrollResponderScrollNativeHandleToKeyboard: jest.Mock
+  } | null
+  scrollToOffset: jest.Mock
+}
+
+const makeListDeps = (
+  scroll: TestListScroll,
+  { keyboardTop = 0, offset = 0 }: { keyboardTop?: number; offset?: number } = {},
+) => ({
+  deps: {
+    keyboardTopRef: { current: keyboardTop } as MutableRefObject<number>,
+    offsetRef: { current: offset } as MutableRefObject<number>,
+    pendingCancelRef: { current: null } as MutableRefObject<(() => void) | null>,
+    pendingScrollRef: { current: null } as MutableRefObject<null | number>,
+    scrollRef: {
+      current: scroll as unknown as FocusScrollContainer,
+    } as MutableRefObject<FocusScrollContainer | null>,
+  },
+  scroll,
+})
 
 describe('scrollFocusedFieldIntoView', () => {
   let measureInWindow: jest.Mock
@@ -106,6 +130,36 @@ describe('scrollFocusedFieldIntoView', () => {
 
     // 600 + 40 is 156px below the keyboard top (800 - 300) minus the 16px gap.
     expect(scroll.scrollTo).toHaveBeenCalledWith({ animated: true, y: 256 })
+  })
+
+  test('scrolls a FlatList-shaped container through scrollToOffset', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const scroll: TestListScroll = { getScrollResponder: () => null, scrollToOffset: jest.fn() }
+    const { deps } = makeListDeps(scroll, { keyboardTop: 500, offset: 100 })
+
+    scrollFocusedFieldIntoView(focusEvent(), deps)
+    await flushPendingScroll()
+
+    expect(scroll.scrollToOffset).toHaveBeenCalledWith({ animated: true, offset: 256 })
+  })
+
+  test('forwards the iOS native handle scroll to the list scroll responder', () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    const responder = { scrollResponderScrollNativeHandleToKeyboard: jest.fn() }
+    const scroll: TestListScroll = {
+      getScrollResponder: () => responder,
+      scrollToOffset: jest.fn(),
+    }
+    const { deps } = makeListDeps(scroll, { keyboardTop: 500 })
+
+    scrollFocusedFieldIntoView(focusEvent(), deps)
+
+    expect(responder.scrollResponderScrollNativeHandleToKeyboard).toHaveBeenCalledWith(
+      FIELD_HANDLE,
+      16,
+      true,
+    )
+    expect(scroll.scrollToOffset).not.toHaveBeenCalled()
   })
 
   test('does not scroll when the field already sits above the keyboard', async () => {

@@ -7,6 +7,7 @@ import {
   type TextInputProps,
   View,
 } from 'react-native'
+import { useFormFieldScroll } from 'shared/ui/form'
 import { useTheme } from 'shared/ui/theme'
 import { styles } from './styles'
 
@@ -45,6 +46,7 @@ export const AdminLoginField = ({
   value: string
 }) => {
   const { currentTheme } = useTheme()
+  const scrollFieldIntoView = useFormFieldScroll()
 
   return (
     <View style={styles.field}>
@@ -62,6 +64,7 @@ export const AdminLoginField = ({
         onSubmitEditing={onSubmitEditing}
         secureTextEntry={secureTextEntry}
         textContentType={textContentType}
+        onFocus={scrollFieldIntoView ?? undefined}
         importantForAutofill={importantForAutofill}
         placeholderTextColor={currentTheme.placeholder}
         autoComplete={autoComplete === 'current-password' ? PASSWORD_AUTOCOMPLETE : autoComplete}

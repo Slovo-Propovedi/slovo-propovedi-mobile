@@ -3,6 +3,7 @@ import { Text, TextInput, View } from 'react-native'
 import { type APITypes } from 'shared/api'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { AdminSelect, type AdminSelectOption } from 'shared/ui'
+import { useFormFieldScroll } from 'shared/ui/form'
 import { IconButton } from 'shared/ui/icon-button'
 import { useTheme } from 'shared/ui/theme'
 import { AdminSermonsTopActions } from './AdminSermonsTopActions'
@@ -39,6 +40,7 @@ export const AdminSermonsHeader = ({
   sort: APITypes.SermonControllerFindAllSort
 }) => {
   const { currentTheme } = useTheme()
+  const scrollFieldIntoView = useFormFieldScroll()
 
   return (
     <View style={styles.header}>
@@ -56,6 +58,7 @@ export const AdminSermonsHeader = ({
         onChangeText={onSearchChange}
         maxLength={INPUT_LIMITS.search}
         accessibilityLabel='Поиск проповедей'
+        onFocus={scrollFieldIntoView ?? undefined}
         placeholder='Название, проповедник, книга…'
         placeholderTextColor={currentTheme.placeholder}
         style={[styles.input, { borderColor: currentTheme.textMuted, color: currentTheme.text }]}

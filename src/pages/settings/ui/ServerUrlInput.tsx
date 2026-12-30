@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Platform, TextInput, View } from 'react-native'
 import { FocusRing, getFocusRingRadius, webNoFocusOutlineStyle } from 'shared/ui'
+import { useFormFieldScroll } from 'shared/ui/form'
 import { useTheme } from 'shared/ui/theme'
 import { styles } from './ServerUrlSettings.styles'
 
@@ -16,6 +17,7 @@ export const ServerUrlInput = ({
   value: string
 }) => {
   const { currentTheme } = useTheme()
+  const scrollFieldIntoView = useFormFieldScroll()
   const [isFocused, setIsFocused] = useState(false)
 
   return (
@@ -28,8 +30,11 @@ export const ServerUrlInput = ({
         onChangeText={onChangeText}
         placeholder={URL_PLACEHOLDER}
         onBlur={() => setIsFocused(false)}
-        onFocus={() => setIsFocused(true)}
         placeholderTextColor={currentTheme.textMuted}
+        onFocus={event => {
+          setIsFocused(true)
+          scrollFieldIntoView?.(event)
+        }}
         style={[
           styles.input,
           Platform.OS === 'web' && webNoFocusOutlineStyle,

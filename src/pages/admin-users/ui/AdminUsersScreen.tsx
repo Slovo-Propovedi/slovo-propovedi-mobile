@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAdminListHeaderActions } from 'widgets/admin-list-header'
 import { useRequireAdminRole } from 'entities/auth'
 import { createRefreshControl, EmptyState, PullToRefresh } from 'shared/ui'
+import { useKeyboardFieldScroll } from 'shared/ui/form'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { useAdminUsers } from '../lib/useAdminUsers'
@@ -41,6 +42,7 @@ export const AdminUsersScreen = () => {
   const listData = isLoading ? [] : users
   const { containerProps, getRowFocus, handleScrollToIndexFailed, listRef } =
     useAdminUsersListFocus(listData.length)
+  const { listProps, scrollFieldIntoView } = useKeyboardFieldScroll(listRef)
 
   const openUser = (id: string) => {
     router.push({ params: { id }, pathname: '/admin/users/[id]' })
@@ -64,6 +66,7 @@ export const AdminUsersScreen = () => {
           <View {...containerProps} style={styles.listWrapper}>
             <FlatList
               ref={listRef}
+              {...listProps}
               data={listData}
               onEndReachedThreshold={0.5}
               keyboardDismissMode='on-drag'
@@ -107,6 +110,7 @@ export const AdminUsersScreen = () => {
                   <TextInput
                     value={search}
                     onChangeText={onSearchChange}
+                    onFocus={scrollFieldIntoView}
                     placeholder='Имя, email или логин…'
                     accessibilityLabel='Поиск пользователей'
                     placeholderTextColor={currentTheme.placeholder}

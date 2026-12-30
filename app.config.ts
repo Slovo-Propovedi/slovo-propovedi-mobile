@@ -61,6 +61,9 @@ export default ({ config }: ConfigContext): AppConfig => ({
       'android.permission.POST_NOTIFICATIONS',
       'android.permission.REQUEST_INSTALL_PACKAGES',
     ],
+    // `pan` keeps the window its full height under the IME: content goes UNDER
+    // the keyboard and the floating bottom chrome stays anchored at the bottom.
+    softwareKeyboardLayoutMode: 'pan',
     versionCode,
   },
   extra: { router: {} },

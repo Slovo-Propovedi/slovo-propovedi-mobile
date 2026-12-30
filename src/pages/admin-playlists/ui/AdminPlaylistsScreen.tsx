@@ -8,6 +8,7 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
+import { FormFieldScrollProvider, useKeyboardFieldScroll } from 'shared/ui/form'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
@@ -48,6 +49,7 @@ export const AdminPlaylistsScreen = () => {
   const listData = isLoading ? [] : playlists
   const { containerProps, getRowFocus, handleScrollToIndexFailed, listRef } =
     useAdminPlaylistsListFocus(listData.length)
+  const { listProps, scrollFieldIntoView } = useKeyboardFieldScroll(listRef)
 
   const openPlaylist = (playlist: AdminPlaylistsListItem) => {
     router.push({ params: { id: playlist.id }, pathname: '/admin/playlists/[id]' })
@@ -59,59 +61,62 @@ export const AdminPlaylistsScreen = () => {
         <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
           <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
             <View {...containerProps} style={styles.listWrapper}>
-              <FlatList
-                ref={listRef}
-                data={listData}
-                onEndReachedThreshold={0.5}
-                keyboardDismissMode='on-drag'
-                keyExtractor={item => item.id}
-                keyboardShouldPersistTaps='handled'
-                onEndReached={() => void loadMore()}
-                onScrollToIndexFailed={handleScrollToIndexFailed}
-                refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
-                contentContainerStyle={[
-                  styles.listContent,
-                  { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: scrollInset },
-                ]}
-                renderItem={({ index, item }) => (
-                  <AdminPlaylistRow
-                    item={item}
-                    listFocus={getRowFocus(index)}
-                    onPress={() => openPlaylist(item)}
-                  />
-                )}
-                ListFooterComponent={
-                  <AdminPlaylistsRetryFooter
-                    isLoadingMore={isLoadingMore}
-                    loadMoreFailed={loadMoreFailed}
-                    onRetry={() => void loadMore()}
-                  />
-                }
-                ListEmptyComponent={
-                  isLoading ? (
-                    <AdminPlaylistSkeletonList />
-                  ) : isError ? (
-                    <Text style={[styles.error, { color: currentTheme.textMuted }]}>
-                      Не удалось загрузить плейлисты
-                    </Text>
-                  ) : (
-                    <EmptyState message='Плейлистов пока нет' />
-                  )
-                }
-                ListHeaderComponent={
-                  <AdminPlaylistsHeader
-                    sort={sort}
-                    order={order}
-                    search={search}
-                    showActions={!isWide}
-                    count={playlists.length}
-                    onSortChange={onSortChange}
-                    onOrderChange={onOrderChange}
-                    onSearchChange={onSearchChange}
-                    onCreate={() => router.push(CREATE_ROUTE)}
-                  />
-                }
-              />
+              <FormFieldScrollProvider value={scrollFieldIntoView}>
+                <FlatList
+                  ref={listRef}
+                  {...listProps}
+                  data={listData}
+                  onEndReachedThreshold={0.5}
+                  keyboardDismissMode='on-drag'
+                  keyExtractor={item => item.id}
+                  keyboardShouldPersistTaps='handled'
+                  onEndReached={() => void loadMore()}
+                  onScrollToIndexFailed={handleScrollToIndexFailed}
+                  refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
+                  contentContainerStyle={[
+                    styles.listContent,
+                    { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: scrollInset },
+                  ]}
+                  renderItem={({ index, item }) => (
+                    <AdminPlaylistRow
+                      item={item}
+                      listFocus={getRowFocus(index)}
+                      onPress={() => openPlaylist(item)}
+                    />
+                  )}
+                  ListFooterComponent={
+                    <AdminPlaylistsRetryFooter
+                      isLoadingMore={isLoadingMore}
+                      loadMoreFailed={loadMoreFailed}
+                      onRetry={() => void loadMore()}
+                    />
+                  }
+                  ListEmptyComponent={
+                    isLoading ? (
+                      <AdminPlaylistSkeletonList />
+                    ) : isError ? (
+                      <Text style={[styles.error, { color: currentTheme.textMuted }]}>
+                        Не удалось загрузить плейлисты
+                      </Text>
+                    ) : (
+                      <EmptyState message='Плейлистов пока нет' />
+                    )
+                  }
+                  ListHeaderComponent={
+                    <AdminPlaylistsHeader
+                      sort={sort}
+                      order={order}
+                      search={search}
+                      showActions={!isWide}
+                      count={playlists.length}
+                      onSortChange={onSortChange}
+                      onOrderChange={onOrderChange}
+                      onSearchChange={onSearchChange}
+                      onCreate={() => router.push(CREATE_ROUTE)}
+                    />
+                  }
+                />
+              </FormFieldScrollProvider>
             </View>
             <WideTopActions>
               <AdminPlaylistsTopActions onCreate={() => router.push(CREATE_ROUTE)} />

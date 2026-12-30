@@ -1,5 +1,6 @@
 import { ActivityIndicator, TextInput, View } from 'react-native'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
+import { useFormFieldScroll } from 'shared/ui/form'
 import { useTheme } from 'shared/ui/theme'
 import { styles } from './styles'
 
@@ -21,6 +22,7 @@ export const PreachersSearchField = ({
   value: string
 }) => {
   const { currentTheme } = useTheme()
+  const scrollFieldIntoView = useFormFieldScroll()
 
   return (
     <View style={styles.searchRow}>
@@ -30,6 +32,7 @@ export const PreachersSearchField = ({
         placeholder='ФИО проповедника'
         maxLength={INPUT_LIMITS.search}
         accessibilityLabel='Поиск проповедников'
+        onFocus={scrollFieldIntoView ?? undefined}
         placeholderTextColor={currentTheme.placeholder}
         style={[
           styles.searchInput,

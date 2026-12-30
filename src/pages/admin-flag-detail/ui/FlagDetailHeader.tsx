@@ -1,5 +1,6 @@
 import { Text, TextInput, View } from 'react-native'
 import { type APITypes } from 'shared/api'
+import { useFormFieldScroll } from 'shared/ui/form'
 import { useTheme } from 'shared/ui/theme'
 import { type FlagOverridesState } from '../lib/useFlagOverrides'
 import { FlagOverridesSection } from './FlagOverridesSection'
@@ -28,6 +29,7 @@ export const FlagDetailHeader = ({
   userById: Map<string, APITypes.UserResponse>
 }) => {
   const { currentTheme } = useTheme()
+  const scrollFieldIntoView = useFormFieldScroll()
 
   return (
     <View>
@@ -56,6 +58,7 @@ export const FlagDetailHeader = ({
         onChangeText={onSearchChange}
         placeholder={SEARCH_PLACEHOLDER}
         accessibilityLabel={SEARCH_LABEL}
+        onFocus={scrollFieldIntoView ?? undefined}
         placeholderTextColor={currentTheme.placeholder}
         style={[
           styles.searchInput,

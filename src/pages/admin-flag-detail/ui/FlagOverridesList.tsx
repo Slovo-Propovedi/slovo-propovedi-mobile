@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { type APITypes } from 'shared/api'
 import { withBottomInset } from 'shared/lib/utils/withBottomInset'
 import { EmptyState, KeyboardInsetPadding } from 'shared/ui'
+import { FormFieldScrollProvider, useKeyboardFieldScroll } from 'shared/ui/form'
 import { useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { resolveEffectiveEnabled } from '../lib/overrideAction'
@@ -54,72 +55,76 @@ export const FlagOverridesList = ({
   const listData = isLoading ? [] : users
   const { containerProps, getRowFocus, handleScrollToIndexFailed, listRef } =
     useFlagOverridesListFocus(listData.length)
+  const { listProps, scrollFieldIntoView } = useKeyboardFieldScroll(listRef)
 
   const emptyMessage = search.trim() !== '' ? NOT_FOUND_MESSAGE : EMPTY_MESSAGE
 
   return (
     <View {...containerProps} style={styles.listWrapper}>
-      <FlatList
-        ref={listRef}
-        data={listData}
-        onEndReachedThreshold={0.5}
-        keyboardDismissMode='on-drag'
-        keyExtractor={item => item.id}
-        keyboardShouldPersistTaps='handled'
-        onEndReached={() => void loadMore()}
-        onScrollToIndexFailed={handleScrollToIndexFailed}
-        contentContainerStyle={withBottomInset(styles.content, insets.bottom)}
-        ListHeaderComponent={
-          <FlagDetailHeader
-            flag={flag}
-            search={search}
-            userById={userById}
-            onSearchChange={onSearchChange}
-            overridesState={overridesState}
-          />
-        }
-        ListEmptyComponent={
-          isLoading ? (
-            <OverrideSkeletonList />
-          ) : isError ? (
-            <Text style={[styles.error, { color: currentTheme.textMuted }]}>
-              {LOAD_USERS_ERROR}
-            </Text>
-          ) : (
-            <EmptyState message={emptyMessage} />
-          )
-        }
-        renderItem={({ index, item }) => {
-          const overrideValue = overrideValueByUserId.get(item.id) ?? null
-
-          return (
-            <OverrideUserRow
-              item={item}
-              listFocus={getRowFocus(index)}
-              hasOverride={overrideValue !== null}
-              onToggle={desiredEnabled => onApplyOverride(item.id, desiredEnabled)}
-              effectiveEnabled={resolveEffectiveEnabled(overrideValue, flag.enabled)}
+      <FormFieldScrollProvider value={scrollFieldIntoView}>
+        <FlatList
+          ref={listRef}
+          {...listProps}
+          data={listData}
+          onEndReachedThreshold={0.5}
+          keyboardDismissMode='on-drag'
+          keyExtractor={item => item.id}
+          keyboardShouldPersistTaps='handled'
+          onEndReached={() => void loadMore()}
+          onScrollToIndexFailed={handleScrollToIndexFailed}
+          contentContainerStyle={withBottomInset(styles.content, insets.bottom)}
+          ListHeaderComponent={
+            <FlagDetailHeader
+              flag={flag}
+              search={search}
+              userById={userById}
+              onSearchChange={onSearchChange}
+              overridesState={overridesState}
             />
-          )
-        }}
-        ListFooterComponent={
-          <>
-            {isLoadingMore ? (
-              <OverrideUserRow.Skeleton />
-            ) : loadMoreFailed ? (
-              <TouchableItem
-                onPress={() => void loadMore()}
-                style={[styles.retry, { backgroundColor: currentTheme.surface }]}
-              >
-                <Text style={[styles.retryText, { color: currentTheme.primary }]}>
-                  {LOAD_MORE_FAILED_LABEL}
-                </Text>
-              </TouchableItem>
-            ) : null}
-            <KeyboardInsetPadding />
-          </>
-        }
-      />
+          }
+          ListEmptyComponent={
+            isLoading ? (
+              <OverrideSkeletonList />
+            ) : isError ? (
+              <Text style={[styles.error, { color: currentTheme.textMuted }]}>
+                {LOAD_USERS_ERROR}
+              </Text>
+            ) : (
+              <EmptyState message={emptyMessage} />
+            )
+          }
+          renderItem={({ index, item }) => {
+            const overrideValue = overrideValueByUserId.get(item.id) ?? null
+
+            return (
+              <OverrideUserRow
+                item={item}
+                listFocus={getRowFocus(index)}
+                hasOverride={overrideValue !== null}
+                onToggle={desiredEnabled => onApplyOverride(item.id, desiredEnabled)}
+                effectiveEnabled={resolveEffectiveEnabled(overrideValue, flag.enabled)}
+              />
+            )
+          }}
+          ListFooterComponent={
+            <>
+              {isLoadingMore ? (
+                <OverrideUserRow.Skeleton />
+              ) : loadMoreFailed ? (
+                <TouchableItem
+                  onPress={() => void loadMore()}
+                  style={[styles.retry, { backgroundColor: currentTheme.surface }]}
+                >
+                  <Text style={[styles.retryText, { color: currentTheme.primary }]}>
+                    {LOAD_MORE_FAILED_LABEL}
+                  </Text>
+                </TouchableItem>
+              ) : null}
+              <KeyboardInsetPadding />
+            </>
+          }
+        />
+      </FormFieldScrollProvider>
     </View>
   )
 }

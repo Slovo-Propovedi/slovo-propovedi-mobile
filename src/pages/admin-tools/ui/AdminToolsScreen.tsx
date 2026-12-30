@@ -1,6 +1,9 @@
+import { useRef } from 'react'
 import { ActivityIndicator, FlatList, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { EmptyState } from 'shared/ui'
+import { type APITypes } from 'shared/api'
+import { EmptyState, KeyboardInsetPadding } from 'shared/ui'
+import { useKeyboardFieldScroll } from 'shared/ui/form'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { useAdminFiles } from '../lib/useAdminFiles'
@@ -18,6 +21,8 @@ const NO_FILES_MESSAGE = 'Файлы не найдены'
 export const AdminToolsScreen = () => {
   const { currentTheme } = useTheme()
   const { filteredFiles, isError, isLoading, query, setQuery } = useAdminFiles()
+  const listRef = useRef<FlatList<APITypes.FileMetadataDto>>(null)
+  const { listProps, scrollFieldIntoView } = useKeyboardFieldScroll(listRef)
 
   return (
     <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
@@ -26,11 +31,14 @@ export const AdminToolsScreen = () => {
         style={[styles.container, { backgroundColor: currentTheme.background }]}
       >
         <FlatList
+          ref={listRef}
+          {...listProps}
           data={filteredFiles}
           keyboardDismissMode='on-drag'
           keyboardShouldPersistTaps='handled'
           keyExtractor={item => item.fileName}
           contentContainerStyle={styles.listContent}
+          ListFooterComponent={<KeyboardInsetPadding />}
           renderItem={({ item }) => <FileRow file={item} />}
           ListEmptyComponent={isLoading ? undefined : <EmptyState message={NO_FILES_MESSAGE} />}
           ListHeaderComponent={
@@ -42,6 +50,7 @@ export const AdminToolsScreen = () => {
                 autoCorrect={false}
                 autoCapitalize='none'
                 onChangeText={setQuery}
+                onFocus={scrollFieldIntoView}
                 placeholder={SEARCH_PLACEHOLDER}
                 accessibilityLabel={SEARCH_LABEL}
                 placeholderTextColor={currentTheme.placeholder}

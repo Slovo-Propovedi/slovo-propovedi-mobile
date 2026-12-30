@@ -1,14 +1,12 @@
 import { type MutableRefObject } from 'react'
+import { type FocusEvent, Keyboard, Platform, UIManager } from 'react-native'
 import {
-  type FocusEvent,
-  Keyboard,
-  Platform,
-  type ScrollViewInstance,
-  UIManager,
-} from 'react-native'
-
-// Отступ от клавиатуры, когда поле поднимают в видимую область.
-const KEYBOARD_SCROLL_OFFSET = 16
+  type FocusScrollContainer,
+  KEYBOARD_SCROLL_OFFSET,
+  resolveFieldHandle,
+  resolveNativeHandleScroller,
+  scrollToField,
+} from './focusScrollContainer'
 
 interface ScrollFieldDeps {
   /** Top edge of the on-screen keyboard in window coordinates; zero when hidden. */
@@ -18,7 +16,7 @@ interface ScrollFieldDeps {
   pendingCancelRef: MutableRefObject<(() => void) | null>
   /** Target scroll offset computed when the keyboard opened; consumed on the next content resize. */
   pendingScrollRef: MutableRefObject<null | number>
-  scrollRef: MutableRefObject<null | ScrollViewInstance>
+  scrollRef: MutableRefObject<FocusScrollContainer | null>
 }
 
 const measureInWindow = (handle: number) =>
@@ -44,9 +42,10 @@ const computeTargetY = async (
 
 const scrollAboveKeyboard = async (handle: number, keyboardTop: number, deps: ScrollFieldDeps) => {
   const targetY = await computeTargetY(handle, keyboardTop, deps)
-  if (targetY === null) return
+  const scroll = deps.scrollRef.current
+  if (targetY === null || scroll === null) return
 
-  deps.scrollRef.current?.scrollTo({ animated: true, y: targetY })
+  scrollToField(scroll, targetY)
 }
 
 const queueScrollAboveKeyboard = async (
@@ -76,27 +75,14 @@ const waitForKeyboard = (handle: number, deps: ScrollFieldDeps) => {
 }
 
 /**
- * Resolves the focused field's native tag. The New Architecture delivers a
- * host instance as `event.target` and keeps the tag in `nativeEvent.target`;
- * Paper (and tests) put the tag directly on `event.target`.
- * @param event - Focus event from the field.
- */
-const resolveFieldHandle = (event: FocusEvent): null | number => {
-  if (typeof event.target === 'number') return event.target
-
-  const nativeTarget: unknown = event.nativeEvent?.target
-
-  return typeof nativeTarget === 'number' ? nativeTarget : null
-}
-
-/**
  * Scrolls a focused field above the on-screen keyboard. IOS keeps RN's native
  * responder (it follows the keyboard animation itself); Android has no window
- * resize in edge-to-edge, so the field is measured against the keyboard's top
- * edge and scrolled manually. When focus arrives before the keyboard opens,
- * the target offset is queued in `pendingScrollRef` until the keyboard padding
- * resizes the content; a new focus, a hidden keyboard and unmount cancel the
- * wait through `pendingCancelRef`.
+ * resize under the keyboard (`windowSoftInputMode=pan`), so the field is
+ * measured against the keyboard's top edge and scrolled manually. When focus
+ * arrives before the keyboard opens, the target offset is queued in
+ * `pendingScrollRef` until the keyboard padding resizes the content; a new
+ * focus, a hidden keyboard and unmount cancel the wait through
+ * `pendingCancelRef`.
  * @param event - Focus event carrying the field's native handle.
  * @param deps - Current keyboard top, scroll offset, pending-wait/pending-scroll
  * refs and the scroll view ref.
@@ -112,12 +98,16 @@ export const scrollFocusedFieldIntoView = (event: FocusEvent, deps: ScrollFieldD
   deps.pendingCancelRef.current?.()
   deps.pendingCancelRef.current = null
 
-  if (
-    Platform.OS === 'ios' &&
-    typeof scroll.scrollResponderScrollNativeHandleToKeyboard === 'function'
-  ) {
-    scroll.scrollResponderScrollNativeHandleToKeyboard(handle, KEYBOARD_SCROLL_OFFSET, true)
-    return
+  if (Platform.OS === 'ios') {
+    const nativeScroller = resolveNativeHandleScroller(scroll)
+    if (nativeScroller !== null) {
+      nativeScroller.scrollResponderScrollNativeHandleToKeyboard?.(
+        handle,
+        KEYBOARD_SCROLL_OFFSET,
+        true,
+      )
+      return
+    }
   }
 
   if (deps.keyboardTopRef.current > 0) {

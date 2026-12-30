@@ -1,13 +1,13 @@
-import { useAction, useAtom } from '@reatom/npm-react'
 import { type ReactElement, useCallback, useRef } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { type FlatList, StyleSheet, View } from 'react-native'
 import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist'
-import { currentAudioAtom, isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type LocalPlaylistData } from 'entities/playlist'
 import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
-import { webScrollHostProps } from 'shared/ui'
-import { nextBarCollapsedState, setBarCollapsed, useScreenChromePadding } from 'shared/ui/layout'
+import { KeyboardInsetPadding, webScrollHostProps } from 'shared/ui'
+import { FormFieldScrollProvider, useKeyboardFieldScroll } from 'shared/ui/form'
+import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
+import { useMyPlaylistsBarCollapse } from '../lib/useMyPlaylistsBarCollapse'
 import { useMyPlaylistsDragFocus } from '../lib/useMyPlaylistsDragFocus'
 import { MyPlaylistsRow } from './MyPlaylistsRow'
 
@@ -42,63 +42,62 @@ export const MyPlaylistsDragList = ({
   onPressItem: (playlist: LocalPlaylistData) => void
 }) => {
   const { bottomChromeHeight, topChromeHeight } = useScreenChromePadding()
-  const [isPlayerExpanded] = useAtom(isPlayerExpandedAtom)
-  const [currentAudio] = useAtom(currentAudioAtom)
-  const applyBarCollapsed = useAction(setBarCollapsed)
-  const wasBarCollapsedRef = useRef(false)
   const scrollThumbRef = useThemedScrollThumbRef()
-  const { containerProps, getRowFocus } = useMyPlaylistsDragFocus(items.length)
-
-  // DraggableFlatList owns its internal animated `onScroll`; `onScrollOffsetChange`
-  // is its JS-thread offset hook. The ref applies the same crossing quantization
-  // as the animated lists, so the atom is written once per threshold crossing.
-  const handleScrollOffsetChange = useCallback(
-    (offsetY: number) => {
-      // Deliberately not useIsBarCollapseSuspended: search lives on its own tab
-      // now, so the bar can never be suspended by search on this screen.
-      if (isPlayerExpanded || currentAudio === null) return
-
-      const nextCollapsed = nextBarCollapsedState(offsetY, wasBarCollapsedRef.current)
-      if (nextCollapsed === null) return
-
-      wasBarCollapsedRef.current = nextCollapsed
-      applyBarCollapsed(nextCollapsed)
+  const listRef = useRef<FlatList<LocalPlaylistData> | null>(null)
+  const setListRef = useCallback(
+    (node: FlatList<LocalPlaylistData> | null) => {
+      listRef.current = node
+      scrollThumbRef(node)
     },
-    [applyBarCollapsed, currentAudio, isPlayerExpanded],
+    [scrollThumbRef],
   )
+  const { listProps, offsetRef, scrollFieldIntoView } = useKeyboardFieldScroll(listRef)
+  const handleScrollOffsetChange = useMyPlaylistsBarCollapse()
+  const { containerProps, getRowFocus } = useMyPlaylistsDragFocus(items.length)
 
   return (
     <View {...containerProps} style={styles.listContainer}>
-      <DraggableFlatList
-        {...webScrollHostProps()}
-        data={items}
-        ref={scrollThumbRef}
-        ListEmptyComponent={listEmpty}
-        ListFooterComponent={listFooter}
-        ListHeaderComponent={listHeader}
-        containerStyle={styles.listContainer}
-        keyExtractor={playlist => playlist.id}
-        onScrollOffsetChange={handleScrollOffsetChange}
-        onDragEnd={({ data }) => onDragEnd(data.map(playlist => playlist.id))}
-        contentContainerStyle={{
-          paddingBottom: bottomChromeHeight + INDENTS.low,
-          paddingHorizontal: INDENTS.medium,
-          // The nav header is transparent, so the wide layout's floating top
-          // island would cover the first rows; compact reserves nothing.
-          paddingTop: topChromeHeight,
-        }}
-        renderItem={({ drag, isActive, item }: RenderItemParams<LocalPlaylistData>) => (
-          <MyPlaylistsRow
-            drag={drag}
-            item={item}
-            isActive={isActive}
-            onPress={() => onPressItem(item)}
-            isDraggingEnabled={isDraggingEnabled}
-            onDelete={onDeleteItem ? () => onDeleteItem(item.id) : undefined}
-            listFocus={getRowFocus(items.findIndex(candidate => candidate.id === item.id))}
-          />
-        )}
-      />
+      <FormFieldScrollProvider value={scrollFieldIntoView}>
+        <DraggableFlatList
+          {...webScrollHostProps()}
+          {...listProps}
+          data={items}
+          ref={setListRef}
+          ListEmptyComponent={listEmpty}
+          ListHeaderComponent={listHeader}
+          containerStyle={styles.listContainer}
+          keyExtractor={playlist => playlist.id}
+          onDragEnd={({ data }) => onDragEnd(data.map(playlist => playlist.id))}
+          ListFooterComponent={
+            <>
+              {listFooter}
+              <KeyboardInsetPadding />
+            </>
+          }
+          onScrollOffsetChange={offsetY => {
+            offsetRef.current = offsetY
+            handleScrollOffsetChange(offsetY)
+          }}
+          contentContainerStyle={{
+            paddingBottom: bottomChromeHeight + INDENTS.low,
+            paddingHorizontal: INDENTS.medium,
+            // The nav header is transparent, so the wide layout's floating top
+            // island would cover the first rows; compact reserves nothing.
+            paddingTop: topChromeHeight,
+          }}
+          renderItem={({ drag, isActive, item }: RenderItemParams<LocalPlaylistData>) => (
+            <MyPlaylistsRow
+              drag={drag}
+              item={item}
+              isActive={isActive}
+              onPress={() => onPressItem(item)}
+              isDraggingEnabled={isDraggingEnabled}
+              onDelete={onDeleteItem ? () => onDeleteItem(item.id) : undefined}
+              listFocus={getRowFocus(items.findIndex(candidate => candidate.id === item.id))}
+            />
+          )}
+        />
+      </FormFieldScrollProvider>
     </View>
   )
 }

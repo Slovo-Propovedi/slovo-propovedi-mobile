@@ -1,11 +1,12 @@
 import { Stack, useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAdminListHeaderActions } from 'widgets/admin-list-header'
 import { type PreacherItem, usePreachers } from 'entities/preacher'
 import { useSilentRefetchOnFocus } from 'shared/lib/hooks/useSilentRefetchOnFocus'
 import { createRefreshControl, PullToRefresh } from 'shared/ui'
+import { FormFieldScrollProvider, useKeyboardFieldScroll } from 'shared/ui/form'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { PreacherRow } from './PreacherRow'
@@ -27,6 +28,8 @@ export const AdminPreachersScreen = () => {
   const [search, setSearch] = useState('')
   const { isError, isLoading, isLoadingMore, isRefreshing, loadMore, preachers, refresh } =
     usePreachers(search)
+  const listRef = useRef<FlatList<PreacherItem>>(null)
+  const { listProps, scrollFieldIntoView } = useKeyboardFieldScroll(listRef)
   useSilentRefetchOnFocus(useCallback(async () => refresh(), [refresh]))
 
   const openEditor = useCallback(
@@ -53,39 +56,45 @@ export const AdminPreachersScreen = () => {
       <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
         <Stack.Screen options={headerOptions} />
         <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-          <FlatList
-            data={preachers}
-            onEndReachedThreshold={0.5}
-            testID='admin-preachers-list'
-            keyboardDismissMode='on-drag'
-            keyExtractor={item => item.id}
-            onEndReached={() => loadMore()}
-            keyboardShouldPersistTaps='handled'
-            ListFooterComponent={<PreachersListFooter isLoadingMore={isLoadingMore} />}
-            refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
-            contentContainerStyle={[styles.listContent, { paddingBottom: bottom + INDENTS.low }]}
-            renderItem={({ item }) => (
-              <PreacherRow preacher={item} onPress={() => openPreacher(item)} />
-            )}
-            ListEmptyComponent={
-              isLoading ? (
-                <PreacherSkeletonList />
-              ) : (
-                <PreachersEmpty isError={isError} isSearchActive={search.trim() !== ''} />
-              )
-            }
-            ListHeaderComponent={
-              <View style={styles.header}>
-                <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
-                <Text style={[styles.subtitle, { color: currentTheme.textMuted }]}>{SUBTITLE}</Text>
-                <PreachersSearchField
-                  value={search}
-                  isLoading={isLoading}
-                  onChangeText={setSearch}
-                />
-              </View>
-            }
-          />
+          <FormFieldScrollProvider value={scrollFieldIntoView}>
+            <FlatList
+              ref={listRef}
+              {...listProps}
+              data={preachers}
+              onEndReachedThreshold={0.5}
+              testID='admin-preachers-list'
+              keyboardDismissMode='on-drag'
+              keyExtractor={item => item.id}
+              onEndReached={() => loadMore()}
+              keyboardShouldPersistTaps='handled'
+              ListFooterComponent={<PreachersListFooter isLoadingMore={isLoadingMore} />}
+              refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
+              contentContainerStyle={[styles.listContent, { paddingBottom: bottom + INDENTS.low }]}
+              renderItem={({ item }) => (
+                <PreacherRow preacher={item} onPress={() => openPreacher(item)} />
+              )}
+              ListEmptyComponent={
+                isLoading ? (
+                  <PreacherSkeletonList />
+                ) : (
+                  <PreachersEmpty isError={isError} isSearchActive={search.trim() !== ''} />
+                )
+              }
+              ListHeaderComponent={
+                <View style={styles.header}>
+                  <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
+                  <Text style={[styles.subtitle, { color: currentTheme.textMuted }]}>
+                    {SUBTITLE}
+                  </Text>
+                  <PreachersSearchField
+                    value={search}
+                    isLoading={isLoading}
+                    onChangeText={setSearch}
+                  />
+                </View>
+              }
+            />
+          </FormFieldScrollProvider>
         </PullToRefresh>
       </View>
     </InsetSyncView>

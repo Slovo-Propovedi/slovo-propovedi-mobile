@@ -3,6 +3,7 @@ import { Keyboard, Platform } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import {
   keyboardBottomInsetSv,
+  keyboardScrollInsetSv,
   useKeyboardBottomInsetSync,
   useKeyboardLiftStyle,
 } from './keyboardInset'
@@ -70,6 +71,7 @@ const setMockVisualViewport = (viewport: MockVisualViewport | undefined) => {
 describe('useKeyboardBottomInsetSync', () => {
   beforeEach(() => {
     keyboardBottomInsetSv.value = 0
+    keyboardScrollInsetSv.value = 0
     showListeners.length = 0
     hideListeners.length = 0
     removeSpies.length = 0
@@ -82,16 +84,17 @@ describe('useKeyboardBottomInsetSync', () => {
     jest.restoreAllMocks()
   })
 
-  test('tracks the keyboard height on show and resets it on hide', async () => {
+  test('tracks the keyboard height as scroll padding on show and resets it on hide', async () => {
     await renderHook(() => useKeyboardBottomInsetSync())
 
     await emit(showListeners, 320)
 
-    expect(keyboardBottomInsetSv.value).toBe(320)
+    expect(keyboardScrollInsetSv.value).toBe(320)
+    expect(keyboardBottomInsetSv.value).toBe(0)
 
     await emit(hideListeners, 0)
 
-    expect(keyboardBottomInsetSv.value).toBe(0)
+    expect(keyboardScrollInsetSv.value).toBe(0)
   })
 
   test('keeps the last valid height when an event carries an invalid height', async () => {
@@ -101,7 +104,7 @@ describe('useKeyboardBottomInsetSync', () => {
     await emit(showListeners, Number.NaN)
     await emit(showListeners, -10)
 
-    expect(keyboardBottomInsetSv.value).toBe(240)
+    expect(keyboardScrollInsetSv.value).toBe(240)
   })
 
   test('removes both keyboard subscriptions on unmount', async () => {
@@ -111,6 +114,21 @@ describe('useKeyboardBottomInsetSync', () => {
 
     expect(removeSpies).toHaveLength(2)
     for (const remove of removeSpies) expect(remove).toHaveBeenCalled()
+  })
+
+  test('keeps the floating chrome parked when the native keyboard opens', async () => {
+    await renderHook(() => useKeyboardBottomInsetSync())
+
+    await emit(showListeners, 320)
+
+    // The height still sizes the scroll padding (KeyboardInsetPadding), but the
+    // bottom chrome (tab bar, mini pill) must not ride the IME: it stays at the
+    // bottom under the keyboard, as on a non-resizing (pan) window.
+    const { result } = await renderHook(() => useKeyboardLiftStyle())
+
+    expect(keyboardScrollInsetSv.value).toBe(320)
+    expect(keyboardBottomInsetSv.value).toBe(0)
+    expect(result.current).toMatchObject({ transform: [{ translateY: 0 }] })
   })
 
   test('does not subscribe to native keyboard on web without visualViewport', async () => {
@@ -129,6 +147,7 @@ describe('useKeyboardBottomInsetSync on web', () => {
 
   beforeEach(() => {
     keyboardBottomInsetSv.value = 0
+    keyboardScrollInsetSv.value = 0
     jest.replaceProperty(Platform, 'OS', 'web')
     viewport = createMockVisualViewport(800, 0)
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800, writable: true })
@@ -162,16 +181,19 @@ describe('useKeyboardBottomInsetSync on web', () => {
     await renderHook(() => useKeyboardBottomInsetSync())
 
     expect(keyboardBottomInsetSv.value).toBe(0)
+    expect(keyboardScrollInsetSv.value).toBe(0)
 
     viewport.height = 720
     await emitViewport(viewport, 'resize')
     expect(keyboardBottomInsetSv.value).toBe(80)
+    expect(keyboardScrollInsetSv.value).toBe(80)
 
     // WebKit on iOS can leave the ~34px home-indicator band out of
     // visualViewport.height: that permanent band is a phantom, not a toolbar.
     viewport.height = 766
     await emitViewport(viewport, 'resize')
     expect(keyboardBottomInsetSv.value).toBe(0)
+    expect(keyboardScrollInsetSv.value).toBe(0)
 
     // 39px is still below the lift threshold.
     viewport.height = 761
@@ -182,6 +204,7 @@ describe('useKeyboardBottomInsetSync on web', () => {
     viewport.height = 760
     await emitViewport(viewport, 'resize')
     expect(keyboardBottomInsetSv.value).toBe(40)
+    expect(keyboardScrollInsetSv.value).toBe(40)
   })
 
   test('handles keyboard case where visualViewport shrinks while innerHeight stays', async () => {
@@ -189,6 +212,7 @@ describe('useKeyboardBottomInsetSync on web', () => {
     await renderHook(() => useKeyboardBottomInsetSync())
 
     expect(keyboardBottomInsetSv.value).toBe(400)
+    expect(keyboardScrollInsetSv.value).toBe(400)
   })
 
   test('removes visualViewport listeners on unmount', async () => {
@@ -227,10 +251,11 @@ describe('useKeyboardBottomInsetSync on web', () => {
 describe('useKeyboardLiftStyle', () => {
   beforeEach(() => {
     keyboardBottomInsetSv.value = 0
+    keyboardScrollInsetSv.value = 0
     setKeyboardLiftSuppressed(false)
   })
 
-  test('lifts by the keyboard height alone when no chrome shift is passed', async () => {
+  test('lifts by the web chrome band alone when no chrome shift is passed', async () => {
     keyboardBottomInsetSv.value = 240
 
     const { result } = await renderHook(() => useKeyboardLiftStyle())

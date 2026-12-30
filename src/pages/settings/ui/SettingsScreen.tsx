@@ -1,6 +1,6 @@
 import { useAtom } from '@reatom/npm-react'
 import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react'
-import { Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { Platform, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native'
 import { OnboardingTarget, onboardingTourAtom, useTourScrollable } from 'features/onboarding'
 import {
   type BackupControlKey,
@@ -9,6 +9,8 @@ import {
 } from 'features/settings-backup'
 import { isWebVibrationSupported } from 'shared/lib/haptics'
 import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
+import { KeyboardInsetPadding } from 'shared/ui'
+import { FormFieldScrollProvider, useKeyboardFieldScroll } from 'shared/ui/form'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, isMaterialYouSupported, useTheme } from 'shared/ui/theme'
 import { useSettingsOpenFocus } from '../lib/useSettingsOpenFocus'
@@ -34,6 +36,15 @@ export const SettingsScreen = () => {
   const { currentTheme } = useTheme()
   const tourScrollableRef = useTourScrollable()
   const scrollThumbRef = useThemedScrollThumbRef(tourScrollableRef)
+  const scrollRef = useRef<null | ScrollViewInstance>(null)
+  const setScrollRef = useCallback(
+    (node: null | ScrollViewInstance) => {
+      scrollRef.current = node
+      scrollThumbRef(node)
+    },
+    [scrollThumbRef],
+  )
+  const { listProps, scrollFieldIntoView } = useKeyboardFieldScroll(scrollRef)
   const backupControlsRef = useRef<BackupSectionControls | null>(null)
   const firstItemRef = useSettingsOpenFocus()
   const showHapticsItem = Platform.OS !== 'web' || isWebVibrationSupported()
@@ -59,32 +70,42 @@ export const SettingsScreen = () => {
   return (
     <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
       <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-        <ScrollView ref={scrollThumbRef} contentContainerStyle={styles.content}>
-          <SettingsItem
-            ref={firstItemRef}
-            title='Тема оформления'
-            icon='color-palette-outline'
-            onboardingTargetId='settings.theme'
-            description='Светлая, тёмная или как в системе'
-            onPress={() => {
-              setShowThemeDialog(true)
-            }}
-          />
-          {isMaterialYouSupported() && (
-            <OnboardingTarget id='settings.dynamic-colors'>
-              <DynamicColorsItem />
-            </OnboardingTarget>
-          )}
-          {showHapticsItem && <HapticsSettingsItem onboardingTargetId='settings.haptics' />}
-          <ScreenSaverSettingsItem onboardingTargetId='settings.screensaver' />
-          <ToursSettingsItem onboardingTargetId='settings.tours' />
-          <OnboardingTarget id='settings.backup'>
-            <BackupSection
-              bindControls={bindBackupControls}
-              renderControlWrapper={wrapBackupControl}
-            />
-          </OnboardingTarget>
-          <ServerUrlSettings onboardingTargetId='settings.server' />
+        <ScrollView
+          ref={setScrollRef}
+          {...listProps}
+          keyboardDismissMode='on-drag'
+          keyboardShouldPersistTaps='handled'
+          contentContainerStyle={styles.content}
+        >
+          <FormFieldScrollProvider value={scrollFieldIntoView}>
+            <KeyboardInsetPadding>
+              <SettingsItem
+                ref={firstItemRef}
+                title='Тема оформления'
+                icon='color-palette-outline'
+                onboardingTargetId='settings.theme'
+                description='Светлая, тёмная или как в системе'
+                onPress={() => {
+                  setShowThemeDialog(true)
+                }}
+              />
+              {isMaterialYouSupported() && (
+                <OnboardingTarget id='settings.dynamic-colors'>
+                  <DynamicColorsItem />
+                </OnboardingTarget>
+              )}
+              {showHapticsItem && <HapticsSettingsItem onboardingTargetId='settings.haptics' />}
+              <ScreenSaverSettingsItem onboardingTargetId='settings.screensaver' />
+              <ToursSettingsItem onboardingTargetId='settings.tours' />
+              <OnboardingTarget id='settings.backup'>
+                <BackupSection
+                  bindControls={bindBackupControls}
+                  renderControlWrapper={wrapBackupControl}
+                />
+              </OnboardingTarget>
+              <ServerUrlSettings onboardingTargetId='settings.server' />
+            </KeyboardInsetPadding>
+          </FormFieldScrollProvider>
         </ScrollView>
         <ThemeDialog
           visible={showThemeDialog}

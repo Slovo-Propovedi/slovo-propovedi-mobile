@@ -2,22 +2,15 @@ import { useEffect } from 'react'
 import { Keyboard, type KeyboardEvent, Platform } from 'react-native'
 import { makeMutable, type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { getEffectiveKeyboardLift } from './keyboardLiftSuppression'
-
-// WebKit on iOS may exclude the home-indicator band from
-// visualViewport.height, so `innerHeight - (height + offsetTop)` reads as a
-// permanent phantom band that would lift the chrome twice (the 21 dp
-// `IOS_WEB_ISLANDS_GAP` plus this band). A real re-expanded Safari toolbar band
-// is ~80-100 px and the keyboard is at least 200 px, so anything below 40 px is
-// noise or that phantom and must not lift. Dead-zone caveat: a band crossing
-// 40 px mid-animation jumps 0 -> >=40 in one frame; accepted because real
-// toolbar bands are ~80-100 px, so the jump lands above the chrome anyway.
-const MIN_LIFT_BAND = 40
+import { getVisualViewportBottomBand } from './visualViewportKeyboardBand'
 
 /**
- * Height of the on-screen keyboard/bottom occlusion in dp, shared by every
- * floating bottom-chrome wrapper (tab bar, search island, mini player). Zero
- * when nothing occludes the bottom. Lives outside React so every wrapper reads
- * the same value and a single subscription drives all of them.
+ * Bottom band (dp) the floating bottom chrome compensates by lifting — the
+ * shared input of every bottom-chrome wrapper (tab bar, search island, mini
+ * player). Only the web visual-viewport sync feeds it: on native the window
+ * keeps its full height under the IME (`windowSoftInputMode=pan`), so the
+ * chrome stays anchored at the bottom under the keyboard and typing screens
+ * scroll their focused input above it instead.
  *
  * On web this shared value covers both the stale-toolbar band (iOS browsers can
  * re-expand the toolbar without shrinking the layout viewport) and the keyboard
@@ -28,15 +21,24 @@ const MIN_LIFT_BAND = 40
 export const keyboardBottomInsetSv = makeMutable(0)
 
 /**
- * Applies a keyboard height to the shared inset. Native keyboard events can
- * carry an unusable height (floating/undocked keyboards); the last valid height
- * is kept instead of collapsing the chrome into the keyboard.
+ * Height (dp) of the on-screen keyboard/bottom occlusion used as the scroll
+ * padding source (`KeyboardInsetPadding`): a focused input inside a scroll
+ * container needs this much extra range to scroll above the IME. Fed on native
+ * by Keyboard show/hide events, on web by the same visual-viewport band as the
+ * chrome lift. Zero when nothing occludes the bottom.
+ */
+export const keyboardScrollInsetSv = makeMutable(0)
+
+/**
+ * Applies a keyboard height to the scroll padding inset. Native keyboard events
+ * can carry an unusable height (floating/undocked keyboards); the last valid
+ * height is kept instead of collapsing the padding.
  * @param height - Keyboard height reported by the native event.
  */
 const applyKeyboardHeight = (height: number) => {
   if (!Number.isFinite(height) || height < 0) return
 
-  keyboardBottomInsetSv.value = height
+  keyboardScrollInsetSv.value = height
 }
 
 const handleKeyboardShow = (event: KeyboardEvent) => {
@@ -45,24 +47,19 @@ const handleKeyboardShow = (event: KeyboardEvent) => {
 
 const handleKeyboardHide = () => applyKeyboardHeight(0)
 
-const getVisualViewportBottomBand = (): number => {
-  const viewport = window.visualViewport
-  if (!viewport) return 0
-
-  const band = Math.max(0, window.innerHeight - (viewport.height + viewport.offsetTop))
-
-  return band < MIN_LIFT_BAND ? 0 : band
-}
-
 const syncVisualViewportInset = () => {
-  keyboardBottomInsetSv.value = getVisualViewportBottomBand()
+  const band = getVisualViewportBottomBand()
+  keyboardBottomInsetSv.value = band
+  keyboardScrollInsetSv.value = band
 }
 
 /**
- * Lifts a floating chrome wrapper above the on-screen keyboard. Applied to the
- * outer wrapper of every bottom-chrome layer, so the islands track the keyboard
- * frame by frame instead of being covered by it. The lift collapses to zero
- * while the search route suppresses it (`setKeyboardLiftSuppressed`).
+ * Lifts a floating chrome wrapper above the on-screen occlusion. Applied to the
+ * outer wrapper of every bottom-chrome layer, so the islands track the browser
+ * keyboard/toolbar frame by frame instead of being covered by it. Native keeps
+ * `keyboardBottomInsetSv` at zero (the chrome stays parked at the bottom), and
+ * the lift also collapses to zero while the search route suppresses it
+ * (`setKeyboardLiftSuppressed`).
  *
  * An optional chrome-shift offset is composed into the SAME transform: a second
  * `translateY` style entry would replace the keyboard lift on the native/web
@@ -81,13 +78,14 @@ export const useKeyboardLiftStyle = (chromeShiftTranslateYSv?: SharedValue<numbe
   }))
 
 /**
- * Keeps `keyboardBottomInsetSv` in sync with the active bottom occlusion.
- * Mounted once at the app root, right above the bottom chrome, so the tab bar,
- * the search island and the mini player lift together.
+ * Keeps the bottom-occlusion shared values in sync. Mounted once at the app
+ * root, right above the bottom chrome.
  *
- * Native uses Keyboard show/hide events. Web syncs from visualViewport so iOS
- * browser toolbar/keyboard occlusion is compensated live; browsers without
- * visualViewport keep the current layout behavior.
+ * Native uses Keyboard show/hide events and only feeds the scroll padding
+ * (`keyboardScrollInsetSv`): the window keeps its height under the IME, and the
+ * chrome stays put. Web syncs both the chrome lift band and the scroll padding
+ * from visualViewport so iOS browser toolbar/keyboard occlusion is compensated
+ * live; browsers without visualViewport keep the current layout behavior.
  */
 export const useKeyboardBottomInsetSync = () => {
   useEffect(() => {
