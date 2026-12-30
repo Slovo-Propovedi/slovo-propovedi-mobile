@@ -2,6 +2,7 @@ import { requireNativeModule } from 'expo-modules-core'
 import {
   canRequestPackageInstalls,
   computeSha256,
+  getApplicationId,
   installApk,
   isApkInstallerAvailable,
   openInstallPermissionSettings,
@@ -27,6 +28,7 @@ const NATIVE_UNAVAILABLE_MESSAGE = '[apk-installer] Native module is not availab
 const createNativeModule = () => ({
   canRequestPackageInstalls: jest.fn(async () => false),
   computeSha256: jest.fn(async () => 'a'.repeat(64)),
+  getApplicationId: jest.fn(async () => 'ru.slovopropovedi'),
   installApk: jest.fn(async () => ({ status: 'success' as const })),
   openInstallPermissionSettings: jest.fn(async () => {}),
 })
@@ -84,5 +86,27 @@ describe('apk-installer JS boundary', () => {
     rejectNativeLookup()
 
     expect(() => computeSha256(APK_PATH)).toThrow(NATIVE_UNAVAILABLE_MESSAGE)
+  })
+
+  test('returns the installed application id from the native module', async () => {
+    const nativeModule = createNativeModule()
+    mockedRequireNativeModule.mockReturnValue(nativeModule)
+
+    await expect(getApplicationId()).resolves.toBe('ru.slovopropovedi')
+    expect(nativeModule.getApplicationId).toHaveBeenCalledTimes(1)
+  })
+
+  test('returns null for the application id when the module is absent', async () => {
+    rejectNativeLookup()
+
+    await expect(getApplicationId()).resolves.toBeNull()
+  })
+
+  test('returns null for the application id when the native call rejects', async () => {
+    const nativeModule = createNativeModule()
+    nativeModule.getApplicationId.mockRejectedValue(new Error('native failure'))
+    mockedRequireNativeModule.mockReturnValue(nativeModule)
+
+    await expect(getApplicationId()).resolves.toBeNull()
   })
 })
