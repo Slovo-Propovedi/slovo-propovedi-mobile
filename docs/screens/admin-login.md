@@ -23,7 +23,7 @@
 
 Enter на hardware-клавиатуре/web: в поле «Имя пользователя» (`returnKeyType='next'`) переводит фокус на «Пароль»; в поле «Пароль» (`returnKeyType='go'`) отправляет форму, если она валидна (та же проверка `canSubmit`, что и у кнопки).
 
-**Клавиатура:** контент получает клавиатурный паддинг (`KeyboardInsetPadding` по общему `keyboardBottomInsetSv` — в edge-to-edge Android окно не сжимается), жест по экрану скрывает клавиатуру (`keyboardDismissMode='on-drag'`), тапы по полям и кнопке «Войти» проходят сразу при поднятой клавиатуре (`keyboardShouldPersistTaps='handled'`). Авто-скролл к полю на фокус здесь не подключён: в портрете оба поля видны, в landscape поле остаётся под клавиатурой (см. [../debt.md](../debt.md)).
+**Клавиатура:** окно под IME не сжимается (`windowSoftInputMode=pan`), контент получает клавиатурный паддинг (`KeyboardInsetPadding` по общему `keyboardScrollInsetSv`), жест по экрану скрывает клавиатуру (`keyboardDismissMode='on-drag'`), тапы по полям и кнопке «Войти» проходят сразу при поднятой клавиатуре (`keyboardShouldPersistTaps='handled'`). Фокус-скролл подключён через общий хук `useKeyboardFieldScroll` (`src/shared/ui/form/lib/useKeyboardFieldScroll.ts`): `ScrollView` слушает `onScroll`/`onContentSizeChange`, `FormFieldScrollProvider` раздаёт `scrollFieldIntoView` полям `AdminLoginField`, и поле под фокусом прокручивается над клавиатурой после её появления (ручное измерение позиции + `scrollTo` на Android). Кнопка отправки вынесена в `AdminLoginSubmitButton.tsx`. После успешного входа клавиатура скрывается перед уходом на `/more` (`Keyboard.dismiss()`): следующий экран открывается без висящей поверх табов и плеера клавиатуры.
 
 ## Откуда данные
 

@@ -75,6 +75,8 @@ Web a11y: контейнер списка — `role=list`, строки — `rol
 
 ### Режим редактирования
 
+- **Клавиатура (поле «Строк» формы оформления):** окно под IME не сжимается (`windowSoftInputMode=pan`); drag-список обёрнут в `FormFieldScrollProvider` с хуком `useKeyboardFieldScroll` (offset берётся из `onScrollOffsetChange`), `KeyboardInsetPadding` в футере даёт диапазон прокрутки, `FormField` прокручивает поле над клавиатурой при фокусе. Прилипание бара к скроллу вынесено в `useMyPlaylistsBarCollapse` (`src/pages/my-playlists/lib/`).
+
 Двумя состояниями управляет локальный state `localOrderIds` (`null` — обычный режим; массив id —
 открытый режим). Представление — **админ-подобная форма** (шапка списка `MyPlaylistsEditHeader`):
 

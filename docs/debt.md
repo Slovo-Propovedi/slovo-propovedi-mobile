@@ -12,7 +12,6 @@
 
 ## Admin keyboard
 
-- [ ] **Авто-скролл-к-полю на фокус не подключён на raw-экранах админки.** `src/pages/admin-login/ui/AdminLoginScreen.tsx`, `src/pages/admin-invidious/ui/AdminInvidiousScreen.tsx`, `src/pages/admin-users/ui/AdminUsersScreen.tsx`, `src/pages/admin-sermons/ui/AdminSermonsScreen.tsx`, `src/pages/admin-playlists/ui/AdminPlaylistsScreen.tsx`, `src/pages/admin-covers/ui/AdminCoversScreen.tsx`, `src/pages/admin-flag-detail/ui/FlagOverridesList.tsx` — клавиатурный паддинг и `keyboardDismissMode='on-drag'` есть, но фокус поля не поднимает его над клавиатурой (механика `useFormFieldScroll` подключена только внутри `FormScrollView`). В портрете поля/шапки списков у верха экрана и видны, в landscape поле уходит под клавиатуру. Подключить фокус-скролл, когда понадобится landscape-поддержка этих экранов.
 - [ ] **Высота клавиатуры для скролл-механики дублируется.** `src/shared/ui/form/lib/useKeyboardHeightRef.ts` слушает `keyboardWillShow`/`keyboardDidShow`/`…Hide` и держит высоту в собственном ref, повторяя общий `keyboardBottomInsetSv` (`src/shared/ui/layout/lib/keyboardInset.ts`). Осознанный выбор: form-lib не тянет layout-shared-value. Унифицировать (читать `keyboardBottomInsetSv`) при следующей правке `FormScrollView`, если расхождение с реальной высотой начнёт проявляться.
 
 ## Audio player

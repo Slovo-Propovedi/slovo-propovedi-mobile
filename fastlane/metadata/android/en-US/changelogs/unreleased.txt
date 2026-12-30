@@ -1,0 +1,1 @@
+Keyboard: Android no longer resizes under the IME — content stays under it, mini player and tab bar stay at the bottom everywhere (login included), text inputs scroll the focused field into view. Bar morph: island and mini-player glass no snap-back or stale landing frame, search glass hands over without going bare, player content no longer jumps, admin login closes the keyboard.

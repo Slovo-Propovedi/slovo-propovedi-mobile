@@ -58,6 +58,8 @@
 
 ## Клавиатура и D-pad
 
+- **Клавиатура (поле названия):** окно под IME не сжимается (`windowSoftInputMode=pan`); drag-список обёрнут в `FormFieldScrollProvider` с хуком `useKeyboardFieldScroll` (offset берётся из `onScrollOffsetChange`), `KeyboardInsetPadding` в футере даёт диапазон прокрутки, а `FormField` названия прокручивает поле над клавиатурой при фокусе.
+
 ### Roving-список (web + TV)
 
 `usePlaylistEditDragFocus` (`src/pages/playlist-edit/lib/`) заводит список в общую модель
