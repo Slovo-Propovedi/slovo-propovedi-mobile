@@ -132,6 +132,38 @@ describe('useReleaseForegroundCheck', () => {
     expect(mockCheckForUpdateAction).not.toHaveBeenCalled()
   })
 
+  test('runs the release check immediately when returning to the foreground without a prior check', async () => {
+    await mount()
+    await setAppState('background')
+    await setAppState('active')
+
+    expect(mockCheckForUpdateAction).toHaveBeenCalledTimes(1)
+  })
+
+  test('runs the release check immediately when returning after the period elapsed in the background', async () => {
+    await mount()
+    await advance(PERIOD_MS)
+    expect(mockCheckForUpdateAction).toHaveBeenCalledTimes(1)
+
+    await setAppState('background')
+    await advance(PERIOD_MS * 2)
+    await setAppState('active')
+
+    expect(mockCheckForUpdateAction).toHaveBeenCalledTimes(2)
+  })
+
+  test('throttles the foreground resume check within the period', async () => {
+    await mount()
+    await advance(PERIOD_MS)
+    expect(mockCheckForUpdateAction).toHaveBeenCalledTimes(1)
+
+    await setAppState('background')
+    await setAppState('active')
+    await advance(1000)
+
+    expect(mockCheckForUpdateAction).toHaveBeenCalledTimes(1)
+  })
+
   test('clears the timer on unmount', async () => {
     const { unmount } = await mount()
 
