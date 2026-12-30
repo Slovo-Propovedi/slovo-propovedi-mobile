@@ -136,7 +136,8 @@ describe('createAudioInterruptionHandler fuse and manual authority (#80)', () =>
     }
   }
 
-  const tripFuse = () => driveOscillationPairs(8)
+  const FUSE_TRIP_CYCLES = 3
+  const tripFuse = () => driveOscillationPairs(FUSE_TRIP_CYCLES)
 
   beforeEach(() => {
     modules = loadFreshInterruptionModules()
@@ -156,25 +157,20 @@ describe('createAudioInterruptionHandler fuse and manual authority (#80)', () =>
     jest.restoreAllMocks()
   })
 
-  test('fuse trips at >=6 auto commands within 10s and ignores further events', async () => {
+  test('fuse trips on the 3rd completed pause/resume cycle within 10s and ignores further events', async () => {
     await tripFuse()
 
-    const pauseCallsAtTrip = pause.mock.calls.length
-    const playCallsAtTrip = play.mock.calls.length
-    const totalAutoCommands = pauseCallsAtTrip + playCallsAtTrip
-
-    expect(totalAutoCommands).toBeGreaterThanOrEqual(6)
-    expect(totalAutoCommands).toBeLessThan(16)
+    expect(pause).toHaveBeenCalledTimes(FUSE_TRIP_CYCLES)
+    expect(play).toHaveBeenCalledTimes(FUSE_TRIP_CYCLES)
     expect(modules.ctx.get(modules.pauseTypeAtom)).toBeNull()
     expect(modules.reportError).toHaveBeenCalledTimes(1)
-    expect(modules.reportError.mock.calls[0].join(' ')).toContain(
-      '[player] auto-resume fuse tripped',
-    )
+    expect(modules.reportError.mock.calls[0].join(' ')).toContain('Предохранитель авто-resume')
+    expect(modules.reportError.mock.calls[0].join(' ')).toContain('(3 за 10с)')
 
-    await driveOscillationPairs(10)
+    await driveOscillationPairs(5)
 
-    expect(pause).toHaveBeenCalledTimes(pauseCallsAtTrip)
-    expect(play).toHaveBeenCalledTimes(playCallsAtTrip)
+    expect(pause).toHaveBeenCalledTimes(FUSE_TRIP_CYCLES)
+    expect(play).toHaveBeenCalledTimes(FUSE_TRIP_CYCLES)
     expect(modules.ctx.get(modules.pauseTypeAtom)).toBeNull()
     expect(modules.reportError).toHaveBeenCalledTimes(1)
   })
@@ -197,6 +193,38 @@ describe('createAudioInterruptionHandler fuse and manual authority (#80)', () =>
 
     expect(play).toHaveBeenCalledTimes(playCallsAtTrip + 1)
     expect(modules.reportError).toHaveBeenCalledTimes(1)
+  })
+
+  test('pause-only bursts without a resume never trip the fuse', async () => {
+    for (let index = 0; index < 6; index += 1) {
+      handler(true)
+      await flushMicrotasksNow()
+    }
+
+    expect(pause).toHaveBeenCalledTimes(6)
+    expect(play).not.toHaveBeenCalled()
+    expect(modules.reportError).not.toHaveBeenCalled()
+
+    handler(false)
+    await flushMicrotasksNow()
+
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(modules.reportError).not.toHaveBeenCalled()
+  })
+
+  test('three pause/resume cycles spread over >10s never trip the fuse', async () => {
+    for (let index = 0; index < 3; index += 1) {
+      handler(true)
+      await flushMicrotasksNow()
+      nowMs += 6_000
+      handler(false)
+      await flushMicrotasksNow()
+    }
+
+    expect(pause).toHaveBeenCalledTimes(3)
+    expect(play).toHaveBeenCalledTimes(3)
+    expect(modules.reportError).not.toHaveBeenCalled()
+    expect(modules.ctx.get(modules.pauseTypeAtom)).toBeNull()
   })
 
   test('manual pauseType suppresses the pause callback and does not arm auto-resume', async () => {

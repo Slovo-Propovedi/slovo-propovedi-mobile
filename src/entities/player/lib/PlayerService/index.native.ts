@@ -102,8 +102,10 @@ export class PlayerService {
   public stop = async (): Promise<void> => {
     // Suppress the post-stop playing→false edge: it must not re-arm auto-pause.
     this.statusMuted = true
-    await playbackController.stop(playlistEngine.getPlaylist())
+    // Disarm before the async stop: the native seekTo(0) round-trip opens a
+    // window where an AUDIOFOCUS_GAIN could otherwise resume playback.
     disarmResumeIntent()
+    await playbackController.stop(playlistEngine.getPlaylist())
   }
 
   public unload = async (): Promise<void> => {

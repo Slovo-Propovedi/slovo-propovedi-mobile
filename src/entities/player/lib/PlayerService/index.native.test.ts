@@ -1,6 +1,5 @@
 import { type AudioPlaylist } from 'expo-audio'
 import { ctx } from 'shared/lib/reatom-ctx'
-import { reportError } from 'shared/model/error-dialog'
 import {
   currentAudioAtom,
   currentPlaylistAtom,
@@ -372,23 +371,57 @@ describe('PlayerService disarmResume on manual pause/stop (#80)', () => {
     expect(mockedEngine.disarmResume).toHaveBeenCalledTimes(1)
   })
 
-  // Runs last in this file: the warn-once flag is module-level state.
-  test('old native binary (disarmResume throws) warns once per session and never reports an error', async () => {
-    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const absentMethodError = new TypeError('playlist.disarmResume is not a function')
+  test('stop() disarms before waiting for the controller stop', async () => {
+    const callOrder: string[] = []
     mockedEngine.disarmResume.mockImplementation(() => {
-      throw absentMethodError
+      callOrder.push('disarm')
+    })
+    jest.spyOn(playbackController, 'stop').mockImplementation(async () => {
+      callOrder.push('stop')
     })
 
-    await playerService.pause()
-    await playerService.pause()
-    await playerService.pause('auto')
+    await playerService.stop()
 
-    expect(warnSpy).toHaveBeenCalledTimes(1)
-    expect(warnSpy).toHaveBeenCalledWith(
-      '[player] disarmResume unavailable (old native binary?) — resume intent stays armed',
-      absentMethodError.message,
-    )
-    expect(jest.mocked(reportError)).not.toHaveBeenCalled()
+    expect(callOrder).toEqual(['disarm', 'stop'])
+  })
+
+  test('stop() disarms even when the controller stop rejects', async () => {
+    jest.spyOn(playbackController, 'stop').mockRejectedValue(new Error('stop failed'))
+
+    await expect(playerService.stop()).rejects.toThrow('stop failed')
+
+    expect(mockedEngine.disarmResume).toHaveBeenCalledTimes(1)
+  })
+
+  test('old native binary (disarmResume throws) warns once per session and never reports an error', async () => {
+    await jest.isolateModulesAsync(async () => {
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const absentMethodError = new TypeError('playlist.disarmResume is not a function')
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- fresh registry isolates the warn-once flag
+      const freshEngine = require('./native/PlaylistEngine').playlistEngine
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- fresh registry isolates the warn-once flag
+      const freshController = require('./native/PlaybackController').playbackController
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- fresh registry isolates the warn-once flag
+      const freshService = require('./index.native').playerService
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- fresh registry isolates the warn-once flag
+      const freshReportError = require('shared/model/error-dialog').reportError
+
+      freshEngine.getPlaylist.mockReturnValue(createPlaylistStub())
+      freshEngine.disarmResume.mockImplementation(() => {
+        throw absentMethodError
+      })
+      jest.spyOn(freshController, 'pause').mockResolvedValue(undefined)
+
+      await freshService.pause()
+      await freshService.pause()
+      await freshService.pause('auto')
+
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[player] disarmResume unavailable (old native binary?) — resume intent stays armed',
+        absentMethodError.message,
+      )
+      expect(freshReportError).not.toHaveBeenCalled()
+    })
   })
 })

@@ -1,5 +1,6 @@
 import { ctx } from 'shared/lib/reatom-ctx'
 import { positionAtom } from '../../../model'
+import { pauseTypeAtom } from '../../../pauseType'
 import { resumeWithSourceSwap } from './resumeWithSourceSwap'
 
 const AUDIO_URL = 'https://example.com/audio.mp3'
@@ -37,6 +38,7 @@ describe('resumeWithSourceSwap', () => {
     jest.clearAllMocks()
     jest.spyOn(console, 'error').mockImplementation(() => {})
     positionAtom(ctx, 0)
+    pauseTypeAtom(ctx, null)
     mockGetCachedUri.mockResolvedValue(null)
     mockGetCurrentIndex.mockReturnValue(-1)
     mockGetStatus.mockReturnValue({ isPlaying: false })
@@ -182,6 +184,21 @@ describe('resumeWithSourceSwap', () => {
     expect(mockGetCachedUri).toHaveBeenCalledWith(ENGINE_URL)
     expect(player.swapSource).not.toHaveBeenCalled()
     expect(player.play).toHaveBeenCalledTimes(1)
+  })
+
+  test('swap branch clears pauseType after a successful play (closing edge is suppressed)', async () => {
+    const player = createPlayerStub()
+    mockGetCachedUri.mockResolvedValue(CACHED_URI)
+    player.getCurrentSourceUri.mockReturnValue(AUDIO_URL)
+    pauseTypeAtom(ctx, 'manual')
+
+    await resumeWithSourceSwap(player, AUDIO_URL)
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(player.swapSource).toHaveBeenCalledTimes(1)
+    expect(player.play).toHaveBeenCalledTimes(1)
+    expect(ctx.get(pauseTypeAtom)).toBeNull()
   })
 
   // Disabling sermon caching wipes the cache directory under the running queue,

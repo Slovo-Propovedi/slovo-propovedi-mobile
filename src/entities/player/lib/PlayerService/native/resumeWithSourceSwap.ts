@@ -1,6 +1,7 @@
 import { audioCacheService, PART_SUFFIX } from 'entities/offline-cache/@x/player'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { positionAtom } from '../../../model'
+import { setPauseTypeAction } from '../../../pauseType'
 import { playlistEngine } from './PlaylistEngine'
 import { markSourceSwapInFlight } from './playlistStatusHandler'
 import { resolveEngineAudioUrl } from './resolveEngineAudioUrl'
@@ -47,7 +48,10 @@ const runResumeWithSourceSwap = async (
 
   markSourceSwapInFlight()
   await player.swapSource(cachedUri ?? audioUrl, ctx.get(positionAtom))
-  return player.play()
+  await player.play()
+  // The settled playing:true edge closes the swap window but is suppressed in
+  // playlistStatusHandler, so the interruption handler never clears pauseType.
+  void setPauseTypeAction(ctx, null)
 }
 
 let inFlightResume: null | Promise<void> = null

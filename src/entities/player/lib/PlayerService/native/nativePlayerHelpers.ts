@@ -10,17 +10,17 @@ interface InterruptionCallbacks {
 }
 
 const FUSE_WINDOW_MS = 10_000
-const FUSE_TRIP_THRESHOLD = 6
+const FUSE_TRIP_THRESHOLD = 3
 const FUSE_RESET_QUIET_MS = 30_000
 
-const FUSE_TRIP_MESSAGE = `[player] auto-resume fuse tripped (oscillation guard): ${FUSE_TRIP_THRESHOLD}+ auto commands in ${FUSE_WINDOW_MS / 1000}s — ignoring interruption events until quiet`
+const FUSE_TRIP_MESSAGE = `Предохранитель авто-resume: слишком частые циклы пауза/возобновление (${FUSE_TRIP_THRESHOLD} за ${FUSE_WINDOW_MS / 1000}с) — обработка прерываний приостановлена до тишины ${FUSE_RESET_QUIET_MS / 1000}с`
 
 // Session-wide telemetry guard: report the fuse trip once, even if it re-trips later.
 let fuseReportedThisSession = false
 
 export const createAudioInterruptionHandler = (callbacks: InterruptionCallbacks) => {
   let wasPlayingBeforeInterruption = false
-  let autoCommandTimestamps: number[] = []
+  let cycleTimestamps: number[] = []
   let tripped = false
   let lastEventTime = 0
 
@@ -31,20 +31,20 @@ export const createAudioInterruptionHandler = (callbacks: InterruptionCallbacks)
     if (fuseReportedThisSession) return
     fuseReportedThisSession = true
     reportError(
-      new Error(`auto-command timestamps count: ${autoCommandTimestamps.length + 1}`),
+      new Error(`pause/resume cycles in window: ${cycleTimestamps.length}`),
       FUSE_TRIP_MESSAGE,
     )
   }
 
-  const runAutoCommand = (command: () => void): void => {
+  // The fuse counts completed pause→resume cycles: a cycle is recorded when an
+  // auto-resume is dispatched. Pause-only bursts (the engine is already stopped,
+  // so there is no loop) never grow the count.
+  const runAutoResume = (resume: () => void): void => {
     const now = Date.now()
-    autoCommandTimestamps = autoCommandTimestamps.filter(ts => now - ts < FUSE_WINDOW_MS)
-    if (autoCommandTimestamps.length >= FUSE_TRIP_THRESHOLD) {
-      tripFuse()
-      return
-    }
-    autoCommandTimestamps.push(now)
-    command()
+    cycleTimestamps = cycleTimestamps.filter(ts => now - ts < FUSE_WINDOW_MS)
+    cycleTimestamps.push(now)
+    resume()
+    if (cycleTimestamps.length >= FUSE_TRIP_THRESHOLD) tripFuse()
   }
 
   // Interruption edges come from playlistStatusHandler playing transitions.
@@ -52,8 +52,9 @@ export const createAudioInterruptionHandler = (callbacks: InterruptionCallbacks)
   // never turned into pause('auto') and never arms auto-resume (#80). The marker
   // clears on the next unsuppressed playing:true edge (playback actually resumed,
   // user-initiated or native) so later system interruptions work again. Source-swap
-  // and auto-advance transients never emit edges, so they cannot clear it.
-  // The circuit-breaker fuse bounds auto pause/play bursts; manual user commands
+  // and auto-advance transients never emit edges, so they cannot clear it; the
+  // swap branch of resumeWithSourceSwap clears pauseType itself after play().
+  // The circuit-breaker fuse bounds auto pause/resume cycles; manual user commands
   // do not flow through this handler and therefore bypass the fuse.
   return (isInterrupted: boolean): void => {
     const now = Date.now()
@@ -63,7 +64,7 @@ export const createAudioInterruptionHandler = (callbacks: InterruptionCallbacks)
         return
       }
       tripped = false
-      autoCommandTimestamps = []
+      cycleTimestamps = []
     }
     lastEventTime = now
 
@@ -79,14 +80,12 @@ export const createAudioInterruptionHandler = (callbacks: InterruptionCallbacks)
       }
 
       wasPlayingBeforeInterruption = true
-      runAutoCommand(() => {
-        void callbacks.pause('auto')
-      })
+      void callbacks.pause('auto')
       return
     }
 
     if (ctx.get(pauseTypeAtom) === 'auto' && wasPlayingBeforeInterruption)
-      runAutoCommand(() => {
+      runAutoResume(() => {
         void callbacks.play()
       })
 
