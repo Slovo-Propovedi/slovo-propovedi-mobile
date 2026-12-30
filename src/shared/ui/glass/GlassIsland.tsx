@@ -24,6 +24,7 @@ export const GlassIsland = forwardRef<ViewInstance, GlassIslandProps>((props, re
     accessibilityLabel,
     accessibilityRole,
     animatedStyle,
+    blurSize,
     blurTarget,
     children,
     focusable,
@@ -49,6 +50,7 @@ export const GlassIsland = forwardRef<ViewInstance, GlassIslandProps>((props, re
     <GlassSurface
       radius={radius}
       isLight={isLight}
+      blurSize={blurSize}
       blurTarget={blurTarget}
       key={isLight ? 'light' : 'dark'}
     />

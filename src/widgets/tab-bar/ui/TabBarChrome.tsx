@@ -15,6 +15,7 @@ interface TabBarChromeProps {
   isArrowHintEnabled: boolean
   isFocused: boolean
   islandAnimatedStyle: ComponentProps<typeof GlassIsland>['animatedStyle']
+  islandBlurSize: ComponentProps<typeof GlassIsland>['blurSize']
   islandContent: ReactNode
   isLight: boolean
   isWide: boolean
@@ -31,6 +32,7 @@ export const TabBarChrome = ({
   isArrowHintEnabled,
   isFocused,
   islandAnimatedStyle,
+  islandBlurSize,
   islandContent,
   isLight,
   isWide,
@@ -78,6 +80,7 @@ export const TabBarChrome = ({
         <GlassIsland
           isLight={isLight}
           ref={markTabbarContent}
+          blurSize={islandBlurSize}
           animatedStyle={islandAnimatedStyle}
           pointerEvents={isFocused ? 'none' : 'box-none'}
           hostStyle={[styles.floatingIsland, isWide && styles.floatingIslandElevated]}

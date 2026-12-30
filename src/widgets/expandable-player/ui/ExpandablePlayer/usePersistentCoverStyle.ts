@@ -15,7 +15,6 @@ import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { headerControlTop } from '../FullscreenContent/expandedControlsStyles'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
-import { useExpandFlightDerived } from './expandFlightDerivedContext'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 import { getQueueCoverLocalPose } from './queueCoverPose'
 import { useQueueClipWindowStyle } from './useQueueClipWindowStyle'
@@ -49,7 +48,6 @@ export const usePersistentCoverStyle = ({
   const reducedMotion = useReducedMotion()
   const [showDetails] = useAtom(showDetailsAtom)
   const channels = useExpandFlightGeometry()
-  const derivedFlight = useExpandFlightDerived()
   // Shared values only: driver objects carry the Reatom atom Worklets freezes.
   const { focusProgress, pillShift } = usePillTuckDrivers(tabBarHeight)
   const middleArea = getFullscreenMiddleArea(
@@ -70,7 +68,7 @@ export const usePersistentCoverStyle = ({
   const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop, morphProgress, progress)
 
   const poseStyle = useAnimatedStyle(() => {
-    const flight = derivedFlight?.value.artwork ?? getExpandArtworkFlightFromChannels(channels)
+    const flight = getExpandArtworkFlightFromChannels(channels)
     const p = progress.value
     const tuckY = getPillTuckScreenY(focusProgress.value, pillShift.value, p)
     const clip = getQueueClipWindow({

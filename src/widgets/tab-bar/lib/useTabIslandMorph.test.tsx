@@ -218,4 +218,57 @@ describe('useTabIslandMorph', () => {
     expect(result.current.restingIslandStyle.width).toBe(TAB_BAR_ISLAND_HEIGHT)
     expect(countActiveMorphFrames()).toBe(0)
   })
+
+  test('rides the pill glass bar-morph clock on the island height axis', async () => {
+    const ctx = createCtx()
+    const { result } = await renderHookWithProviders(() => useTabIslandMorph(MORPH_INPUT), { ctx })
+
+    // The island height/inset axis and the pill glass (barProgress channel) are
+    // the same one-line driver value, and during a bar collapse the shape axis
+    // is frame-synced with it (same duration, same frame clock) — one source
+    // for the island and pill glass on the shared bar-morph terms.
+    expect(result.current.oneLineProgress).toBe(oneLineBarMorphDriver.progress)
+    await act(async () => {
+      setBarCollapsed(ctx, true)
+    })
+    for (let frame = 0; frame < 4; frame++) {
+      await act(async () => {
+        advanceMorphFrames(1, 50)
+      })
+      expect(oneLineBarMorphDriver.progress.value).toBe(tabIslandMorphDriver.progress.value)
+    }
+  })
+
+  test('morphs true per-frame island sizes while the blur band stays fixed', async () => {
+    const ctx = createCtx()
+    const { result } = await renderHookWithProviders(() => useTabIslandMorph(MORPH_INPUT), { ctx })
+    const expandedWidth =
+      Math.min(MORPH_INPUT.baseWidth, CONTENT_COLUMN_WIDTH) - BAR_SIDE_INSET_EXPANDED * 2
+    const fixedBand = { height: TAB_BAR_ISLAND_HEIGHT_EXPANDED, width: expandedWidth }
+
+    expect(result.current.blurSize).toEqual(fixedBand)
+
+    await act(async () => {
+      setBarCollapsed(ctx, true)
+    })
+    for (let frame = 0; frame < 4; frame++) {
+      await act(async () => {
+        advanceMorphFrames(1, 50)
+      })
+      const live = result.current.islandStyle as unknown as {
+        height: number
+        transform?: unknown
+        width: number
+      }
+
+      // True layout geometry (real width/height) at every frame — no scale
+      // distortion on the island; the fixed blur band still covers the live
+      // island so the BlurView never resizes.
+      expect(live.width).toBeGreaterThanOrEqual(live.height)
+      expect(live).not.toHaveProperty('transform')
+      expect(fixedBand.width).toBeGreaterThanOrEqual(live.width)
+      expect(fixedBand.height).toBeGreaterThanOrEqual(live.height)
+      expect(result.current.blurSize).toEqual(fixedBand)
+    }
+  })
 })

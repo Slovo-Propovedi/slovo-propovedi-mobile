@@ -12,6 +12,11 @@ export interface GlassIslandProps {
   /** Role of the pressable host (default 'button'); pass 'link' on web when it contains a button. */
   accessibilityRole?: PressableButtonProps['accessibilityRole']
   animatedStyle?: StyleProp<AnimatedStyle<ViewStyle>>
+  /**
+   * Fixed blur-band box of the glass surface (see `GlassSurface`): passed by
+   * shells that resize per frame so the BlurView never resizes mid-morph.
+   */
+  blurSize?: { height: number; width: number }
   /** Explicit backdrop; `undefined` inherits the provider, `null` opts out of it. */
   blurTarget?: BlurTargetRef | null
   children: ReactNode

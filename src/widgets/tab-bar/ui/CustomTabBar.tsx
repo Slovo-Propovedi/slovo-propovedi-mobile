@@ -52,7 +52,6 @@ export const CustomTabBar = ({
     islandStyle,
     oneLineProgress,
     progress,
-    restingContentStyle,
     restingIslandStyle,
   } = morph
   const { motion, motionFor, requestTravel, resting } = useCapsuleTravel({
@@ -86,6 +85,7 @@ export const CustomTabBar = ({
       isLight={isLight}
       isFocused={isFocused}
       arrowGroup={arrowGroup}
+      islandBlurSize={morph.blurSize}
       isArrowHintEnabled={!isCollapsed}
       islandAnimatedStyle={[islandStyle, restingIslandStyle]}
       rowStyle={getIslandsRowStyle(isWide, bottomPadding, layoutBaseWidth, rowInsets)}
@@ -122,7 +122,7 @@ export const CustomTabBar = ({
           settledOneLine={morph.settledOneLine}
           settledCollapsed={morph.settledCollapsed}
           expandedSearchWidth={expandedSearchWidth}
-          restingContentStyle={restingContentStyle}
+          restingContentStyle={morph.restingContentStyle}
         />
       }
     />

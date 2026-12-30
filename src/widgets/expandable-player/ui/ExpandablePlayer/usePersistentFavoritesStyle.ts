@@ -10,7 +10,6 @@ import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queueP
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { headerControlTop } from '../FullscreenContent/expandedControlsStyles'
 import { getExpandFavoritesPose } from './expandFavoritesPose'
-import { useExpandFlightDerived } from './expandFlightDerivedContext'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
 import { useQueueClipWindowStyle } from './useQueueClipWindowStyle'
 
@@ -40,7 +39,6 @@ export const usePersistentFavoritesStyle = ({
   const bottomPadding = useBarBottomPadding()
   const reducedMotion = useReducedMotion()
   const channels = useExpandFlightGeometry()
-  const derivedFlight = useExpandFlightDerived()
   const fullRect = getFullscreenFavoritesRect({
     fontScale,
     fullScreenHeight: windowHeight,
@@ -55,7 +53,7 @@ export const usePersistentFavoritesStyle = ({
   const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop, morphProgress, progress)
   const poseStyle = useAnimatedStyle(() => {
     const p = progress.value
-    const titleFlight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
+    const titleFlight = getExpandTitleFlightFromChannels(channels)
     const expandPose = getExpandFavoritesPose(p, titleFlight, channels, reducedMotion)
     const opacity = p <= 0 ? 0 : expandPose.opacity
     const q = morphProgress.value

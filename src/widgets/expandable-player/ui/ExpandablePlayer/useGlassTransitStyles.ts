@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react'
 import { type ViewStyle } from 'react-native'
 import {
   type AnimatedStyle,
@@ -53,6 +54,15 @@ export const useGlassTransitStyles = ({
   const baseRadius = useSharedValue(asNumber(restingGlassStyle.borderTopLeftRadius))
   const baseTop = useSharedValue(asNumber(restingGlassStyle.top))
   const baseWidth = useSharedValue(asNumber(restingGlassStyle.width))
+  // Heal tick: a React commit re-applies the settled shadow-tree style (the
+  // previous bar pose while the morph runs) and drops the animated transform;
+  // re-running the worklets after every commit re-asserts the live base and
+  // transform over it (same pre-paint heal contract as Issue #63).
+  const reapplyTick = useSharedValue(0)
+
+  useLayoutEffect(() => {
+    reapplyTick.value += 1
+  })
 
   useAnimatedReaction(
     () => {
@@ -74,8 +84,9 @@ export const useGlassTransitStyles = ({
     [channels, progress],
   )
 
-  // Static base layout: runs only when the base pose changes.
+  // Static base layout: runs only when the base pose changes (or on a commit heal tick).
   const baseLayoutStyle = useAnimatedStyle(() => {
+    void reapplyTick.value
     const radius = baseRadius.value
 
     return {
@@ -91,6 +102,7 @@ export const useGlassTransitStyles = ({
   })
   // Per-frame transit: compositor transform only.
   const transitStyle = useAnimatedStyle(() => {
+    void reapplyTick.value
     const p = progress.value
     const rect = getFlightSheetRect(p, channels)
     const width = baseWidth.value

@@ -12,7 +12,6 @@ import { usePillTuckDrivers } from '../../lib/usePillTuckDrivers'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
-import { useExpandFlightDerived } from './expandFlightDerivedContext'
 import { getTransportIconColorProgress } from './expandTransportColor'
 import { getLocalExpandTransportPose, getTransportSlotStyle } from './expandTransportLocalPose'
 import { getExpandTransportFlightFromChannels } from './getExpandTransportFlightFromChannels'
@@ -41,7 +40,6 @@ export const usePersistentTransportStyle = ({
   const bottomPadding = useBarBottomPadding()
   const reducedMotion = useReducedMotion()
   const channels = useExpandFlightGeometry()
-  const derivedFlight = useExpandFlightDerived()
   const { focusProgress, pillShift } = usePillTuckDrivers(tabBarHeight)
   const fullScreenHeight = windowHeight
   const fullscreen = getFullscreenTransportGeometry({
@@ -52,7 +50,7 @@ export const usePersistentTransportStyle = ({
     screenWidth: windowWidth,
   })
   const localPose = useDerivedValue(() => {
-    const flight = derivedFlight?.value.transport ?? getExpandTransportFlightFromChannels(channels)
+    const flight = getExpandTransportFlightFromChannels(channels)
     const p = progress.value
     const tuckY = getPillTuckScreenY(focusProgress.value, pillShift.value, p)
 

@@ -144,6 +144,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     '../ui/ExpandablePlayer/getExpandTransportFlightFromChannels.ts',
     ['compactMiniPose', 'wideMiniPose', 'getExpandTransportFlightFromChannels'],
   ],
+  ['../ui/ExpandablePlayer/getMiniContentRightInset.ts', ['getMiniContentRightInset']],
   ['../../../shared/ui/theme/withAlpha.ts', ['parseHex', 'parseRgb', 'parseColor', 'withAlpha']],
   ['../../../pages/admin-cover-edit/lib/zoomGestures.ts', ['clampScale']],
 ]

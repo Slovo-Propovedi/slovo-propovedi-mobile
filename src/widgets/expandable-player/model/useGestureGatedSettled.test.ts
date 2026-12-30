@@ -30,7 +30,10 @@ describe('useGestureGatedSettled', () => {
     )
 
     expect(result.current).toBe(false)
-    setExpandGestureActive(true)
+    await act(async () => {
+      setExpandGestureActive(true)
+      reaction?.(true, false)
+    })
     await rerender({ settled: true })
     // A bar morph settling mid-drag must not re-assert the resting styles.
     expect(result.current).toBe(false)

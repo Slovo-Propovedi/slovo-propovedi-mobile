@@ -1,10 +1,18 @@
 import { getSearchIslandGeometry } from 'widgets/search-island/@x/morph'
-import { BAR_SIDE_INSET_EXPANDED, CONTENT_COLUMN_WIDTH, getColumnSideInset } from 'shared/ui/layout'
+import {
+  BAR_SIDE_INSET_EXPANDED,
+  CONTENT_COLUMN_WIDTH,
+  getBarSideInset,
+  getColumnSideInset,
+} from 'shared/ui/layout'
 import { clampProgress, getIslandHeight, interpolateSize } from './getIslandMath'
 import { ISLAND_CONTENT_PADDING_HORIZONTAL } from './getIslandStyle'
+import { getSearchGlassOpacity } from './getSearchGlassOpacity'
 
 interface SearchButtonGeometry {
   bottom: number
+  /** Opacity of the button's OWN glass, handed over from the island glass. */
+  glassOpacity: number
   height: number
   left: number
   /** Inset from the centred column's right edge (the native host's frame). */
@@ -15,6 +23,8 @@ interface SearchButtonGeometry {
 interface SearchButtonGeometryInput {
   /** Chrome content width the slots are sized from; defaults to `screenWidth`. */
   contentWidth?: number
+  /** Expanded width of the whole tab island (its glass silhouette). */
+  expandedIslandWidth: number
   /** Expanded width of the search slot inside the compact island. */
   expandedSearchWidth: number
   /** Expanded width of one routed tab slot (the search slot trails them). */
@@ -40,6 +50,7 @@ interface SearchButtonGeometryInput {
  *
  * Worklet-safe: called from the moving button's animated style.
  * @param input - Layout anchors, morph axes and screen geometry.
+ * @param input.expandedIslandWidth - Expanded width of the whole tab island.
  * @param input.expandedSearchWidth - Expanded width of the search slot.
  * @param input.expandedTabWidth - Expanded width of one routed tab slot.
  * @param input.contentWidth - Width the slots are sized from; defaults to `screenWidth`.
@@ -51,6 +62,7 @@ interface SearchButtonGeometryInput {
  */
 export const getSearchButtonGeometry = ({
   contentWidth,
+  expandedIslandWidth,
   expandedSearchWidth,
   expandedTabWidth,
   oneLineProgress,
@@ -85,9 +97,25 @@ export const getSearchButtonGeometry = ({
   const height = interpolateSize(slotHeight, circle.height, separation)
   const left = interpolateSize(slotLeft, circle.left, separation)
   const width = interpolateSize(expandedSearchWidth, circle.width, separation)
+  // HOLD-then-FADE handover (see getSearchGlassOpacity): fully opaque while
+  // the island sweeps at most 70% of the button, then a short tail fade to
+  // transparent at full coverage; collapse runs the same curve in reverse, so
+  // its fade-in starts at the first uncovered sliver (never a bare sliver).
+  const islandWidth = interpolateSize(expandedIslandWidth, slotHeight, separation)
+  const islandRight = getBarSideInset(oneLine) + islandWidth
+  const buttonLeft = left - rowLeft
+  const buttonRight = buttonLeft + width
+  const coverage =
+    width > 0
+      ? clampProgress((islandRight - buttonLeft) / width)
+      : islandRight >= buttonRight
+        ? 1
+        : 0
+  const glassOpacity = getSearchGlassOpacity(coverage)
 
   return {
     bottom: circle.bottom,
+    glassOpacity,
     height,
     left,
     // Right inset inside the centred column: the native host IS that column, so

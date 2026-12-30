@@ -32,6 +32,7 @@ describe('useSearchSeparation', () => {
       heightChannel = tabBarHeight
       const { buttonStyle } = useSearchSeparation({
         contentWidth: createChannel(390),
+        expandedIslandWidth: createChannel(340),
         expandedSearchWidth: createChannel(80),
         expandedTabWidth: createChannel(80),
         oneLineProgress: createChannel(1),

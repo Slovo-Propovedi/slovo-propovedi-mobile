@@ -5,7 +5,6 @@ import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
 import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
-import { type ExpandFlightGeometries } from './expandFlightDerivedContext'
 import { getLocalQueueTitlePose } from './expandQueueTitleLocalPose'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
 
@@ -17,7 +16,6 @@ import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChan
  * @param input - Shared channels, cached flights and progress/geometry inputs.
  * @param input.channels - Shared pre-paint window geometry channels.
  * @param input.clipTop - Panel clip edge in container-local dp.
- * @param input.derivedFlight - Cached channel-derived flights, when provided.
  * @param input.isQueueSurface - Whether the queue surface is mounted in list mode.
  * @param input.morphProgress - Queue morph progress (0 = cover, 1 = list).
  * @param input.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
@@ -28,7 +26,6 @@ import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChan
 export const useTitleQueuePose = ({
   channels,
   clipTop,
-  derivedFlight,
   isQueueSurface,
   morphProgress,
   progress,
@@ -38,7 +35,6 @@ export const useTitleQueuePose = ({
 }: {
   channels: ExpandFlightGeometry
   clipTop: number
-  derivedFlight: { value: ExpandFlightGeometries } | null
   isQueueSurface: boolean
   morphProgress: SharedValue<number>
   progress: SharedValue<number>
@@ -47,7 +43,7 @@ export const useTitleQueuePose = ({
   tuckPillShift: SharedValue<number>
 }) =>
   useDerivedValue(() => {
-    const flight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
+    const flight = getExpandTitleFlightFromChannels(channels)
     const p = progress.value
     const q = morphProgress.value
     const clip = getQueueClipWindow({

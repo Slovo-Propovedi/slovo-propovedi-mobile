@@ -5,10 +5,10 @@ import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { type ExpandTransportFlight, type ExpandTransportSlot } from './expandTransportFlight.types'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
 import { getFullscreenTransportGeometry } from './getFullscreenTransportGeometry'
+import { getMiniContentRightInset } from './getMiniContentRightInset'
 import {
   MINI_ARTWORK_SIZE,
   MINI_CONTENT_SIDE_INSET,
-  MINI_EXPANDED_TRANSPORT_RIGHT_INSET,
   MINI_PLAY_GLYPH_SIZE,
   MINI_WIDE_CONTROL_GAP,
 } from './miniStyles'
@@ -30,8 +30,7 @@ const compactMiniPose = (
   pill: MiniPill,
 ): ExpandTransportFlight['mini'] => {
   'worklet'
-  const collapsed = channels.barProgress.value >= 0.5
-  const paddingRight = collapsed ? MINI_CONTENT_SIDE_INSET : MINI_EXPANDED_TRANSPORT_RIGHT_INSET
+  const paddingRight = getMiniContentRightInset(channels.barProgress.value)
   const expandWidth = channels.nonTouch ? MINI_ARTWORK_SIZE + INDENTS.lowest : 0
   const centerX = pill.left + pill.width - paddingRight - expandWidth - MINI_ARTWORK_SIZE / 2
   const centerY = pill.top + pill.height / 2

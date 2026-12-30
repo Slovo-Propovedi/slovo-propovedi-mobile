@@ -23,6 +23,7 @@ const SLOT_LEFT =
 
 const geometry = (separation: number, oneLineProgress: number) =>
   getSearchButtonGeometry({
+    expandedIslandWidth: ROW_CONTENT_WIDTH,
     expandedSearchWidth: SLOT_WIDTH,
     expandedTabWidth: SLOT_WIDTH,
     oneLineProgress,
@@ -91,6 +92,7 @@ describe('getSearchButtonGeometry compact position contract', () => {
   test('a rotated 844x390 window keeps the circle on the 390 column right inner edge', () => {
     const circle = getSearchButtonGeometry({
       contentWidth: 390,
+      expandedIslandWidth: 340,
       expandedSearchWidth: SLOT_WIDTH,
       expandedTabWidth: SLOT_WIDTH,
       oneLineProgress: 1,

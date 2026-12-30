@@ -23,6 +23,8 @@ const SEARCH_TARGET_ID = 'listen.search-toggle'
 const SEARCH_LABEL = 'Поиск'
 
 interface SearchButtonMorph {
+  /** Expanded width of the whole tab island (its glass silhouette). */
+  expandedIslandWidth: number
   expandedSearchWidth: number
   expandedTabWidth: number
   /** Live collapse flag: gates the collapsed-tap haptic. */
@@ -35,9 +37,8 @@ interface SearchButtonMorph {
 
 // The compact search affordance. One element travels between the in-island
 // search slot and the separate circle: as the tab island folds, the button
-// TEARS OFF (rightwards/shrinking while its own glass fades in over the island's
-// glass); expanding glues it back (the glass fades out as it merges). Re-parented
-// to the row layer so it can leave the island's clipping content.
+// TEARS OFF (rightwards/shrinking), takes over the substrate the moment the
+// island uncovers it; expanding glues it back into the island's clipping content.
 export const TabBarSearchButton = ({
   arrowGroup,
   capsuleMotion,
@@ -56,7 +57,6 @@ export const TabBarSearchButton = ({
   /** Visible routed tabs before the search slot. */
   routeCount: number
 }) => {
-  const { expandedSearchWidth, expandedTabWidth, isCollapsed, oneLineProgress, progress } = morph
   const dpadFocus = arrowGroup.getItemDpadFocus(routeCount)
   const itemRef = arrowGroup.getItemRef(routeCount)
   const { width: screenWidth } = useWindowDimensions()
@@ -67,8 +67,9 @@ export const TabBarSearchButton = ({
   const baseWidth = useLayoutBaseWidth()
   // The button's rect is derived from the window at render; the animated style
   // reads pre-paint channels so a real resize never animates the previous width.
-  const expandedSearchWidthShared = useLayoutEffectSharedValue(expandedSearchWidth)
-  const expandedTabWidthShared = useLayoutEffectSharedValue(expandedTabWidth)
+  const expandedIslandWidthShared = useLayoutEffectSharedValue(morph.expandedIslandWidth)
+  const expandedSearchWidthShared = useLayoutEffectSharedValue(morph.expandedSearchWidth)
+  const expandedTabWidthShared = useLayoutEffectSharedValue(morph.expandedTabWidth)
   const contentWidthShared = useLayoutEffectSharedValue(baseWidth)
   const screenWidthShared = useLayoutEffectSharedValue(screenWidth)
   const { isLight } = useTheme()
@@ -81,12 +82,13 @@ export const TabBarSearchButton = ({
   const openSearch = useOpenSearch()
   const { buttonStyle, capsuleStyle, glassStyle } = useSearchSeparation({
     contentWidth: contentWidthShared,
+    expandedIslandWidth: expandedIslandWidthShared,
     expandedSearchWidth: expandedSearchWidthShared,
     expandedTabWidth: expandedTabWidthShared,
-    oneLineProgress,
+    oneLineProgress: morph.oneLineProgress,
     routeCount,
     screenWidth: screenWidthShared,
-    separation: progress,
+    separation: morph.progress,
     tabBarHeight: tabBarHeightShared,
   })
 
@@ -111,12 +113,12 @@ export const TabBarSearchButton = ({
                 onPress={openSearch}
                 isWideLayout={false}
                 dpadFocus={dpadFocus}
-                collapseProgress={progress}
                 capsuleMotion={capsuleMotion}
                 routeName={SEARCH_ROUTE_NAME}
+                collapseProgress={morph.progress}
                 accessibilityLabel={SEARCH_LABEL}
-                oneLineProgress={oneLineProgress}
-                isBarVisuallyCollapsed={isCollapsed}
+                oneLineProgress={morph.oneLineProgress}
+                isBarVisuallyCollapsed={morph.isCollapsed}
                 tabIndex={getSearchSlotTabIndex(isActive)}
               />
             </OnboardingTarget>

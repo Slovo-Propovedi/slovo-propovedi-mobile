@@ -5,6 +5,7 @@ import { getTrackTextHeight, MINI_TRACK_FONT_SIZE } from '../../lib/trackTextMet
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { type ExpandTitleFlight, type ExpandTitleRect } from './expandTitlePose'
 import { getExpandTitleFullRect } from './getExpandTitleFullRect'
+import { getMiniContentRightInset } from './getMiniContentRightInset'
 import {
   MINI_ARTWORK_SIZE,
   MINI_CONTENT_SIDE_INSET,
@@ -27,8 +28,7 @@ interface MiniPill {
 
 const getCompactMiniRect = (channels: ExpandFlightGeometry, pill: MiniPill): ExpandTitleRect => {
   'worklet'
-  const collapsed = channels.barProgress.value >= 0.5
-  const paddingRight = collapsed ? MINI_CONTENT_SIDE_INSET : MINI_EXPANDED_TRANSPORT_RIGHT_INSET
+  const paddingRight = getMiniContentRightInset(channels.barProgress.value)
   const expandWidth = channels.nonTouch ? MINI_ARTWORK_SIZE + INDENTS.lowest : 0
   const innerWidth = pill.width - MINI_CONTENT_SIDE_INSET - paddingRight
   const trackInfoWidth = Math.max(0, innerWidth - MINI_ARTWORK_SIZE - expandWidth)

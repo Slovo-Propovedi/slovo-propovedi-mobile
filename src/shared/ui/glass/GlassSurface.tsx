@@ -1,4 +1,3 @@
-import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import { type ComponentRef, type RefObject } from 'react'
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native'
@@ -6,6 +5,7 @@ import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { useGlassBlurTarget } from './blurTargetContext'
 import { supportsAndroidBackdropBlur } from './blurTargets'
 import { createGlassStyles, getGlassFill, getGlassWash, GLASS } from './glass'
+import { GlassBlur } from './GlassBlur'
 import { getWebGlassStyle } from './webGlass'
 
 /**
@@ -30,6 +30,9 @@ import { getWebGlassStyle } from './webGlass'
  *   `BlurTargetProvider`; without a target (page not laid out, or Android
  *   11 and below) the surface keeps the tint plus the top-edge sheen.
  * @param root0 - Glass surface props.
+ * @param root0.blurSize - Fixed blur band box; omit to fill the shell.
+ * @param root0.blurSize.height - Fixed band height (dp).
+ * @param root0.blurSize.width - Fixed band width (dp).
  * @param root0.blurTarget - Explicit backdrop; `undefined` inherits the
  * provider's target and `null` opts out of it.
  * @param root0.isLight - Active theme; selects the fill, rim and blur tint.
@@ -38,11 +41,19 @@ import { getWebGlassStyle } from './webGlass'
  * shape grows with the expand flight.
  */
 export const GlassSurface = ({
+  blurSize,
   blurTarget,
   isLight,
   radius,
   radiusStyle,
 }: {
+  /**
+   * Fixed size of the backdrop-blur box (anchored to the shell's bottom-left).
+   * Surfaces whose shell resizes per frame (the morphing tab island) pass the
+   * largest pose here so the expensive BlurView never resizes mid-morph: the
+   * shell keeps the true live size and clips the fixed blur band.
+   */
+  blurSize?: { height: number; width: number }
   blurTarget?: null | RefObject<ComponentRef<typeof View> | null>
   isLight: boolean
   radius: number
@@ -73,15 +84,11 @@ export const GlassSurface = ({
         />
       ) : (
         <>
-          <BlurView
+          <GlassBlur
+            blurSize={blurSize}
             tint={glass.blur.tint}
-            style={StyleSheet.absoluteFill}
             intensity={glass.blur.intensity}
             blurTarget={realBlurTarget ?? undefined}
-            // Ask for no native blur explicitly when there is no target: a
-            // dimezis method without `blurTarget` makes expo-blur warn and fall
-            // back to `none` anyway.
-            blurMethod={realBlurTarget ? GLASS.blur.androidMethod : 'none'}
           />
           {/* The fill must sit ABOVE the BlurView: a live dimezis/iOS snapshot
               is opaque, so a backgroundColor under it never shows through. */}

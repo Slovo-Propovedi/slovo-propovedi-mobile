@@ -7,7 +7,6 @@ import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { headerControlTop } from '../FullscreenContent/expandedControlsStyles'
-import { useExpandFlightDerived } from './expandFlightDerivedContext'
 import { getExpandTitleFullRect } from './getExpandTitleFullRect'
 import { useQueueClipWindowStyle } from './useQueueClipWindowStyle'
 import { useTitleColorStyles } from './useTitleColorStyles'
@@ -45,7 +44,6 @@ export const usePersistentTitleStyle = ({
   const bottomPadding = useBarBottomPadding()
   const reducedMotion = useReducedMotion()
   const channels = useExpandFlightGeometry()
-  const derivedFlight = useExpandFlightDerived()
   const [showDetails] = useAtom(showDetailsAtom)
   const isHidden = showDetails
   const fullRect = getExpandTitleFullRect({
@@ -64,7 +62,6 @@ export const usePersistentTitleStyle = ({
   const pose = useTitleQueuePose({
     channels,
     clipTop,
-    derivedFlight,
     isQueueSurface,
     morphProgress,
     progress,
@@ -84,7 +81,6 @@ export const usePersistentTitleStyle = ({
   }))
   const viewportWidth = useTitleQueueViewportWidth({
     channels,
-    derivedFlight,
     morphProgress,
     progress,
   })

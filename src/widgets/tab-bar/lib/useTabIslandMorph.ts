@@ -8,6 +8,7 @@ import { isTabIslandCollapsedAtom } from '../model/barMorph'
 import { oneLineBarMorphDriver } from '../model/oneLineBarMorphDriver'
 import { tabIslandMorphDriver } from '../model/tabIslandMorphDriver'
 import { getIslandContentStyle } from './getBarMorphStyles'
+import { getIslandHeight } from './getIslandMath'
 import { getIslandStyle, WIDE_SEARCH_SLOT_WIDTH, WIDE_TAB_SLOT_WIDTH } from './getIslandStyle'
 import { getTabIslandMetrics } from './getTabIslandMetrics'
 import { getTabIslandRestingStyles } from './getTabIslandRestingStyles'
@@ -59,6 +60,11 @@ export const useTabIslandMorph = ({
   // frame while the resting layer already has the new one.
   const expandedIslandWidthShared = useLayoutEffectSharedValue(expandedIslandWidth)
 
+  // Fixed blur-band size: the largest island pose (expanded width/height). The
+  // glass shell keeps the true live size and clips this fixed BlurView band, so
+  // the blur never resizes mid-morph while the silhouette stays exact.
+  const blurSize = { height: getIslandHeight(0, isForceExpanded), width: expandedIslandWidth }
+
   const islandStyle = useAnimatedStyle(() =>
     getIslandStyle(
       isForceExpanded ? 0 : progress.value,
@@ -90,9 +96,11 @@ export const useTabIslandMorph = ({
   })
 
   return {
+    blurSize,
     contentStyle,
     // Compact: every slot gets an equal share of the island minus its padding.
     // Wide: tabs take the label pitch, search only its minimum touch target.
+    expandedIslandWidth,
     expandedSearchWidth: isForceExpanded ? WIDE_SEARCH_SLOT_WIDTH : compactSlotWidth,
     expandedTabWidth: isForceExpanded ? WIDE_TAB_SLOT_WIDTH : compactSlotWidth,
     // Target shape of the morph: hidden slots must stop receiving touches as

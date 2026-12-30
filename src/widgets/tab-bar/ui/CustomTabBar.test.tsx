@@ -735,7 +735,10 @@ describe('<CustomTabBar>', () => {
     expect(mid?.right).toBe((slot.right + midCircle.right) / 2)
     expect(mid?.width).toBe((slot.width + midCircle.width) / 2)
     expect(mid?.right).toBeLessThan(slot.right)
-    expect(searchGlassOpacity()).toBe(0.5)
+    // Mid-morph the island glass has already receded past the button's right
+    // edge, so the button's own glass must already own the substrate (opaque):
+    // a linear fade would let the substrate vanish and reappear (blink).
+    expect(searchGlassOpacity()).toBe(1)
 
     await act(async () => {
       advanceMorphFrames()
@@ -776,7 +779,9 @@ describe('<CustomTabBar>', () => {
 
     expect(mid?.right).toBe((slot.right + midCircle.right) / 2)
     expect(mid?.right).toBeLessThan(collapsed?.right as number)
-    expect(searchGlassOpacity()).toBe(0.5)
+    // Still detached at mid-expand: the own glass keeps the substrate opaque
+    // until the growing island glass covers the search slot again.
+    expect(searchGlassOpacity()).toBe(1)
 
     await act(async () => {
       advanceMorphFrames()

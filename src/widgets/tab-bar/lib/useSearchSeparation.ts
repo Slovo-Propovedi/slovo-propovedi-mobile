@@ -5,6 +5,8 @@ import { getSearchButtonGeometry } from './getSearchButtonGeometry'
 interface SearchSeparationInput {
   /** Pre-paint chrome content width the slots are sized from (the layout base). */
   contentWidth: SharedValue<number>
+  /** Pre-paint expanded width of the whole tab island (its glass silhouette). */
+  expandedIslandWidth: SharedValue<number>
   /** Expanded width of the search slot inside the compact island. */
   expandedSearchWidth: SharedValue<number>
   /** Expanded width of one routed tab slot. */
@@ -24,13 +26,15 @@ interface SearchSeparationInput {
 // Animated surfaces of the one detached search button.
 //
 // `buttonStyle` interpolates the element's rect between the in-island slot and
-// the search circle; `glassStyle` fades the button's OWN glass in exactly as it
-// leaves the island's glass (and out as it merges back); `capsuleStyle` lets the
+// the search circle; `glassStyle` carries the button's OWN glass, handed over
+// from the island's glass by the same geometry source (never a blind fade that
+// lets the substrate vanish while the island recedes); `capsuleStyle` lets the
 // active-search highlight ride the same element once the circle owns the row.
 // Separation IS the tab island's shape progress, so both motions stay frame
 // synced without a second clock.
 export const useSearchSeparation = ({
   contentWidth,
+  expandedIslandWidth,
   expandedSearchWidth,
   expandedTabWidth,
   oneLineProgress,
@@ -42,6 +46,7 @@ export const useSearchSeparation = ({
   const buttonStyle = useAnimatedStyle(() => {
     const geometry = getSearchButtonGeometry({
       contentWidth: contentWidth.value,
+      expandedIslandWidth: expandedIslandWidth.value,
       expandedSearchWidth: expandedSearchWidth.value,
       expandedTabWidth: expandedTabWidth.value,
       oneLineProgress: oneLineProgress.value,
@@ -60,7 +65,21 @@ export const useSearchSeparation = ({
       width: geometry.width,
     }
   })
-  const glassStyle = useAnimatedStyle(() => ({ opacity: clampProgress(separation.value) }))
+  const glassStyle = useAnimatedStyle(() => {
+    const geometry = getSearchButtonGeometry({
+      contentWidth: contentWidth.value,
+      expandedIslandWidth: expandedIslandWidth.value,
+      expandedSearchWidth: expandedSearchWidth.value,
+      expandedTabWidth: expandedTabWidth.value,
+      oneLineProgress: oneLineProgress.value,
+      routeCount,
+      screenWidth: screenWidth.value,
+      separation: separation.value,
+      tabBarHeight: tabBarHeight.value,
+    })
+
+    return { opacity: geometry.glassOpacity }
+  })
   const capsuleStyle = useAnimatedStyle(() => ({ opacity: clampProgress(separation.value) }))
 
   return { buttonStyle, capsuleStyle, glassStyle }

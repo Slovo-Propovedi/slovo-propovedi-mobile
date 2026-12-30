@@ -61,6 +61,31 @@ describe('<GlassSurface>', () => {
     expect(fillIndex).toBeGreaterThan(blurIndex)
   })
 
+  test('keeps the BlurView inside a fixed bottom-left band when blurSize is set', async () => {
+    setPlatform('ios')
+    await render(<GlassSurface isLight radius={28} blurSize={{ height: 60, width: 342 }} />)
+
+    const blur = findBlur()?.[0]
+
+    expect(blur).toBeTruthy()
+    // The blur fills the fixed box pinned to the shell's bottom-left: resizing
+    // the shell never resizes the BlurView.
+    expect(StyleSheet.flatten(blur?.props.style)).toMatchObject({
+      bottom: 0,
+      left: 0,
+      position: 'absolute',
+      right: 0,
+      top: 0,
+    })
+    expect(StyleSheet.flatten(blur?.parent?.props.style)).toMatchObject({
+      bottom: 0,
+      height: 60,
+      left: 0,
+      position: 'absolute',
+      width: 342,
+    })
+  })
+
   test('dark theme renders its own fill above the blur', async () => {
     setPlatform('ios')
     await render(<GlassSurface radius={28} isLight={false} />)
