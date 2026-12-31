@@ -1,40 +1,44 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { PlaylistHeaderMenuDropdown } from './PlaylistHeaderMenuDropdown'
-import { PlaylistHistoryMenuItem } from './PlaylistHistoryMenuItem'
-import { PlaylistOfflineMenuItem } from './PlaylistOfflineMenuItem'
-
-jest.mock('shared/ui/theme', () => {
-  const actual = jest.requireActual('shared/ui/theme')
-  return {
-    ...actual,
-    useTheme: jest.fn(() => ({
-      currentTheme: {
-        icon: '#333',
-        surface: '#fff',
-        text: '#000',
-        textMuted: '#999',
-      },
-    })),
-  }
-})
 
 jest.mock('shared/ui/menu', () => {
-  const { View } = jest.requireActual('react-native')
+  const { Fragment } = jest.requireActual('react')
+  const { Pressable, Text, View } = jest.requireActual('react-native')
   return {
-    AnchoredDropdown: ({
-      children,
+    MenuDropdown: ({
+      groups = [],
       onClose,
+      renderItem,
       visible,
     }: {
-      children: React.ReactNode
+      groups?: Array<Array<{ disabled?: boolean; onPress: () => void; text: string }>>
       onClose: () => void
+      renderItem?: (row: React.ReactElement, item: object) => React.ReactElement
       visible: boolean
     }) => {
       if (!visible) return null
       return (
-        <View testID='anchored-dropdown'>
-          <View testID='backdrop' onTouchEnd={onClose} />
-          {children}
+        <View testID='menu-dropdown'>
+          {groups.map((group, groupIndex) => (
+            <Fragment key={groupIndex}>
+              {groupIndex > 0 && <Text>menu-divider</Text>}
+              {group.map((item, index) => {
+                const row = (
+                  <Pressable
+                    disabled={item.disabled}
+                    onPress={() => {
+                      if (item.disabled) return
+                      item.onPress()
+                      onClose()
+                    }}
+                  >
+                    <Text>{item.text}</Text>
+                  </Pressable>
+                )
+                return <Fragment key={index}>{renderItem ? renderItem(row, item) : row}</Fragment>
+              })}
+            </Fragment>
+          ))}
         </View>
       )
     },
@@ -52,12 +56,6 @@ jest.mock('features/onboarding', () => {
       </>
     ),
   }
-})
-
-jest.mock('./PlaylistMenuDivider', () => {
-  const { Text } = jest.requireActual('react-native')
-
-  return { PlaylistMenuDivider: () => <Text>menu-divider</Text> }
 })
 
 const ANCHOR = { height: 36, width: 44, x: 300, y: 500 }
@@ -184,13 +182,13 @@ describe('<PlaylistHeaderMenuDropdown>', () => {
     expect(onClearCache).toHaveBeenCalledTimes(1)
   })
 
-  test('menu does not close on stop caching (handler wired, menu stays open)', async () => {
+  test('pressing stop caching fires onStopCaching and closes the menu', async () => {
     const onClose = jest.fn()
     await renderDropdown({ isCaching: true, onClose })
 
     fireEvent.press(screen.getByText(STOP_CACHING_TEXT))
 
-    expect(onClose).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   test('always renders both cache menu items with divider', async () => {
@@ -376,40 +374,5 @@ describe('<PlaylistHeaderMenuDropdown> dividers', () => {
 
     // history leads bare, then destructive
     expect(countDividers()).toBe(1)
-  })
-})
-
-describe('<PlaylistOfflineMenuItem>', () => {
-  test('calls onPress when not disabled', async () => {
-    const onPress = jest.fn()
-    await render(<PlaylistOfflineMenuItem text='Cache' onPress={onPress} icon='cloud-download' />)
-
-    fireEvent.press(screen.getByText('Cache'))
-
-    expect(onPress).toHaveBeenCalledTimes(1)
-  })
-
-  test('does not call onPress when disabled', async () => {
-    const onPress = jest.fn()
-    await render(
-      <PlaylistOfflineMenuItem isDisabled text='Cache' onPress={onPress} icon='cloud-download' />,
-    )
-
-    fireEvent.press(screen.getByText('Cache'))
-
-    expect(onPress).not.toHaveBeenCalled()
-  })
-})
-
-describe('<PlaylistHistoryMenuItem>', () => {
-  test('calls onPress', async () => {
-    const onPress = jest.fn()
-    await render(
-      <PlaylistHistoryMenuItem text='Mark all' onPress={onPress} icon='checkmark-done' />,
-    )
-
-    fireEvent.press(screen.getByText('Mark all'))
-
-    expect(onPress).toHaveBeenCalledTimes(1)
   })
 })

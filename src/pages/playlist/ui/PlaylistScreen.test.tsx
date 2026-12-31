@@ -232,22 +232,43 @@ jest.mock('shared/ui', () => {
 })
 
 jest.mock('shared/ui/menu', () => {
-  const { View: MockView } = jest.requireActual('react-native')
+  const { Fragment } = jest.requireActual('react')
+  const { Pressable, Text, View: MockView } = jest.requireActual('react-native')
   return {
-    AnchoredDropdown: ({
-      children,
+    MenuDropdown: ({
+      groups = [],
       onClose,
+      renderItem,
       visible,
     }: {
-      children: React.ReactNode
+      groups?: Array<Array<{ disabled?: boolean; onPress: () => void; text: string }>>
       onClose: () => void
+      renderItem?: (row: React.ReactElement, item: object) => React.ReactElement
       visible: boolean
     }) => {
       if (!visible) return null
       return (
-        <MockView testID='anchored-dropdown'>
+        <MockView testID='menu-dropdown'>
           <MockView testID='backdrop' onTouchEnd={onClose} />
-          {children}
+          {groups.map((group, groupIndex) => (
+            <Fragment key={groupIndex}>
+              {group.map((item, index) => {
+                const row = (
+                  <Pressable
+                    disabled={item.disabled}
+                    onPress={() => {
+                      if (item.disabled) return
+                      item.onPress()
+                      onClose()
+                    }}
+                  >
+                    <Text>{item.text}</Text>
+                  </Pressable>
+                )
+                return <Fragment key={index}>{renderItem ? renderItem(row, item) : row}</Fragment>
+              })}
+            </Fragment>
+          ))}
         </MockView>
       )
     },

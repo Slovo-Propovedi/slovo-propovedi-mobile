@@ -37,25 +37,46 @@ const fireTVMenuKey = async () => {
 let mockReturnFocusRef: unknown = undefined
 
 jest.mock('shared/ui/menu', () => {
-  const { View: RNView } = jest.requireActual('react-native')
+  const { Fragment } = jest.requireActual('react')
+  const { Pressable, Text, View: RNView } = jest.requireActual('react-native')
   return {
-    AnchoredDropdown: ({
-      children,
+    MenuDropdown: ({
+      groups = [],
       onClose,
+      renderItem,
       returnFocusRef,
       visible,
     }: {
-      children: React.ReactNode
+      groups?: Array<Array<{ disabled?: boolean; onPress: () => void; text: string }>>
       onClose: () => void
+      renderItem?: (row: React.ReactElement, item: object) => React.ReactElement
       returnFocusRef?: unknown
       visible: boolean
     }) => {
       mockReturnFocusRef = returnFocusRef
       if (!visible) return null
       return (
-        <RNView testID='anchored-dropdown'>
+        <RNView testID='menu-dropdown'>
           <RNView testID='backdrop' onTouchEnd={onClose} />
-          {children}
+          {groups.map((group, groupIndex) => (
+            <Fragment key={groupIndex}>
+              {group.map((item, index) => {
+                const row = (
+                  <Pressable
+                    disabled={item.disabled}
+                    onPress={() => {
+                      if (item.disabled) return
+                      item.onPress()
+                      onClose()
+                    }}
+                  >
+                    <Text>{item.text}</Text>
+                  </Pressable>
+                )
+                return <Fragment key={index}>{renderItem ? renderItem(row, item) : row}</Fragment>
+              })}
+            </Fragment>
+          ))}
         </RNView>
       )
     },
