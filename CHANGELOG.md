@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed endless play/pause flicker when resuming from headphones or Android Auto after a long background pause; manual pause now reliably wins over auto-resume (#80)
 - Manual pause/stop now disarms the native focus-resume intent, so playback can no longer restart itself after a paused resume (#80)
 - The phone/TV update archive is now chosen by the installed application id (applicationId), so devices running the TV build that do not report themselves as TV — such as projectors — receive the right TV archive and the in-app update works instead of failing with the phone package
+- The fullscreen queue pager's web wheel now follows content direction on the history page: wheel-up scrolls the history list toward older entries instead of flipping straight back to the queue, and wheel-down at the list's bottom anchor returns to the queue; the accumulator resets after every page switch, so trackpad momentum no longer chain-switches pages
 
 ## [0.43.0] - 2026-12-29
 

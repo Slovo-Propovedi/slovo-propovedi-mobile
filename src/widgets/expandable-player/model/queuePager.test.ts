@@ -150,28 +150,101 @@ describe('pager rest positions', () => {
 })
 
 describe('accumulateQueueWheelPull', () => {
-  test('caps one pixel-mode notch at half the threshold and switches on the second', () => {
-    expect(accumulateQueueWheelPull(0, -100, 0, 0)).toEqual({ accumulated: 40, switched: false })
-    expect(accumulateQueueWheelPull(40, -100, 0, 0)).toEqual({ accumulated: 0, switched: true })
+  test('caps one pixel-mode notch at half the threshold and switches on the second at the queue top', () => {
+    expect(accumulateQueueWheelPull(0, -100, 'queue', 0, 0)).toEqual({
+      accumulated: 40,
+      captured: true,
+      switched: false,
+    })
+    expect(accumulateQueueWheelPull(40, -100, 'queue', 0, 0)).toEqual({
+      accumulated: 0,
+      captured: true,
+      switched: true,
+    })
   })
 
   test('normalizes line-mode wheel deltas (Firefox 3 lines per notch)', () => {
-    expect(accumulateQueueWheelPull(0, -3, 0, 1)).toEqual({ accumulated: 40, switched: false })
-    expect(accumulateQueueWheelPull(40, -3, 0, 1)).toEqual({ accumulated: 0, switched: true })
+    expect(accumulateQueueWheelPull(0, -3, 'queue', 0, 1)).toEqual({
+      accumulated: 40,
+      captured: true,
+      switched: false,
+    })
+    expect(accumulateQueueWheelPull(40, -3, 'queue', 0, 1)).toEqual({
+      accumulated: 0,
+      captured: true,
+      switched: true,
+    })
   })
 
   test('normalizes page-mode wheel deltas and caps every event', () => {
-    expect(accumulateQueueWheelPull(0, -1, 0, 2)).toEqual({ accumulated: 40, switched: false })
-  })
-
-  test('ignores a scrolled list and downward wheel scroll', () => {
-    expect(accumulateQueueWheelPull(40, -100, 30, 0)).toEqual({ accumulated: 0, switched: false })
-    expect(accumulateQueueWheelPull(40, 100, 0, 0)).toEqual({ accumulated: 0, switched: false })
-  })
-
-  test('counts a near-top list offset as the top, matching the touch pull tolerance', () => {
-    expect(accumulateQueueWheelPull(0, -100, QUEUE_PAGER_TOP_EPSILON, 0)).toEqual({
+    expect(accumulateQueueWheelPull(0, -1, 'queue', 0, 2)).toEqual({
       accumulated: 40,
+      captured: true,
+      switched: false,
+    })
+  })
+
+  test('mirrors the reveal direction on the history page: wheel-down accumulates at its anchor', () => {
+    expect(accumulateQueueWheelPull(0, 100, 'history', 0, 0)).toEqual({
+      accumulated: 40,
+      captured: true,
+      switched: false,
+    })
+    expect(accumulateQueueWheelPull(40, 100, 'history', 0, 0)).toEqual({
+      accumulated: 0,
+      captured: true,
+      switched: true,
+    })
+  })
+
+  test('never captures a content-down wheel on the history page so the list scrolls toward older entries', () => {
+    expect(accumulateQueueWheelPull(40, -100, 'history', 0, 0)).toEqual({
+      accumulated: 0,
+      captured: false,
+      switched: false,
+    })
+  })
+
+  test('leaves a scrolled list to the native wheel in the reveal direction', () => {
+    expect(accumulateQueueWheelPull(40, -100, 'queue', 30, 0)).toEqual({
+      accumulated: 0,
+      captured: false,
+      switched: false,
+    })
+    expect(accumulateQueueWheelPull(40, 100, 'history', 30, 0)).toEqual({
+      accumulated: 0,
+      captured: false,
+      switched: false,
+    })
+  })
+
+  test('leaves content-up wheel on the queue page and zero deltas to the list', () => {
+    expect(accumulateQueueWheelPull(40, 100, 'queue', 0, 0)).toEqual({
+      accumulated: 0,
+      captured: false,
+      switched: false,
+    })
+    expect(accumulateQueueWheelPull(40, 0, 'queue', 0, 0)).toEqual({
+      accumulated: 0,
+      captured: false,
+      switched: false,
+    })
+    expect(accumulateQueueWheelPull(40, 0, 'history', 0, 0)).toEqual({
+      accumulated: 0,
+      captured: false,
+      switched: false,
+    })
+  })
+
+  test('counts a near-anchor list offset as the anchor, matching the touch pull tolerance', () => {
+    expect(accumulateQueueWheelPull(0, -100, 'queue', QUEUE_PAGER_TOP_EPSILON, 0)).toEqual({
+      accumulated: 40,
+      captured: true,
+      switched: false,
+    })
+    expect(accumulateQueueWheelPull(0, 100, 'history', QUEUE_PAGER_TOP_EPSILON, 0)).toEqual({
+      accumulated: 40,
+      captured: true,
       switched: false,
     })
   })

@@ -1,5 +1,6 @@
-Keyboard: no IME resize; content/chrome stay down (login too); inputs scroll.
-Morph: no snap-back/stale frames, search never bare, login hides keyboard.
-Pause beats headset/Android Auto resume: no flicker/self-restart.
-Updates: landing page, mirrors fallback; TV w/o restart; projectors right APK; Codeberg removed.
-Tablets/PC: queue right-side panel, content shifts left; more compact.
+Keyboard: no IME resize; chrome stays down (login too); inputs scroll.
+Morph: no snap-back/stale frames; search never bare; login hides kbd.
+Pause beats headset/Android Auto: no flicker or self-restart.
+Updates: landing first, mirrors; TV w/o restart; right APK; no Codeberg.
+Tablets/PC: queue right panel, content left; compact.
+Queue: web wheel scrolls history, no flip-back.

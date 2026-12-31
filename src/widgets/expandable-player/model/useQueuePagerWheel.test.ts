@@ -86,32 +86,44 @@ describe('useQueuePagerWheel', () => {
     expect(queuePagerProgressSv.value).toBe(1)
   })
 
-  test('normalizes line-mode notches and switches back from the history page', async () => {
+  test('normalizes line-mode notches and switches back from the history page on wheel-down', async () => {
     const { ctx, fire } = await renderWheel()
     queuePagerPageAtom(ctx, 'history')
     queuePagerProgressSv.value = 1
 
     await act(async () => {
-      fire(-3, 1)
+      fire(3, 1)
     })
     expect(ctx.get(queuePagerPageAtom)).toBe('history')
 
     await act(async () => {
-      fire(-3, 1)
+      fire(3, 1)
     })
 
     expect(ctx.get(queuePagerPageAtom)).toBe('queue')
     expect(queuePagerProgressSv.value).toBe(0)
   })
 
-  test('leaves a downward wheel on the history page to the list scroll toward older entries', async () => {
+  test('keeps scrolling the history list after the switch instead of flipping back on momentum', async () => {
     const { ctx, fire } = await renderWheel()
-    queuePagerPageAtom(ctx, 'history')
-    queuePagerProgressSv.value = 1
-    let preventDefault: jest.Mock = jest.fn()
 
     await act(async () => {
-      preventDefault = fire(100, 0)
+      fire(-100, 0)
+    })
+    await act(async () => {
+      fire(-100, 0)
+    })
+    expect(ctx.get(queuePagerPageAtom)).toBe('history')
+
+    let preventDefault: jest.Mock = jest.fn()
+    await act(async () => {
+      preventDefault = fire(-40, 0)
+    })
+    await act(async () => {
+      fire(-100, 0)
+    })
+    await act(async () => {
+      fire(-100, 0)
     })
 
     expect(preventDefault).not.toHaveBeenCalled()
@@ -120,14 +132,33 @@ describe('useQueuePagerWheel', () => {
     queuePagerProgressSv.value = 0
   })
 
-  test('waits for the history list to settle at its bottom anchor before returning on wheel-up', async () => {
+  test('leaves a content-down wheel on the history page to the list scroll toward older entries', async () => {
+    const { ctx, fire } = await renderWheel()
+    queuePagerPageAtom(ctx, 'history')
+    queuePagerProgressSv.value = 1
+    let preventDefault: jest.Mock = jest.fn()
+
+    await act(async () => {
+      preventDefault = fire(-100, 0)
+    })
+    await act(async () => {
+      fire(-100, 0)
+    })
+
+    expect(preventDefault).not.toHaveBeenCalled()
+    expect(ctx.get(queuePagerPageAtom)).toBe('history')
+    expect(queuePagerProgressSv.value).toBe(1)
+    queuePagerProgressSv.value = 0
+  })
+
+  test('waits for the history list to settle at its bottom anchor before returning on wheel-down', async () => {
     const { ctx, fire, historyScrollY } = await renderWheel({ historyScrollY: 40 })
     queuePagerPageAtom(ctx, 'history')
     queuePagerProgressSv.value = 1
     let scrolled: jest.Mock = jest.fn()
 
     await act(async () => {
-      scrolled = fire(-100, 0)
+      scrolled = fire(100, 0)
     })
 
     expect(scrolled).not.toHaveBeenCalled()
@@ -135,12 +166,38 @@ describe('useQueuePagerWheel', () => {
 
     historyScrollY.value = 0
     await act(async () => {
-      fire(-100, 0)
+      fire(100, 0)
     })
     await act(async () => {
-      fire(-100, 0)
+      fire(100, 0)
     })
 
+    expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+    expect(queuePagerProgressSv.value).toBe(0)
+  })
+
+  test('resets the accumulator after a switch so momentum cannot chain back to the queue', async () => {
+    const { ctx, fire } = await renderWheel({ historyScrollY: 0 })
+    queuePagerPageAtom(ctx, 'history')
+    queuePagerProgressSv.value = 1
+
+    await act(async () => {
+      fire(100, 0)
+    })
+    await act(async () => {
+      fire(100, 0)
+    })
+    expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+
+    let preventDefault: jest.Mock = jest.fn()
+    await act(async () => {
+      preventDefault = fire(100, 0)
+    })
+    await act(async () => {
+      fire(100, 0)
+    })
+
+    expect(preventDefault).not.toHaveBeenCalled()
     expect(ctx.get(queuePagerPageAtom)).toBe('queue')
     expect(queuePagerProgressSv.value).toBe(0)
   })

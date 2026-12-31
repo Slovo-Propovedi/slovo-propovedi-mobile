@@ -2,7 +2,6 @@ import { useCtx } from '@reatom/npm-react'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
-import { isQueuePagerAtTop } from './queuePager'
 import { animateQueuePagerTo } from './queuePagerControls'
 import { queuePagerPageAtom, queuePagerProgressSv } from './queuePagerState'
 import { accumulateQueueWheelPull } from './queuePagerWheel'
@@ -35,9 +34,11 @@ const isWheelHost = (value: unknown): value is WheelHost => {
 }
 
 /**
- * Web-only mouse-wheel page switch: an upward wheel at the active page's
- * scroll top accumulates past the same pull threshold and switches the page,
- * mirroring the touch pull gesture. Native and non-DOM nodes are no-ops.
+ * Web-only mouse-wheel page switch: wheel travel in the active page's reveal
+ * direction at its scroll anchor accumulates past the same pull threshold and
+ * switches the page, mirroring the touch pull gesture. Travel the active list
+ * can scroll keeps the event for the native list scroll. Native and non-DOM
+ * nodes are no-ops.
  * @param params - Measured scroll channels and the clip host node.
  * @param params.enabled - Whether the wheel may switch pages.
  * @param params.historyScrollY - Live offset of the history page list.
@@ -59,9 +60,15 @@ export const useQueuePagerWheel = ({
     const handleWheel = (event: WheelEvent) => {
       const page = ctx.get(queuePagerPageAtom)
       const scrollY = page === 'queue' ? queueScrollY.value : historyScrollY.value
-      const result = accumulateQueueWheelPull(accumulated, event.deltaY, scrollY, event.deltaMode)
+      const result = accumulateQueueWheelPull(
+        accumulated,
+        event.deltaY,
+        page,
+        scrollY,
+        event.deltaMode,
+      )
       accumulated = result.accumulated
-      if (!isQueuePagerAtTop(scrollY) || event.deltaY >= 0) return
+      if (!result.captured) return
 
       event.preventDefault()
       if (!result.switched) return
