@@ -39,10 +39,12 @@ const mockState = {
 const mockCycle = { leaderOverflows: { value: false } }
 
 jest.mock('shared/ui', () => {
+  const actual = jest.requireActual('shared/ui')
   const { Text } = jest.requireActual('react-native')
   const React = jest.requireActual('react')
 
   return {
+    ...actual,
     MovingText: (props: MovingTextCapture) => {
       React.useEffect(() => {
         mockState.mountCount += 1

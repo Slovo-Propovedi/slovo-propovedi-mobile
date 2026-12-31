@@ -74,9 +74,11 @@ jest.mock('./BlurhashBackground', () => ({
 }))
 
 jest.mock('shared/ui', () => {
+  const actual = jest.requireActual('shared/ui')
   const { Text, View } = jest.requireActual('react-native')
   const glass = jest.requireActual('shared/ui/glass/glass')
   return {
+    ...actual,
     CoverImage: (props: { uri?: string }) => (
       <View testID='cover-image' accessibilityLabel={props.uri} />
     ),

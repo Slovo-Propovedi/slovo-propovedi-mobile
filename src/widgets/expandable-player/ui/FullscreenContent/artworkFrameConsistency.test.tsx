@@ -34,9 +34,11 @@ jest.mock('shared/ui/layout', () => ({
 jest.mock('shared/lib/haptics', () => ({ hapticLight: jest.fn() }))
 
 jest.mock('shared/ui', () => {
+  const actual = jest.requireActual('shared/ui')
   const { View: MockView } = jest.requireActual('react-native')
 
   return {
+    ...actual,
     CoverImage: (props: { uri?: string }) => (
       <MockView accessibilityLabel={props.uri} testID='persistent-cover-artwork' />
     ),

@@ -30,6 +30,7 @@ jest.mock('shared/ui/layout', () => ({
 jest.mock('shared/lib/haptics', () => ({ hapticLight: jest.fn() }))
 
 jest.mock('shared/ui', () => ({
+  ...jest.requireActual('shared/ui'),
   CoverImage: jest.fn(() => null),
   createGlassStyles: jest.requireActual('shared/ui/glass/glass').createGlassStyles,
 }))

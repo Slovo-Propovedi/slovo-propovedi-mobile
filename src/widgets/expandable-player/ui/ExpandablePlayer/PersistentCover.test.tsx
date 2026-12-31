@@ -44,8 +44,10 @@ jest.mock('../../lib/useMiniPillShiftTranslateY', () => ({
 }))
 
 jest.mock('shared/ui', () => {
+  const actual = jest.requireActual('shared/ui')
   const { View } = jest.requireActual('react-native')
   return {
+    ...actual,
     CoverImage: (props: { uri?: string }) => (
       <View accessibilityLabel={props.uri} testID='persistent-cover-artwork' />
     ),

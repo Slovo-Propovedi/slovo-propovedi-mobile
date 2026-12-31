@@ -16,9 +16,11 @@ import { BlurGlassLayer } from './BlurGlassLayer'
 import { createStyles } from './styles'
 
 jest.mock('shared/ui', () => {
+  const actual = jest.requireActual('shared/ui')
   const { View } = jest.requireActual('react-native')
 
   return {
+    ...actual,
     GlassSurface: () => <View testID='blur-glass-surface' />,
     usePageBlurTarget: () => null,
   }
