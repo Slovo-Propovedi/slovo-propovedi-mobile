@@ -3,6 +3,7 @@ import { type AnimatedStyle, type SharedValue, useAnimatedStyle } from 'react-na
 import {
   getWidePlayerComposition,
   getWideQueueContentShiftX,
+  getWideQueuePanelOpacity,
   getWideQueuePanelWidth,
 } from '../lib/wideFullscreenPlayerLayout'
 import { usePlayerWindowSize } from './usePlayerWindowSize'
@@ -38,7 +39,7 @@ export const useWideQueueSlideStyles = ({
     transform: [{ translateX: getWideQueueContentShiftX(morphProgress.value, panelWidth) }],
   }))
   const queuePanelStyle = useAnimatedStyle(() => ({
-    opacity: morphProgress.value,
+    opacity: getWideQueuePanelOpacity(morphProgress.value),
   }))
 
   if (!isWide)

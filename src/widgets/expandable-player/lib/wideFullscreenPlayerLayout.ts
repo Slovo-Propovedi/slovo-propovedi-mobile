@@ -2,6 +2,7 @@
 // right-hand panel inside a centered player composition while the main content
 // shifts left by half the panel. Narrow layouts never call these helpers.
 import { PLAYER_LATERAL_GUTTER } from '../ui/FullscreenContent/playerLateralGutter'
+import { ramp } from './expandStages'
 
 /** Largest tablet long side (iPad Pro 12.9"): the composition never grows wider. */
 export const WIDE_PLAYER_MAX_WIDTH = 1366 as const
@@ -20,6 +21,8 @@ const WIDE_QUEUE_PANEL_LEFT_RESERVE =
 export const WIDE_FULLSCREEN_ARTWORK_MAX = 420 as const
 // Share of the composition width the panel takes before clamping (Apple Music reference).
 const WIDE_QUEUE_PANEL_WIDTH_RATIO = 0.53
+// Reveal start: the panel stays transparent until the shift is almost done.
+const WIDE_QUEUE_FADE_START_Q = 0.75
 
 /**
  * Centered composition of a wide window, capped at the largest tablet long side. Worklet-safe.
@@ -110,4 +113,15 @@ export const getWideQueueLayerShiftX = (
   if (!wide) return 0
 
   return getWideQueueContentShiftX(slideProgress, panelWidth)
+}
+
+/**
+ * Panel opacity: stays hidden while the content shifts, then ramps in over the
+ * last quarter of the slide. Symmetric on close via the same ramp. Worklet-safe.
+ * @param slideProgress - Queue slide progress (0 = closed, 1 = open).
+ */
+export const getWideQueuePanelOpacity = (slideProgress: number): number => {
+  'worklet'
+
+  return ramp(slideProgress, WIDE_QUEUE_FADE_START_Q, 1)
 }

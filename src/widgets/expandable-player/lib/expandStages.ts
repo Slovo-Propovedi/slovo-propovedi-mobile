@@ -44,7 +44,7 @@ export const interpolate = (from: number, to: number, progress: number): number 
   return from + (to - from) * progress
 }
 
-const ramp = (progress: number, start: number, end: number): number => {
+export const ramp = (progress: number, start: number, end: number): number => {
   'worklet'
   return clamp01((progress - start) / (end - start))
 }

@@ -128,7 +128,7 @@ describe('useWideQueueSlideStyles', () => {
     expect(translateX(shift)).toBe(-result.panelWidth / 2)
   })
 
-  test('fades the panel in place as the morph progresses', async () => {
+  test('reveals the panel only after the content shift reaches 75%', async () => {
     const result = await renderHarness(true)
     const progress = requireProgress()
     const panel = worklets[1]
@@ -138,7 +138,13 @@ describe('useWideQueueSlideStyles', () => {
     expect(panel().transform).toBeUndefined()
 
     progress.value = 0.5
-    expect(panel().opacity).toBe(0.5)
+    expect(panel().opacity).toBe(0)
+
+    progress.value = 0.74
+    expect(panel().opacity).toBe(0)
+
+    progress.value = 0.83
+    expect(panel().opacity).toBeCloseTo(0.32, 10)
 
     progress.value = 1
     expect(panel().opacity).toBe(1)

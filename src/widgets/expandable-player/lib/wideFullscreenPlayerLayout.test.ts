@@ -4,6 +4,7 @@ import {
   getWidePlayerComposition,
   getWideQueueContentShiftX,
   getWideQueueLayerShiftX,
+  getWideQueuePanelOpacity,
   getWideQueuePanelWidth,
   getWideQueuePanelWindowX,
   WIDE_FULLSCREEN_ARTWORK_MAX,
@@ -82,6 +83,34 @@ describe('getWideQueueContentShiftX', () => {
     expect(getWideQueueContentShiftX(0, PANEL_WIDTH)).toBeCloseTo(0, 10)
     expect(getWideQueueContentShiftX(0.5, PANEL_WIDTH)).toBe(-100)
     expect(getWideQueueContentShiftX(1, PANEL_WIDTH)).toBe(-200)
+  })
+})
+
+describe('getWideQueuePanelOpacity', () => {
+  test('stays invisible until the content shift reaches 75%', () => {
+    expect(getWideQueuePanelOpacity(0)).toBe(0)
+    expect(getWideQueuePanelOpacity(0.5)).toBe(0)
+    expect(getWideQueuePanelOpacity(0.74)).toBe(0)
+    expect(getWideQueuePanelOpacity(0.75)).toBe(0)
+  })
+
+  test('ramps linearly across the tail of the shift', () => {
+    expect(getWideQueuePanelOpacity(0.83)).toBeCloseTo(0.32, 10)
+    expect(getWideQueuePanelOpacity(0.92)).toBeCloseTo(0.68, 10)
+    expect(getWideQueuePanelOpacity(1)).toBe(1)
+  })
+
+  test('is symmetric on the way down through the same ramp', () => {
+    const descending = [1, 0.92, 0.83, 0.75, 0.5, 0]
+
+    expect(descending.map(getWideQueuePanelOpacity)).toEqual([
+      1,
+      expect.closeTo(0.68, 10),
+      expect.closeTo(0.32, 10),
+      0,
+      0,
+      0,
+    ])
   })
 })
 

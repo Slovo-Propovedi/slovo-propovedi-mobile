@@ -65,7 +65,7 @@ export const WideQueuePanel = ({
     <Animated.View
       aria-hidden={!handlers.showPlaylist}
       pointerEvents={handlers.showPlaylist && !isMorphing ? 'auto' : 'none'}
-      style={[styles.panel, { left: panelLeft, width: panelWidth }, queuePanelStyle]}
+      style={[styles.panel, { left: panelLeft, opacity: 0, width: panelWidth }, queuePanelStyle]}
     >
       <PlaylistInlineView
         isWide

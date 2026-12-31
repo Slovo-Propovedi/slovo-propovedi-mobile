@@ -171,6 +171,21 @@ describe('<WideQueuePanel>', () => {
     expect(StyleSheet.flatten(wrapper?.props.style as never).opacity).toBe(PANEL_OPACITY)
   })
 
+  test('stays invisible on mount until the reveal style attaches', async () => {
+    jest.mocked(useWideQueueSlideStyles).mockReturnValue({
+      composition: COMPOSITION,
+      contentShiftStyle: undefined,
+      panelLeft: PANEL_LEFT,
+      panelWidth: PANEL_WIDTH,
+      queuePanelStyle: undefined,
+    })
+
+    await renderPanel({ isExpandedSettled: true })
+    const wrapper = panelWrapper()
+
+    expect(StyleSheet.flatten(wrapper?.props.style as never).opacity).toBe(0)
+  })
+
   test('anchors the panel to the composition right edge instead of the window right edge', async () => {
     await renderPanel({ isExpandedSettled: true })
     const style = StyleSheet.flatten(panelWrapper()?.props.style as never)

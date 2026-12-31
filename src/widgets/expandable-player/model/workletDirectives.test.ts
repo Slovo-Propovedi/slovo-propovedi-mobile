@@ -68,6 +68,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
       'getWideArtworkFitCap',
       'getWideQueueContentShiftX',
       'getWideQueueLayerShiftX',
+      'getWideQueuePanelOpacity',
     ],
   ],
   ['../ui/ExpandablePlayer/queueFavoritesPose.ts', ['getQueueFavoritesLocalPose']],
