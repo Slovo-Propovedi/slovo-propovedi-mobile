@@ -82,9 +82,8 @@ export const PlayerStickyBand = ({
     const transform = [{ translateY: getBandCopyShift(offset, pinOffset, pagerPage) }]
     if (!isWide) return { transform }
     // The band cell lives inside the right panel: the copy's window frame
-    // subtracts the panel's window origin in the centered composition, live
-    // while the panel slides.
-    const panelWindowX = getWideQueuePanelWindowX(width, slide)
+    // subtracts the panel's static origin in the centered composition.
+    const panelWindowX = getWideQueuePanelWindowX(width)
 
     return { left: -(viewport.left + panelWindowX), transform }
   })

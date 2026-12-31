@@ -11,7 +11,7 @@ jest.mock('./usePlayerWindowSize', () => ({
   usePlayerWindowSize: () => ({ fontScale: 1, height: 800, width: mockWindowWidth }),
 }))
 
-type StyleWorklet = () => { transform: Array<{ translateX: number }> }
+type StyleWorklet = () => { opacity?: number; transform?: Array<{ translateX: number }> }
 
 const worklets: StyleWorklet[] = []
 
@@ -75,10 +75,12 @@ const renderHarness = async (isWide: boolean) => {
   return requireResult()
 }
 
-const translateX = (worklet: StyleWorklet | undefined) => {
+const translateX = (worklet: StyleWorklet | undefined): number => {
   if (!worklet) throw new Error('worklet was not registered')
+  const transform = worklet().transform
+  if (!transform) throw new Error('worklet transform was not registered')
 
-  return worklet().transform[0].translateX
+  return transform[0].translateX
 }
 
 describe('useWideQueueSlideStyles', () => {
@@ -126,19 +128,20 @@ describe('useWideQueueSlideStyles', () => {
     expect(translateX(shift)).toBe(-result.panelWidth / 2)
   })
 
-  test('slides the panel in from the right edge as the morph progresses', async () => {
+  test('fades the panel in place as the morph progresses', async () => {
     const result = await renderHarness(true)
     const progress = requireProgress()
     const panel = worklets[1]
 
     expect(result.queuePanelStyle).toBeDefined()
-    expect(translateX(panel)).toBe(result.panelWidth)
+    expect(panel().opacity).toBe(0)
+    expect(panel().transform).toBeUndefined()
 
     progress.value = 0.5
-    expect(translateX(panel)).toBe(result.panelWidth / 2)
+    expect(panel().opacity).toBe(0.5)
 
     progress.value = 1
-    expect(translateX(panel)).toBe(0)
+    expect(panel().opacity).toBe(1)
   })
 
   test('returns no slide styles on the narrow layout', async () => {

@@ -4,7 +4,6 @@ import {
   getWidePlayerComposition,
   getWideQueueContentShiftX,
   getWideQueueLayerShiftX,
-  getWideQueuePanelTranslateX,
   getWideQueuePanelWidth,
   getWideQueuePanelWindowX,
   WIDE_FULLSCREEN_ARTWORK_MAX,
@@ -59,21 +58,21 @@ describe('getWideQueuePanelWidth', () => {
 })
 
 describe('getWideQueuePanelWindowX', () => {
-  test('anchors the open panel to the right edge of the composition', () => {
-    expect(getWideQueuePanelWindowX(768, 1)).toBe(384)
-    expect(getWideQueuePanelWindowX(1024, 1)).toBe(481)
-    expect(getWideQueuePanelWindowX(1440, 1)).toBe(679)
-    expect(getWideQueuePanelWindowX(2560, 1)).toBe(1239)
+  test.each([
+    [768, 384],
+    [1024, 481],
+    [1440, 679],
+    [2560, 1239],
+  ])('%i: anchors the panel to the right edge of the composition', (windowWidth, expected) => {
+    expect(getWideQueuePanelWindowX(windowWidth)).toBe(expected)
   })
 
-  test('slides the panel in from the composition right edge', () => {
-    const windowWidth = 1440
+  test('stays at the composition right edge on windows wider than the cap', () => {
+    const windowWidth = 1920
     const composition = getWidePlayerComposition(windowWidth)
-    const panelWidth = getWideQueuePanelWidth(windowWidth)
 
-    expect(getWideQueuePanelWindowX(windowWidth, 0)).toBe(composition.offsetX + composition.width)
-    expect(getWideQueuePanelWindowX(windowWidth, 0.5)).toBe(
-      composition.offsetX + composition.width - panelWidth / 2,
+    expect(getWideQueuePanelWindowX(windowWidth)).toBe(
+      composition.offsetX + composition.width - getWideQueuePanelWidth(windowWidth),
     )
   })
 })
@@ -151,13 +150,5 @@ describe('getWideArtworkFitCap', () => {
   test('never exceeds the wide artwork maximum', () => {
     for (const windowWidth of LAYOUT_WIDTHS)
       expect(getWideArtworkFitCap(windowWidth)).toBeLessThanOrEqual(WIDE_FULLSCREEN_ARTWORK_MAX)
-  })
-})
-
-describe('getWideQueuePanelTranslateX', () => {
-  test('slides the panel in from the right edge', () => {
-    expect(getWideQueuePanelTranslateX(0, PANEL_WIDTH)).toBe(PANEL_WIDTH)
-    expect(getWideQueuePanelTranslateX(0.5, PANEL_WIDTH)).toBe(200)
-    expect(getWideQueuePanelTranslateX(1, PANEL_WIDTH)).toBe(0)
   })
 })

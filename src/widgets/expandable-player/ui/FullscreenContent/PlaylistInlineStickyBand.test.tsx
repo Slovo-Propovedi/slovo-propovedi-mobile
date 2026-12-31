@@ -6,7 +6,6 @@ import { type PlaylistData } from 'entities/playlist'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { COLORS, INDENTS, LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
-import { LIST_ENTER_START } from '../../lib/getMorphPoses'
 import { getWideQueuePanelWindowX } from '../../lib/wideFullscreenPlayerLayout'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
@@ -251,7 +250,7 @@ describe('<PlaylistInlineStickyBand>', () => {
     const scrollY = await renderBand(0, { isWide: true })
     const offset = playlistInlineViewportOffset(INSETS, true)
     const frame = StyleSheet.flatten(findCopyFrame()?.props.style)
-    const panelWindowX = getWideQueuePanelWindowX(WINDOW.width, 1)
+    const panelWindowX = getWideQueuePanelWindowX(WINDOW.width)
 
     expect(offset.left).toBe(INDENTS.high + INSETS.left)
     expect(frame).toEqual(expect.objectContaining({ left: -offset.left, top: -offset.top }))
@@ -273,27 +272,22 @@ describe('<PlaylistInlineStickyBand>', () => {
     })
   })
 
-  test('tracks the sliding wide panel origin and keeps the enter pose identity', async () => {
-    const midEnter = LIST_ENTER_START + (1 - LIST_ENTER_START) / 2
-    const morphProgress = makeMutable(midEnter)
+  test('keeps the wide panel copy origin static across the queue morph', async () => {
+    const morphProgress = makeMutable(0)
     await renderBand(0, { isWide: true, morphProgress })
     const copyStyle = copyWorklets[0]
     const offset = playlistInlineViewportOffset(INSETS, true)
+    const panelWindowX = getWideQueuePanelWindowX(WINDOW.width)
 
     if (!copyStyle) throw new Error(COPY_WORKLET_MISSING)
 
-    const midPanelX = getWideQueuePanelWindowX(WINDOW.width, midEnter)
-
-    expect(copyStyle()).toEqual({
-      left: -(offset.left + midPanelX),
-      transform: [{ translateY: 0 }],
-    })
-
-    morphProgress.value = 1
-    expect(copyStyle()).toEqual({
-      left: -(offset.left + getWideQueuePanelWindowX(WINDOW.width, 1)),
-      transform: [{ translateY: 0 }],
-    })
+    for (const slide of [0, 0.5, 1]) {
+      morphProgress.value = slide
+      expect(copyStyle()).toEqual({
+        left: -(offset.left + panelWindowX),
+        transform: [{ translateY: 0 }],
+      })
+    }
   })
 
   test('offers no history entry on touch platforms', async () => {

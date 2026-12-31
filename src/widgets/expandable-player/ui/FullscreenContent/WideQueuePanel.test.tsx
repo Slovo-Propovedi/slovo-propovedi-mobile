@@ -17,8 +17,8 @@ jest.mock('./PlaylistInlineView', () => ({ PlaylistInlineView: jest.fn(() => nul
 const PANEL_WIDTH = 430
 const PANEL_LEFT = 770
 const COMPOSITION = { offsetX: 0, width: 1200 }
-const PANEL_TRANSFORM = [{ translateX: 0 }]
-const PANEL_STYLE = { transform: PANEL_TRANSFORM } as unknown as AnimatedStyle<ViewStyle>
+const PANEL_OPACITY = 0.5
+const PANEL_STYLE = { opacity: PANEL_OPACITY } as unknown as AnimatedStyle<ViewStyle>
 const INSETS = { left: 0, right: 0, top: 0 }
 
 const SHARED = (value: number) => ({ value }) as unknown as SharedValue<number>
@@ -163,12 +163,12 @@ describe('<WideQueuePanel>', () => {
     )
   })
 
-  test('sizes and slides the panel with the wide slide styles', async () => {
+  test('applies the wide reveal style to the panel', async () => {
     await renderPanel({ isExpandedSettled: true })
     const wrapper = panelWrapper()
 
     expect(wrapper).toBeTruthy()
-    expect(StyleSheet.flatten(wrapper?.props.style as never).transform).toEqual(PANEL_TRANSFORM)
+    expect(StyleSheet.flatten(wrapper?.props.style as never).opacity).toBe(PANEL_OPACITY)
   })
 
   test('anchors the panel to the composition right edge instead of the window right edge', async () => {

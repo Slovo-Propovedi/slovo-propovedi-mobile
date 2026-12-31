@@ -67,7 +67,6 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
       'getWideFullscreenColumnWidth',
       'getWideArtworkFitCap',
       'getWideQueueContentShiftX',
-      'getWideQueuePanelTranslateX',
       'getWideQueueLayerShiftX',
     ],
   ],

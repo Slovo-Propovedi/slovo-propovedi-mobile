@@ -132,7 +132,7 @@ describe('fullscreen artwork square', () => {
         wide: true,
       })
       const panelWidth = getWideQueuePanelWidth(WINDOW_WIDTH)
-      const panelWindowX = getWideQueuePanelWindowX(WINDOW_WIDTH, 1)
+      const panelWindowX = getWideQueuePanelWindowX(WINDOW_WIDTH)
       const shiftX = getWideQueueContentShiftX(1, panelWidth)
       const shiftedRight = columnRight + shiftX
       const fitWindowLeft = fit.left + composition.offsetX

@@ -48,32 +48,15 @@ export const getWideQueuePanelWidth = (windowWidth: number): number => {
 }
 
 /**
- * Queue panel slide translate: off the right edge at 0, flush at 1. Worklet-safe.
- * @param slideProgress - Queue slide progress (0 = closed, 1 = open).
- * @param panelWidth - Width of the queue panel, in dp.
- */
-export const getWideQueuePanelTranslateX = (slideProgress: number, panelWidth: number): number => {
-  'worklet'
-
-  return panelWidth * (1 - slideProgress)
-}
-
-/**
- * Queue panel window X: composition right edge plus the live slide translate. Worklet-safe.
+ * Queue panel window X: the panel's static left edge at the composition right edge. Worklet-safe.
  * @param windowWidth - Live window width, in dp.
- * @param slideProgress - Queue slide progress (0 = closed, 1 = open).
  */
-export const getWideQueuePanelWindowX = (windowWidth: number, slideProgress: number): number => {
+export const getWideQueuePanelWindowX = (windowWidth: number): number => {
   'worklet'
   const composition = getWidePlayerComposition(windowWidth)
   const panelWidth = getWideQueuePanelWidth(windowWidth)
 
-  return (
-    composition.offsetX +
-    composition.width -
-    panelWidth +
-    getWideQueuePanelTranslateX(slideProgress, panelWidth)
-  )
+  return composition.offsetX + composition.width - panelWidth
 }
 
 /**

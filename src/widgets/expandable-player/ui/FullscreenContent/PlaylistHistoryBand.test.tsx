@@ -212,7 +212,7 @@ describe('<PlaylistHistoryBand>', () => {
       const copyStyle = copyWorklets[0]
       if (!copyStyle) throw new Error('the band copy style worklet was not registered')
       const offset = playlistInlineViewportOffset(INSETS, true)
-      const midPanelX = getWideQueuePanelWindowX(windowWidth, midEnter)
+      const midPanelX = getWideQueuePanelWindowX(windowWidth)
 
       expect(copyStyle().left).toBe(-(offset.left + midPanelX))
       // Wide keeps the enter pose identity: no narrow 24dp enterY leak.
