@@ -8,6 +8,8 @@ export interface AnchoredDropdownProps {
   anchorRef?: RefObject<null | ViewInstance>
   children: ReactNode
   gap?: number
+  /** Web arrows: leading focusable items rendered as the primary grid row. */
+  gridItemCount?: number
   menuStyle?: StyleProp<ViewStyle>
   onClose: () => void
   placement?: MenuPlacement

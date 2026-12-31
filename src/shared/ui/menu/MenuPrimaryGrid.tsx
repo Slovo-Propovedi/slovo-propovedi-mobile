@@ -1,11 +1,9 @@
 import { Fragment, type ReactElement } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { type ThemeColors } from '../theme/types'
+import { MENU_MAX_PRIMARY_ACTIONS } from './menuConstants'
 import { MenuPrimaryActionTile } from './MenuPrimaryActionTile'
 import { type MenuPrimaryAction } from './menuTypes'
-
-// Types cannot cap a ReadonlyArray; the iOS-style grid shows at most 3 tiles.
-const MAX_PRIMARY_ACTIONS = 3
 
 /**
  * Pinned primary action grid at the top of the menu: up to three equal-width
@@ -28,14 +26,17 @@ export const MenuPrimaryGrid = ({
   theme: ThemeColors
 }) => (
   <View style={styles.grid}>
-    {actions.slice(0, MAX_PRIMARY_ACTIONS).map((action, index) => {
-      const tile = <MenuPrimaryActionTile theme={theme} action={action} onClose={onClose} />
-      return (
-        <Fragment key={`${action.label}-${index}`}>
-          {renderPrimaryAction ? renderPrimaryAction(tile, action) : tile}
-        </Fragment>
-      )
-    })}
+    {
+      // Types cannot cap a ReadonlyArray; truncate at render.
+      actions.slice(0, MENU_MAX_PRIMARY_ACTIONS).map((action, index) => {
+        const tile = <MenuPrimaryActionTile theme={theme} action={action} onClose={onClose} />
+        return (
+          <Fragment key={`${action.label}-${index}`}>
+            {renderPrimaryAction ? renderPrimaryAction(tile, action) : tile}
+          </Fragment>
+        )
+      })
+    }
   </View>
 )
 

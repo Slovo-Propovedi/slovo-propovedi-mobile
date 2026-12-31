@@ -18,6 +18,7 @@ export const AnchoredDropdown = ({
   anchorRef,
   children,
   gap = DEFAULT_GAP,
+  gridItemCount,
   menuStyle,
   onClose,
   placement = 'above',
@@ -29,7 +30,7 @@ export const AnchoredDropdown = ({
   const [anchorRect, setAnchorRect] = useState<AnchorRect | null>(anchor)
   const [prevAnchor, setPrevAnchor] = useState<AnchorRect | null>(anchor)
   const { isFocusReady, isTV, markMenuLaidOut } = useTvMenuFocus({ returnFocusRef, visible })
-  const { menuProps } = useMenuArrowFocus({ visible })
+  const { menuProps } = useMenuArrowFocus({ gridCount: gridItemCount, visible })
   const { height: windowHeight, width: windowWidth } = useWindowDimensions()
   const { tick, viewport } = useViewportSync({
     height: windowHeight,

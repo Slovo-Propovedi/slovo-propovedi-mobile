@@ -8,3 +8,6 @@ export const MENU_DIM_OPACITY = 0.25
 export const MENU_OPEN_FADE_MS = 160
 export const MENU_DIM_FADE_MS = 150
 export const MENU_CLOSE_MS = 220
+
+// iOS-style primary action grid shows at most three tiles in a row.
+export const MENU_MAX_PRIMARY_ACTIONS = 3

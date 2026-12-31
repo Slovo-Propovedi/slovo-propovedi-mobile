@@ -4,30 +4,35 @@ import { type ViewInstance } from 'react-native'
 import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { isTVPlatform } from '../tv/isTVPlatform'
 import {
+  consumeArrowGroupKeyEvent,
   focusArrowGroupNode,
-  getArrowStep,
   isArrowGroupKeyEvent,
   isModifiedArrowKey,
   matchesArrowGroupNode,
-  stepArrowGroupNodes,
 } from './arrowGroup.lib'
 import { queryDomNodes } from './domQuery'
+import { getMenuArrowTargetIndex } from './menuArrowFocus.lib'
 
 const DEFAULT_MENU_ITEM_SELECTOR = '[role="menuitem"]'
 
 /**
  * Web keyboard lifecycle of one open menu: focuses the first item when the menu
  * opens with keyboard modality armed (never after a pointer tap), and routes
- * Up/Down arrows between items with clamping. Tab is left to the browser.
+ * arrows across the menu's 2D order (primary grid Left/Right, vertical Up/Down
+ * bridging grid and section rows; flat vertical wrap without a grid). Tab is
+ * left to the browser.
  * @param options - Menu configuration.
+ * @param options.gridCount - Leading menuitem nodes forming the primary grid row.
  * @param options.visible - Whether the menu is currently open (mounts default true).
  * @param options.selector - CSS selector marking menu item nodes.
  * @returns Container ref and props to spread on the menu container.
  */
 export const useMenuArrowFocus = ({
+  gridCount = 0,
   selector = DEFAULT_MENU_ITEM_SELECTOR,
   visible = true,
 }: {
+  gridCount?: number
   selector?: string
   visible?: boolean
 } = {}) => {
@@ -80,15 +85,21 @@ export const useMenuArrowFocus = ({
     (event: unknown) => {
       if (!isArrowGroupKeyEvent(event)) return
       if (isModifiedArrowKey(event)) return
-      const step = getArrowStep(event.key, 'vertical')
-      if (step === null) return
       const items = readItems()
       if (items.length === 0) return
       const currentIndex = items.findIndex(node => matchesArrowGroupNode(node, event.target))
       if (currentIndex < 0) return
-      stepArrowGroupNodes(items, currentIndex, step, event)
+      const nextIndex = getMenuArrowTargetIndex({
+        currentIndex,
+        gridCount,
+        itemCount: items.length,
+        key: event.key,
+      })
+      if (nextIndex === null) return
+      if (nextIndex !== currentIndex) focusArrowGroupNode(items[nextIndex])
+      consumeArrowGroupKeyEvent(event)
     },
-    [readItems],
+    [gridCount, readItems],
   )
 
   return { containerRef, menuProps: { onKeyDown: handleKeyDown, ref: setContainer } }

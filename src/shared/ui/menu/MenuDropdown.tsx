@@ -3,7 +3,7 @@ import { StyleSheet, type ViewInstance } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { AnchoredDropdown } from './AnchoredDropdown'
 import { type AnchorRect } from './anchorRect'
-import { MENU_CORNER_RADIUS } from './menuConstants'
+import { MENU_CORNER_RADIUS, MENU_MAX_PRIMARY_ACTIONS } from './menuConstants'
 import { MenuDropdownContent } from './MenuDropdownContent'
 import { type MenuDropdownModel, type MenuItem, type MenuPrimaryAction } from './menuTypes'
 
@@ -37,6 +37,9 @@ export const MenuDropdown = ({
   visible: boolean
 }) => {
   const { currentTheme } = useTheme()
+  const gridItemCount = primaryActions
+    ? Math.min(primaryActions.length, MENU_MAX_PRIMARY_ACTIONS)
+    : 0
 
   // Esc handling lives in the AnchoredDropdown primitive (shared by all menus).
   return (
@@ -46,6 +49,7 @@ export const MenuDropdown = ({
       visible={visible}
       anchorRef={anchorRef}
       placement={placement}
+      gridItemCount={gridItemCount}
       returnFocusRef={returnFocusRef}
       menuStyle={[styles.menu, { backgroundColor: currentTheme.surface }]}
     >

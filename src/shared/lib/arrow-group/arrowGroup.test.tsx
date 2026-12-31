@@ -730,6 +730,41 @@ describe('useMenuArrowFocus', () => {
     expect(downAtEnd.preventDefault).toHaveBeenCalledTimes(1)
   })
 
+  test('2D menu: Left/Right stay in the primary grid and Up/Down bridge grid and rows', async () => {
+    const grid = [createNode(), createNode(), createNode()]
+    const rows = [createNode(), createNode()]
+    const container = createContainer([...grid, ...rows])
+    const { result } = await renderHookWithProviders(() =>
+      useMenuArrowFocus({ gridCount: 3, visible: false }),
+    )
+    ;(result.current.containerRef as { current: unknown }).current = container
+
+    const press = async (key: string, target: unknown) => {
+      const event = createKeyEvent({ key, target })
+      await act(async () => {
+        result.current.menuProps.onKeyDown(event)
+      })
+
+      return event
+    }
+
+    await press('ArrowRight', grid[0])
+    expect(grid[1].focus).toHaveBeenCalledTimes(1)
+    await press('ArrowLeft', grid[0])
+    expect(grid[2].focus).toHaveBeenCalledTimes(1)
+    await press('ArrowDown', grid[1])
+    expect(rows[0].focus).toHaveBeenCalledTimes(1)
+    await press('ArrowDown', rows[1])
+    expect(grid[0].focus).toHaveBeenCalledTimes(1)
+    await press('ArrowUp', grid[0])
+    expect(rows[1].focus).toHaveBeenCalledTimes(1)
+    await press('ArrowUp', rows[0])
+    expect(grid[0].focus).toHaveBeenCalledTimes(2)
+
+    const rowRight = await press('ArrowRight', rows[0])
+    expect(rowRight.preventDefault).not.toHaveBeenCalled()
+  })
+
   test('Tab leaves the menu group untouched', async () => {
     const first = createNode()
     const second = createNode()
