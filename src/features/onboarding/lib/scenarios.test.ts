@@ -64,14 +64,18 @@ describe('onboarding scenario data', () => {
     expect(Object.keys(whatsNewScenarioData)).toEqual(['whatsNewScenario'])
   })
 
-  test('whats-new announces the wide fullscreen player card', () => {
+  test('whats-new announces the wide fullscreen player and the menu redesign cards', () => {
     const whatsNew = scenariosById.whatsNew
 
     // A notable release replaces the cards with its own novelties; old cards are
-    // dropped, not accumulated. This release ships the wide fullscreen player.
-    expect(whatsNew.steps).toHaveLength(1)
-    expect(whatsNew.steps.map(step => step.title)).toEqual(['Плеер для больших экранов'])
+    // dropped, not accumulated. Several features of one release add more cards.
+    expect(whatsNew.steps).toHaveLength(2)
+    expect(whatsNew.steps.map(step => step.title)).toEqual([
+      'Плеер для больших экранов',
+      'Новое меню',
+    ])
     expect(whatsNew.steps[0].text).toContain('панелью справа')
+    expect(whatsNew.steps[1].text).toContain('Меню обновились')
 
     // All cards are plain: no target and no route, so the tour starts wherever the
     // user is and never navigates (a playlist route needs an id).
@@ -130,8 +134,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(1)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0])
+    expect(whatsNewDeck).toHaveLength(2)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })
@@ -473,9 +477,10 @@ describe('onboarding scenario data', () => {
     expect(playlistMenu.steps[9].targetId).toBe(FIRST_ROW_TARGET_ID)
     expect(playlistMenu.steps[9].areaTargetIds).toEqual([FIRST_ROW_TARGET_ID])
     expect(playlistMenu.steps[9].actionOnEnterId).toBe('close-playlist-menu')
+    expect(playlistMenu.steps[9].text).toContain('плитки «Избранное»')
   })
 
-  test('favorites tour explains the row-menu favorite item and where the playlist lives', () => {
+  test('favorites tour explains the favorite tile and where the playlist lives', () => {
     const favorites = scenariosById.favorites
 
     expect(favorites.title).toBe('Избранное')
@@ -484,12 +489,14 @@ describe('onboarding scenario data', () => {
     // The opening card describes the tour, so it carries no target.
     expect(favorites.steps[0].targetId).toBeUndefined()
     expect(favorites.steps[0].tapActionId).toBeUndefined()
-    // The favorite item lives in the row menu, so the tour opens it first.
+    expect(favorites.steps[0].text).toContain('плитка «Избранное»')
+    // The favorite tile lives in the row menu, so the tour opens it first.
     expect(favorites.steps[1].targetId).toBe('playlist.first-row')
     expect(favorites.steps[1].tapActionId).toBe(OPEN_PLAYLIST_ROW_MENU_ACTION_ID)
     expect(favorites.steps[2].targetId).toBe('playlist.row-favorite')
     expect(favorites.steps[2].skipIfMissing).toBe(true)
     expect(favorites.steps[2].tapActionId).toBeUndefined()
+    expect(favorites.steps[2].text).toContain('Плитка «Избранное»')
     expect(favorites.steps[3].targetId).toBeUndefined()
   })
 
@@ -558,14 +565,17 @@ describe('onboarding scenario data', () => {
     expect(playlistOffline.steps[4].actionOnEnterId).toBe('close-playlist-menu')
     expect(playlistOffline.steps[4].tapTargetId).toBe(FIRST_ROW_TARGET_ID)
     expect(playlistOffline.steps[4].tapActionId).toBe(OPEN_PLAYLIST_ROW_MENU_ACTION_ID)
-    // The row cache item is a toggle: the add card names the swap to «Удалить из
-    // офлайна», and a separate removal card follows it.
+    // The cache tile is a toggle: the add card names «В офлайн» (and the
+    // downloading row), the removal card names «Из офлайна».
     expect(playlistOffline.steps[5].targetId).toBe('playlist.row-menu-offline-add')
     expect(playlistOffline.steps[5].skipIfMissing).toBe(true)
-    expect(playlistOffline.steps[5].text).toContain('Удалить из офлайна')
+    expect(playlistOffline.steps[5].text).toContain('«В офлайн»')
+    expect(playlistOffline.steps[5].text).toContain('Остановить добавление в офлайн')
+    expect(playlistOffline.steps[5].text).toContain('«Из офлайна»')
     expect(playlistOffline.steps[6].targetId).toBe('playlist.row-menu-offline-remove')
     expect(playlistOffline.steps[6].skipIfMissing).toBe(true)
     expect(playlistOffline.steps[6].title).toBe('Убрать из офлайна')
+    expect(playlistOffline.steps[6].text).toContain('Плитка «Из офлайна»')
     // The tour stays on the playlist screen (its tab bar is visible) and only blinks
     // the «Ещё» tab before navigating: an entry transition, no /listen return.
     expect(playlistOffline.steps[7].route).toBe('/more')

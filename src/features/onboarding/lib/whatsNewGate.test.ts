@@ -14,7 +14,10 @@ describe('resolveWhatsNewContent', () => {
     const content = resolveWhatsNewContent(TOUCH)
 
     expect(content.hasSteps).toBe(true)
-    expect(content.steps.map(step => step.title)).toEqual(['Плеер для больших экранов'])
+    expect(content.steps.map(step => step.title)).toEqual([
+      'Плеер для больших экранов',
+      'Новое меню',
+    ])
   })
 
   test('desktop web and TV share the full fingerprint when no card is platform-gated', () => {
