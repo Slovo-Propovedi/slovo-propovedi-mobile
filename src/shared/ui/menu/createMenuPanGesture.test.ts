@@ -79,7 +79,7 @@ describe('createMenuPanGesture', () => {
     expect(jellyRadius.value).toBe(22)
   })
 
-  test('narrows the container and slides the content past the top edge', () => {
+  test('widens the container and slides the content on a pull-up over-drag', () => {
     const { contentY, dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true)
     const pan = __gestureMock.pan()
 
@@ -88,12 +88,12 @@ describe('createMenuPanGesture', () => {
 
     expect(dragY.value).toBe(-30)
     expect(contentY.value).toBe(-30)
-    expect(jellyScaleX.value).toBeCloseTo(0.92)
+    expect(jellyScaleX.value).toBeCloseTo(1.08)
     expect(jellyScaleY.value).toBeCloseTo(1.08)
     expect(jellyRadius.value).toBeCloseTo(33)
   })
 
-  test('widens the container and slides the content past the bottom edge symmetrically', () => {
+  test('narrows the container and slides the content on a pull-down over-drag symmetrically', () => {
     const { contentY, dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true, {
       downLimit: 20,
       upLimit: 20,
@@ -105,7 +105,7 @@ describe('createMenuPanGesture', () => {
 
     expect(dragY.value).toBe(30)
     expect(contentY.value).toBe(30)
-    expect(jellyScaleX.value).toBeCloseTo(1.08)
+    expect(jellyScaleX.value).toBeCloseTo(0.92)
     expect(jellyScaleY.value).toBeCloseTo(1.08)
     expect(jellyRadius.value).toBeCloseTo(33)
   })

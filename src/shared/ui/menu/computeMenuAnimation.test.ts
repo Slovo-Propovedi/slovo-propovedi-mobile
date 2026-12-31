@@ -6,47 +6,47 @@ import {
 } from './computeMenuAnimation'
 
 describe('computeJelly', () => {
-  test('stays undeformed without over-drag on either edge', () => {
-    expect(computeJelly({ baseRadius: 22, edge: 'top', overDrag: 0 })).toEqual({
+  test('stays undeformed without over-drag in either pull direction', () => {
+    expect(computeJelly({ baseRadius: 22, overDrag: 0, pull: 'down' })).toEqual({
       borderRadius: 22,
       scaleX: 1,
       scaleY: 1,
     })
-    expect(computeJelly({ baseRadius: 22, edge: 'bottom', overDrag: -10 })).toEqual({
+    expect(computeJelly({ baseRadius: 22, overDrag: -10, pull: 'up' })).toEqual({
       borderRadius: 22,
       scaleX: 1,
       scaleY: 1,
     })
   })
 
-  test('narrows the width at the top edge and grows the height proportionally', () => {
-    expect(computeJelly({ baseRadius: 22, edge: 'top', overDrag: 30 })).toEqual({
+  test('narrows the width when pulling down and grows the height proportionally', () => {
+    expect(computeJelly({ baseRadius: 22, overDrag: 30, pull: 'down' })).toEqual({
       borderRadius: 27.5,
       scaleX: 0.96,
       scaleY: 1.04,
     })
   })
 
-  test('widens the width at the bottom edge and grows the height proportionally', () => {
-    expect(computeJelly({ baseRadius: 22, edge: 'bottom', overDrag: 30 })).toEqual({
+  test('widens the width when pulling up and grows the height proportionally', () => {
+    expect(computeJelly({ baseRadius: 22, overDrag: 30, pull: 'up' })).toEqual({
       borderRadius: 27.5,
       scaleX: 1.04,
       scaleY: 1.04,
     })
   })
 
-  test('caps the top-edge deformation at 8% narrower and 1.5x radius', () => {
-    const capped = computeJelly({ baseRadius: 22, edge: 'top', overDrag: 60 })
+  test('caps the pull-down deformation at 8% narrower and 1.5x radius', () => {
+    const capped = computeJelly({ baseRadius: 22, overDrag: 60, pull: 'down' })
 
     expect(capped).toEqual({ borderRadius: 33, scaleX: 0.92, scaleY: 1.08 })
-    expect(computeJelly({ baseRadius: 22, edge: 'top', overDrag: 500 })).toEqual(capped)
+    expect(computeJelly({ baseRadius: 22, overDrag: 500, pull: 'down' })).toEqual(capped)
   })
 
-  test('caps the bottom-edge deformation at 8% wider and 1.5x radius', () => {
-    const capped = computeJelly({ baseRadius: 22, edge: 'bottom', overDrag: 60 })
+  test('caps the pull-up deformation at 8% wider and 1.5x radius', () => {
+    const capped = computeJelly({ baseRadius: 22, overDrag: 60, pull: 'up' })
 
     expect(capped).toEqual({ borderRadius: 33, scaleX: 1.08, scaleY: 1.08 })
-    expect(computeJelly({ baseRadius: 22, edge: 'bottom', overDrag: 500 })).toEqual(capped)
+    expect(computeJelly({ baseRadius: 22, overDrag: 500, pull: 'up' })).toEqual(capped)
   })
 })
 

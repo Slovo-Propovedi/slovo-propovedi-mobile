@@ -9,23 +9,22 @@ const RUBBER_BAND_DAMPING = 0.3
  * Rubber-band deformation while the menu is dragged past its free space.
  * Progress is `clamp(overDrag / 60, 0, 1)`; height and corner radius always
  * grow (`scaleY = 1 + 0.08p`, `borderRadius = baseRadius * (1 + 0.5p)`), while
- * the width follows the edge being over-dragged: at the top edge the container
- * narrows (`scaleX = 1 - 0.08p`), at the bottom edge it widens
- * (`scaleX = 1 + 0.08p`).
- * @param params - Over-drag distance, resting corner radius and the edge.
+ * the width follows the pull direction: pulling down narrows the container
+ * (`scaleX = 1 - 0.08p`), pulling up widens it (`scaleX = 1 + 0.08p`).
+ * @param params - Over-drag distance, resting corner radius and pull direction.
  * @param params.baseRadius - Resting corner radius of the menu.
- * @param params.edge - Boundary being over-dragged: `top` or `bottom`.
  * @param params.overDrag - Distance dragged past the free-space limit in px.
+ * @param params.pull - Finger pull direction: `down` or `up`.
  * @returns Squash/stretch scale factors and the grown corner radius.
  */
 export const computeJelly = ({
   baseRadius,
-  edge,
   overDrag,
+  pull,
 }: {
   baseRadius: number
-  edge: 'bottom' | 'top'
   overDrag: number
+  pull: 'down' | 'up'
 }): { borderRadius: number; scaleX: number; scaleY: number } => {
   'worklet'
   const progress = Math.min(Math.max(overDrag, 0), JELLY_RAMP_PX) / JELLY_RAMP_PX
@@ -33,7 +32,7 @@ export const computeJelly = ({
 
   return {
     borderRadius: baseRadius * (1 + JELLY_MAX_RADIUS_GROWTH * progress),
-    scaleX: edge === 'top' ? 1 - grow : 1 + grow,
+    scaleX: pull === 'down' ? 1 - grow : 1 + grow,
     scaleY: 1 + grow,
   }
 }

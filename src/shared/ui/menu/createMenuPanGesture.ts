@@ -17,8 +17,8 @@ const DRAG_OFFSET = 15
  * tracks the container 1:1 inside the free space toward that edge; past it the
  * container is capped at `MENU_RUBBER_BAND_CONTAINER_PX` extra travel while
  * the content layer slides inside it up to `MENU_RUBBER_BAND_CONTENT_PX` in
- * the same direction, and `computeJelly` narrows the width at the top edge or
- * widens it at the bottom edge while growing the height. Releasing springs
+ * the same direction, and `computeJelly` narrows the width on a pull down or
+ * widens it on a pull up while growing the height. Releasing springs
  * drag, content and jelly back to rest together. A soft touch glow follows the
  * finger (surface-local coordinates) while the pan is active.
  * @param params - Drag shared values, free-space limits and drag enablement.
@@ -56,14 +56,14 @@ export const createMenuPanGesture = ({
     .onChange(event => {
       'worklet'
       const raw = drag.dragStart.value + event.translationY
-      const edge = raw < 0 ? 'top' : 'bottom'
-      const limit = edge === 'top' ? upLimit : downLimit
+      const pull = raw < 0 ? 'up' : 'down'
+      const limit = pull === 'up' ? upLimit : downLimit
       const overDrag = Math.max(0, Math.abs(raw) - limit)
       drag.dragY.value = rubberBandOffset(raw, limit)
       drag.contentY.value = contentRubberBandOffset(raw, limit)
       drag.glowX.value = event.x
       drag.glowY.value = event.y
-      const jelly = computeJelly({ baseRadius, edge, overDrag })
+      const jelly = computeJelly({ baseRadius, overDrag, pull })
       drag.jellyScaleX.value = jelly.scaleX
       drag.jellyScaleY.value = jelly.scaleY
       drag.jellyRadius.value = jelly.borderRadius
