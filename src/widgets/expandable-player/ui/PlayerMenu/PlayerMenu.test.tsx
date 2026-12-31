@@ -32,6 +32,18 @@ const mockOnSelect = jest.fn()
 const mockOnBack = jest.fn()
 const mockOnRequestRemoveFromPlaylist = jest.fn()
 const mockOnShare = jest.fn()
+const mockUseMenuArrowFocus = jest.fn((_options: { visible?: boolean }) => ({
+  containerRef: { current: null },
+  menuProps: { onKeyDown: jest.fn(), ref: jest.fn() },
+}))
+
+jest.mock('shared/lib/arrow-group', () => {
+  const actual = jest.requireActual('shared/lib/arrow-group')
+  return {
+    ...actual,
+    useMenuArrowFocus: (options: { visible?: boolean }) => mockUseMenuArrowFocus(options),
+  }
+})
 
 const CLOUD_STATE: TrackCacheVisualState = 'cloud'
 
@@ -279,6 +291,29 @@ describe('<PlayerMenu> sheet close animation', () => {
     })
 
     expect(queryByText(SHARE_LABEL)).toBeNull()
+  })
+
+  test('disarms arrow focus while the sheet is closing', async () => {
+    const { rerender } = await renderMenu()
+
+    expect(mockUseMenuArrowFocus).toHaveBeenLastCalledWith({ visible: true })
+
+    await act(async () => {
+      rerender(
+        <PlayerMenu
+          visible={false}
+          onClose={mockOnClose}
+          onShare={mockOnShare}
+          visualState={CLOUD_STATE}
+          canRemoveFromPlaylist={false}
+          onShowDetails={mockOnShowDetails}
+          onToggleCache={mockOnToggleCache}
+          onOpenSoundSettings={mockOnOpenSoundSettings}
+        />,
+      )
+    })
+
+    expect(mockUseMenuArrowFocus).toHaveBeenLastCalledWith({ visible: false })
   })
 })
 

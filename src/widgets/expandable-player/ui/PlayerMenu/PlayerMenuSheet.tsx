@@ -46,7 +46,7 @@ export const PlayerMenuSheet = ({
     visible,
   })
   const { isOpen, phase, requestClose } = useMenuPresence({ onClose, startClose, visible })
-  const { menuProps } = useMenuArrowFocus({ visible: phase !== null })
+  const { menuProps } = useMenuArrowFocus({ visible: phase === 'open' })
 
   if (phase === null) return null
 
