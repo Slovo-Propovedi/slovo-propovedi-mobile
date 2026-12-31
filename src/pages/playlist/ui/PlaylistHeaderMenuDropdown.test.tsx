@@ -302,7 +302,7 @@ describe('<PlaylistHeaderMenuDropdown>', () => {
     expect(onClear).toHaveBeenCalledTimes(1)
   })
 
-  test('wires an onboarding target id for every rendered menu row', async () => {
+  test('wires an onboarding target id for every tour-targeted menu row', async () => {
     await renderDropdown({
       canClear: true,
       canDelete: true,
@@ -318,12 +318,12 @@ describe('<PlaylistHeaderMenuDropdown>', () => {
       'playlist.menu-offline-add',
       'playlist.menu-offline-remove',
       'playlist.menu-history-mark',
-      'playlist.menu-history-remove',
       'playlist.menu-clear',
       'playlist.menu-delete',
     ]
 
     ids.forEach(id => expect(screen.getByText(id)).toBeTruthy())
+    expect(screen.queryByText('playlist.menu-history-remove')).toBeNull()
   })
 })
 

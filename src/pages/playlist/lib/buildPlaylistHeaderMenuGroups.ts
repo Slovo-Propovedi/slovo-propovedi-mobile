@@ -100,7 +100,6 @@ export const buildPlaylistHeaderMenuGroups = (
   if (input.canRemoveFromHistory)
     historyItems.push({
       icon: 'time-outline',
-      onboardingTargetId: 'playlist.menu-history-remove',
       onPress: input.onRemoveFromHistory,
       text: REMOVE_HISTORY_TEXT,
     })
