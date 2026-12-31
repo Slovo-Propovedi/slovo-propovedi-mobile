@@ -13,6 +13,7 @@ import { type PlaybackRate } from 'entities/player'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
+import { FONT_SIZES } from 'shared/ui/theme'
 import { PlayerMenu } from './PlayerMenu'
 import { PlayerMenuItems } from './PlayerMenuItems'
 import { PlayerSpeedMenu } from './PlayerSpeedMenu'
@@ -38,6 +39,25 @@ jest.mock('entities/player', () => ({
   PLAYBACK_RATES: [0.75, 1, 1.25, 1.5, 2],
   usePlaybackRate: () => ({ rate: 1, setPlaybackRate: mockSetPlaybackRate }),
 }))
+
+const mockIoniconsSpy = jest.fn()
+const mockMaterialCommunityIconsSpy = jest.fn()
+
+jest.mock('@expo/vector-icons', () => {
+  const actual = jest.requireActual('@expo/vector-icons')
+  const { Text } = jest.requireActual('react-native')
+  return {
+    ...actual,
+    Ionicons: (props: { name: string }) => {
+      mockIoniconsSpy(props)
+      return <Text>{props.name}</Text>
+    },
+    MaterialCommunityIcons: (props: { name: string }) => {
+      mockMaterialCommunityIconsSpy(props)
+      return <Text>{props.name}</Text>
+    },
+  }
+})
 
 const SPEED_LABEL = 'Скорость воспроизведения'
 const SHARE_LABEL = 'Поделиться проповедью'
@@ -363,6 +383,40 @@ describe('<PlayerMenuItems>', () => {
     expect(getByText('1.5x')).toBeTruthy()
   })
 
+  test('shows the current rate as the secondary menu line', async () => {
+    const { getByText } = await renderWithProviders(
+      <PlayerMenuItems
+        rate={1.5}
+        onShare={mockOnShare}
+        visualState={CLOUD_STATE}
+        onDetails={mockOnShowDetails}
+        onShowSpeed={mockOnShowSpeed}
+        onToggleCache={mockOnToggleCache}
+        onOpenSoundSettings={mockOnOpenSoundSettings}
+      />,
+    )
+
+    expect(getByText('1.5x')).toHaveStyle({ fontSize: FONT_SIZES.sm, marginTop: 2 })
+  })
+
+  test('renders menu rows with the shared 24px icon column', async () => {
+    await renderWithProviders(
+      <PlayerMenuItems
+        rate={1}
+        onShare={mockOnShare}
+        visualState={CLOUD_STATE}
+        onDetails={mockOnShowDetails}
+        onShowSpeed={mockOnShowSpeed}
+        onToggleCache={mockOnToggleCache}
+        onOpenSoundSettings={mockOnOpenSoundSettings}
+      />,
+    )
+
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'information-circle-outline', size: 24 }),
+    )
+  })
+
   test('pressing speed row calls onShowSpeed', async () => {
     const { getByRole } = await renderWithProviders(
       <PlayerMenuItems
@@ -626,5 +680,13 @@ describe('<PlayerSpeedMenu>', () => {
 
     const inactiveRow = getByLabelText('Скорость 1.5x')
     expect(inactiveRow).not.toBeSelected()
+  })
+
+  test('marks the active rate with the shared leading check icon', async () => {
+    await renderWithProviders(
+      <PlayerSpeedMenu currentRate={1} onBack={mockOnBack} onSelect={mockOnSelect} />,
+    )
+
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'checkmark' }))
   })
 })

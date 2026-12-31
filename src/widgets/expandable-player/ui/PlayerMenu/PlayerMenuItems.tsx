@@ -1,17 +1,15 @@
 import { useAtom } from '@reatom/npm-react'
-import { Platform, Text } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { sermonCachingEnabledAtom, type TrackCacheVisualState } from 'entities/offline-cache'
 import { type PlaybackRate } from 'entities/player'
 import { formatPlaybackRate } from 'shared/lib/player'
 import { isOnlineAtom } from 'shared/model'
-import { PressableButton } from 'shared/ui/pressable-button'
-import { useTheme } from 'shared/ui/theme'
-import { getCacheActionLabel } from '../../lib/getCacheActionLabel'
-import { styles } from './PlayerMenu.styles'
+import { getCacheActionIcon, getCacheActionLabel } from '../../lib/getCacheActionLabel'
+import { PlayerMenuRow } from './PlayerMenuRow'
 
 const SOUND_SETTINGS_TEXT = 'Настройки звука'
 const SHARE_TEXT = 'Поделиться проповедью'
+const SPEED_TEXT = 'Скорость воспроизведения'
 
 export const PlayerMenuItems = ({
   isCached,
@@ -34,7 +32,6 @@ export const PlayerMenuItems = ({
   rate: PlaybackRate
   visualState: TrackCacheVisualState
 }) => {
-  const { currentTheme } = useTheme()
   const [isOnline] = useAtom(isOnlineAtom)
   const [isSermonCachingEnabled] = useAtom(sermonCachingEnabledAtom)
   // Stop/remove-from-queue actions must stay enabled; only the cloud branch
@@ -44,79 +41,48 @@ export const PlayerMenuItems = ({
   return (
     <>
       <OnboardingTarget id='player-fullscreen.menu-details'>
-        <PressableButton
+        <PlayerMenuRow
+          title='Подробнее'
           onPress={onDetails}
-          style={styles.menuItem}
-          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
-        >
-          <Text style={[styles.menuItemText, { color: currentTheme.text }]}>Подробнее</Text>
-        </PressableButton>
+          icon={{ name: 'information-circle-outline' }}
+        />
       </OnboardingTarget>
       {/* Caching off in settings: the offline action is meaningless, so the
           row is not rendered at all. */}
       {isSermonCachingEnabled && (
-        <PressableButton
-          onPress={isCacheDisabled ? undefined : onToggleCache}
-          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
-          accessibilityState={isCacheDisabled ? { disabled: true } : undefined}
-          style={[styles.menuItem, isCacheDisabled && styles.menuItemDisabled]}
-        >
-          <Text
-            style={[
-              styles.menuItemText,
-              { color: isCacheDisabled ? currentTheme.textMuted : currentTheme.text },
-            ]}
-          >
-            {getCacheActionLabel(visualState, isCached ?? false)}
-          </Text>
-        </PressableButton>
+        <PlayerMenuRow
+          onPress={onToggleCache}
+          disabled={isCacheDisabled}
+          title={getCacheActionLabel(visualState, isCached ?? false)}
+          icon={{ name: getCacheActionIcon(visualState, isCached ?? false) }}
+        />
       )}
       <OnboardingTarget id='player-fullscreen.menu-speed'>
-        <PressableButton
+        <PlayerMenuRow
+          title={SPEED_TEXT}
           onPress={onShowSpeed}
-          style={styles.menuItemRow}
-          accessibilityLabel='Скорость воспроизведения'
-          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
-        >
-          <Text style={[styles.menuItemText, { color: currentTheme.text, flexShrink: 1 }]}>
-            Скорость воспроизведения
-          </Text>
-          <Text style={[styles.menuItemValue, { color: currentTheme.textMuted, flexShrink: 0 }]}>
-            {formatPlaybackRate(rate)}
-          </Text>
-        </PressableButton>
+          accessibilityLabel={SPEED_TEXT}
+          secondary={formatPlaybackRate(rate)}
+          icon={{ name: 'speedometer-outline' }}
+        />
       </OnboardingTarget>
       {onRemoveFromPlaylist && (
-        <PressableButton
-          style={styles.menuItem}
+        <PlayerMenuRow
           onPress={onRemoveFromPlaylist}
-          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
-        >
-          <Text style={[styles.menuItemText, { color: currentTheme.text }]}>
-            Удалить из текущего плейлиста и открыть в другом
-          </Text>
-        </PressableButton>
+          title='Удалить из текущего плейлиста и открыть в другом'
+          icon={{ family: 'material-community', name: 'playlist-remove' }}
+        />
       )}
       <OnboardingTarget id='player-fullscreen.menu-sound'>
-        <PressableButton
-          style={styles.menuItemRow}
+        <PlayerMenuRow
+          title={SOUND_SETTINGS_TEXT}
           onPress={onOpenSoundSettings}
+          icon={{ name: 'volume-high-outline' }}
           accessibilityLabel={SOUND_SETTINGS_TEXT}
-          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
-        >
-          <Text style={[styles.menuItemText, { color: currentTheme.text, flexShrink: 1 }]}>
-            {SOUND_SETTINGS_TEXT}
-          </Text>
-        </PressableButton>
+        />
       </OnboardingTarget>
       <OnboardingTarget id='player-fullscreen.menu-share'>
-        <PressableButton
-          onPress={onShare}
-          style={styles.menuItem}
-          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
-        >
-          <Text style={[styles.menuItemText, { color: currentTheme.text }]}>{SHARE_TEXT}</Text>
-        </PressableButton>
+        <PlayerMenuRow onPress={onShare} title={SHARE_TEXT} icon={{ name: 'share-outline' }} />
       </OnboardingTarget>
     </>
   )

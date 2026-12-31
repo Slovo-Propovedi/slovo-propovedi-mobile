@@ -1,6 +1,14 @@
 import { StyleSheet } from 'react-native'
-import { COLORS, FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
+import { MENU_CORNER_RADIUS } from 'shared/ui/menu'
+import { COLORS, FONT_SIZES, INDENTS } from 'shared/ui/theme'
 
+const ICON_SIZE = 24
+const ICON_MARGIN_RIGHT = 12
+const SECONDARY_MARGIN_TOP = 2
+
+// Row metrics mirror the shared MenuDropdownItem (24px icon column, 16px row
+// padding, 12/16px titles): the player menu keeps its own accessibility labels
+// and selected state, which MenuDropdownItem does not accept.
 export const styles = StyleSheet.create({
   backdrop: {
     backgroundColor: COLORS.black,
@@ -12,25 +20,31 @@ export const styles = StyleSheet.create({
     zIndex: 1,
   },
   backdropPressable: { flex: 1 },
-  menuContainer: {
-    borderRadius: RADIUSES.middle,
-    minWidth: 200,
-    padding: INDENTS.low,
+  iconColumn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: ICON_MARGIN_RIGHT,
+    width: ICON_SIZE,
   },
-  menuItem: { padding: INDENTS.medium },
-  menuItemDisabled: { opacity: 0.5 },
-  menuItemRow: {
+  menuContainer: {
+    borderRadius: MENU_CORNER_RADIUS,
+    minWidth: 180,
+  },
+  menuRow: {
+    alignItems: 'center',
     flexDirection: 'row',
-    justifyContent: 'space-between',
     padding: INDENTS.medium,
   },
-  menuItemText: { fontSize: FONT_SIZES.base },
-  menuItemTextDisabled: { fontSize: FONT_SIZES.base },
-  menuItemValue: { fontSize: FONT_SIZES.base },
+  menuRowDisabled: { opacity: 0.5 },
+  menuRowSecondary: {
+    fontSize: FONT_SIZES.sm,
+    marginTop: SECONDARY_MARGIN_TOP,
+  },
+  menuRowText: { fontSize: FONT_SIZES.md },
   menuWrapper: {
     alignSelf: 'flex-end',
     bottom: '100%',
-    minWidth: 200,
+    minWidth: 180,
     // Clip content while the surface scales. 'hidden' (not 'scroll') — on web
     // 'scroll' forces permanent empty scrollbars on both axes.
     overflow: 'hidden',
@@ -38,17 +52,5 @@ export const styles = StyleSheet.create({
     right: 0,
     zIndex: 1,
   },
-  speedCheckIcon: {
-    marginLeft: INDENTS.low,
-  },
-  speedHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    padding: INDENTS.medium,
-  },
-  speedHeaderBack: {
-    marginRight: INDENTS.lowest,
-    padding: INDENTS.lowest,
-  },
-  speedHeaderText: { fontSize: FONT_SIZES.base },
+  textColumn: { flex: 1 },
 })
