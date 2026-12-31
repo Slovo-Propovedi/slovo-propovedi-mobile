@@ -11,7 +11,7 @@ import { getControlsSectionFocus } from './controlsSectionFocus'
 import { PlayerActionsRow } from './PlayerActionsRow'
 import { PlayerControlsRow } from './PlayerControlsRow'
 import { type PlayerControlsSectionProps } from './PlayerControlsSection.types'
-import { playerLateralGutter } from './playerLateralGutter'
+import { playerLateralGutter, wideActionsClusterStyle } from './playerLateralGutter'
 import { PlayerProgressSection } from './PlayerProgressSection'
 import { TrackInfoRow } from './TrackInfoRow'
 
@@ -122,7 +122,7 @@ export const PlayerControlsContent = ({
       >
         {column}
       </View>
-      <View pointerEvents='auto' style={[styles.wideActionsCluster, { bottom: bottomPadding }]}>
+      <View pointerEvents='auto' style={wideActionsClusterStyle(styles, insets, bottomPadding)}>
         {actionsRow}
       </View>
     </>

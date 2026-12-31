@@ -99,13 +99,14 @@ export const expandedLayoutStyles = StyleSheet.create({
     flex: 1,
   },
 
-  // Wide actions cluster: pinned near the composition right edge, above the
-  // later-painted queue panel, while its flow spacer keeps the column height.
+  // Wide actions cluster: pinned above the later-painted queue panel, while its
+  // flow spacer keeps the column height. Its right inset comes from
+  // `wideActionsClusterStyle`, lining the visible menu dots up with the wide
+  // queue rows' dots on the same safe-area gutter.
   wideActionsCluster: {
     flexDirection: 'row',
     height: MIN_TOUCH_TARGET,
     position: 'absolute',
-    right: INDENTS.high,
     zIndex: 300,
   },
   wideActionsSpacer: {

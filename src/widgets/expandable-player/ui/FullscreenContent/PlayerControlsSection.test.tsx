@@ -30,7 +30,7 @@ import { createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles, PLAYER_ROWS_GAP } from './expandedControlsStyles'
 import { type FullscreenControlsFocus } from './fullscreenControlsFocus.types'
 import { PlayerControlsSection } from './PlayerControlsSection'
-import { playerLateralGutter } from './playerLateralGutter'
+import { playerLateralGutter, wideActionsClusterRight } from './playerLateralGutter'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 
 const NO_PLAYLIST_TITLE = 'Плейлист не выбран'
@@ -562,11 +562,15 @@ describe('<PlayerControlsSection> wide controls column', () => {
     expect(framed).toHaveLength(1)
   })
 
-  const findPinnedActions = () =>
+  const findPinnedActions = (right = wideActionsClusterRight(0)) =>
     screen.root?.queryAll(node => {
       const style = StyleSheet.flatten(node.props.style)
 
-      return style?.position === 'absolute' && style?.right === INDENTS.high
+      return (
+        style?.position === 'absolute' &&
+        typeof style.right === 'number' &&
+        Math.abs(style.right - right) < 1e-6
+      )
     })[0]
 
   test('pins the wide actions cluster to the composition right gutter without the content shift', async () => {
@@ -589,6 +593,7 @@ describe('<PlayerControlsSection> wide controls column', () => {
     const style = StyleSheet.flatten(pinned.props.style)
 
     expect(style).toMatchObject({ height: MIN_TOUCH_TARGET, position: 'absolute' })
+    expect(style?.right).toBeCloseTo(wideActionsClusterRight(0), 6)
     expect(style?.zIndex).toBeGreaterThan(0)
     expect(style?.transform).toBeUndefined()
     expect(pinned.props.pointerEvents).toBe('auto')
@@ -606,6 +611,33 @@ describe('<PlayerControlsSection> wide controls column', () => {
       { translateX: -getWideQueuePanelWidth(mockWindowWidth) / 2 },
     ])
   })
+
+  test.each([0, 20])(
+    'follows the wide queue gutter with the cluster visual inset (insets.right = %i)',
+    async rightInset => {
+      mockIsWideLayout = false
+      const wideInsets = { left: 0, right: rightInset }
+      await renderSection(
+        wideInsets,
+        PLAYLIST,
+        jest.fn(),
+        false,
+        true,
+        undefined,
+        makeMutable(1),
+        true,
+      )
+      const expectedRight = wideActionsClusterRight(rightInset)
+      const pinned = findPinnedActions(expectedRight)
+      if (!pinned) throw new Error('the wide actions cluster was not pinned to the queue gutter')
+
+      const right = StyleSheet.flatten(pinned.props.style).right
+
+      expect(right).toBeCloseTo(expectedRight, 6)
+      // Shifted right from the raw queue gutter by the cluster's visual overshoot.
+      expect(right).toBeLessThan(INDENTS.high + rightInset)
+    },
+  )
 
   test('tightens the wide actions cluster inter-button spacing to one indent step', async () => {
     mockIsWideLayout = false
@@ -661,6 +693,13 @@ describe('<PlayerControlsSection> wide controls column', () => {
     expect(StyleSheet.flatten(createStyles(LightTheme).wideActionsSpacer)).toEqual({
       height: MIN_TOUCH_TARGET,
     })
+  })
+
+  test('keeps the narrow actions row unpinned even with right safe-area insets', async () => {
+    mockIsWideLayout = false
+    await renderSection({ left: 0, right: 20 }, PLAYLIST)
+
+    expect(findPinnedActions(wideActionsClusterRight(20))).toBeUndefined()
   })
 
   test('keeps the narrow actions row centered in flow with no pinned cluster', async () => {

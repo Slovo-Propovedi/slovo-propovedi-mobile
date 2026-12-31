@@ -3,15 +3,15 @@ import { StyleSheet, View } from 'react-native'
 import { PLAYER_CHIP } from '../theme/playerSurfaceAlphas'
 import { PLAYER_SIZES, RADIUSES } from '../theme/themed'
 import { withAlpha } from '../theme/withAlpha'
+import { PLAYER_CONTROL_CHIP_SIZE } from './playerControlChipSize'
 
 // The visible circle barely wraps the glyph; the IconButton around it keeps its
 // 48dp touch target, so only the ink is small. Two tones share one pure-white
 // base: the always-faint favorites chip and the bolder active-control chip.
 const FAVORITE_PADDING = 3
-const CONTROL_PADDING = 5
 
 const CHIP_SIZES = {
-  control: PLAYER_SIZES.fullscreenSecondaryIconSize + CONTROL_PADDING * 2,
+  control: PLAYER_CONTROL_CHIP_SIZE,
   favorite: PLAYER_SIZES.fullscreenSecondaryIconSize + FAVORITE_PADDING * 2,
 } as const
 

@@ -26,7 +26,7 @@ export const PLAYER_ROWS_GAP = INDENTS.medium + INDENTS.lowest
 
 // The menu's three-dot glyph is optically heavier than the single-glyph icons,
 // so it renders one step below the uniform 25 to look the same size.
-const MENU_ICON_OPTICAL_SIZE = 21
+export const MENU_ICON_OPTICAL_SIZE = 21
 
 export const expandedControlsStyles = StyleSheet.create({
   collapseButton: {
