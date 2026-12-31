@@ -44,6 +44,14 @@ describe('createMenuPanGesture', () => {
     expect(__gestureMock.pan().enabled).toBe(false)
   })
 
+  test('activates only on predominantly-vertical drags', () => {
+    createGesture(true)
+    const pan = __gestureMock.pan()
+
+    expect(pan.activeOffsetY).toEqual([-15, 15])
+    expect(pan.failOffsetX).toEqual([-15, 15])
+  })
+
   test('follows the finger within the free space toward that edge', () => {
     const { dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true)
     const pan = __gestureMock.pan()

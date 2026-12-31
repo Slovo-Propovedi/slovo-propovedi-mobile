@@ -3,6 +3,9 @@ import { type SharedValue, withSpring } from 'react-native-reanimated'
 import { computeJelly, rubberBandOffset } from './computeMenuAnimation'
 
 const SETTLE_SPRING = { damping: 20, stiffness: 220 }
+// Directional gate: vertical travel claims the drag; horizontal travel past
+// the same slop fails the pan so sideways swipes never engage it.
+const DRAG_OFFSET = 15
 
 /**
  * Vertical drag of the open menu: the finger tracks 1:1 inside the free space
@@ -43,6 +46,8 @@ export const createMenuPanGesture = ({
 }): GestureType =>
   Gesture.Pan()
     .enabled(canDrag)
+    .activeOffsetY([-DRAG_OFFSET, DRAG_OFFSET])
+    .failOffsetX([-DRAG_OFFSET, DRAG_OFFSET])
     .onStart(() => {
       'worklet'
       dragStart.value = dragY.value
