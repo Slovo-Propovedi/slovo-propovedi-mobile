@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 import { type AnchorRect } from './anchorRect'
-import { computeMenuPivot } from './computeMenuAnimation'
+import { computeMenuPivot } from './computeMenuEntrance'
 import { type MenuPosition } from './computeMenuPosition'
 
 /**

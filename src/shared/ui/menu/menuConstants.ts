@@ -18,5 +18,14 @@ export const MENU_TOUCH_GLOW_SIZE = 120
 export const MENU_TOUCH_GLOW_FADE_IN_MS = 100
 export const MENU_TOUCH_GLOW_FADE_OUT_MS = 150
 
+// Two-layer rubber-band caps: past the edge the menu container follows the
+// finger by at most 10px, while the content layer slides inside it by 30px.
+export const MENU_RUBBER_BAND_CONTAINER_PX = 10
+export const MENU_RUBBER_BAND_CONTENT_PX = 30
+
+// Settle spring after a rubber-band drag: damping 24 is fast with at most a
+// barely visible overshoot for stiffness 380 (queue-pager baseline: 20 / 220).
+export const MENU_SETTLE_SPRING = { damping: 24, stiffness: 380 }
+
 // iOS-style primary action grid shows at most three tiles in a row.
 export const MENU_MAX_PRIMARY_ACTIONS = 3

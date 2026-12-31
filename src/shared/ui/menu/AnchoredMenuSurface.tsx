@@ -9,8 +9,11 @@ import {
 import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { FocusRingSurfaceProvider } from '../focus-ring/focusRingSurface'
+import { anchoredDropdownStyles } from './anchoredDropdownStyles'
 import { MenuFocusTrap } from './MenuFocusTrap'
 import { MenuTouchGlow } from './MenuTouchGlow'
+
+const CONTENT_TEST_ID = 'anchored-dropdown-content'
 
 /**
  * Menu surface of one dropdown: the absolutely positioned animated container
@@ -19,6 +22,7 @@ import { MenuTouchGlow } from './MenuTouchGlow'
  * @param props - Surface style, animation style, focus and gesture wiring.
  * @param props.animatedStyle - Animated entrance/drag/jelly style.
  * @param props.children - Menu content rows.
+ * @param props.contentAnimatedStyle - Animated over-drag content slide style.
  * @param props.glowStyle - Animated touch glow style (non-TV only).
  * @param props.isFocusReady - TV: one-shot preferred focus armed after layout.
  * @param props.isTV - TV wraps content in the focus trap; no pan gesture there.
@@ -33,6 +37,7 @@ import { MenuTouchGlow } from './MenuTouchGlow'
 export const AnchoredMenuSurface = ({
   animatedStyle,
   children,
+  contentAnimatedStyle,
   glowStyle,
   isFocusReady,
   isTV,
@@ -44,6 +49,7 @@ export const AnchoredMenuSurface = ({
 }: {
   animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
   children: ReactNode
+  contentAnimatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
   glowStyle: StyleProp<AnimatedStyle<ViewStyle>>
   isFocusReady: boolean
   isTV: boolean
@@ -65,7 +71,12 @@ export const AnchoredMenuSurface = ({
         {isTV ? (
           <MenuFocusTrap hasTVPreferredFocus={isFocusReady}>{children}</MenuFocusTrap>
         ) : (
-          children
+          <Animated.View
+            testID={CONTENT_TEST_ID}
+            style={[anchoredDropdownStyles.menuContent, contentAnimatedStyle]}
+          >
+            {children}
+          </Animated.View>
         )}
       </FocusRingSurfaceProvider>
       {isTV ? null : <MenuTouchGlow style={glowStyle} />}

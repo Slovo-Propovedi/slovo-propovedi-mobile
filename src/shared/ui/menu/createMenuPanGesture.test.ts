@@ -10,8 +10,9 @@ const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
 
 const shared = (value: number) => ({ value }) as SharedValue<number>
 
-const createGesture = (canDrag: boolean) => {
+const createGesture = (canDrag: boolean, limits: { downLimit?: number; upLimit?: number } = {}) => {
   const drag = {
+    contentY: shared(0),
     dragStart: shared(0),
     dragY: shared(0),
     glowOpacity: shared(0),
@@ -25,12 +26,13 @@ const createGesture = (canDrag: boolean) => {
   const gesture = createMenuPanGesture({
     baseRadius: 22,
     canDrag,
-    downLimit: 200,
+    downLimit: limits.downLimit ?? 200,
     drag,
-    upLimit: 20,
+    upLimit: limits.upLimit ?? 20,
   })
 
   return {
+    contentY: drag.contentY,
     dragStart: drag.dragStart,
     dragY: drag.dragY,
     gesture,
@@ -64,27 +66,46 @@ describe('createMenuPanGesture', () => {
   })
 
   test('follows the finger within the free space toward that edge', () => {
-    const { dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true)
+    const { contentY, dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true)
     const pan = __gestureMock.pan()
 
     pan.onStart?.({})
     pan.onChange?.({ translationY: 80 })
 
     expect(dragY.value).toBe(80)
+    expect(contentY.value).toBe(0)
     expect(jellyScaleX.value).toBe(1)
     expect(jellyScaleY.value).toBe(1)
     expect(jellyRadius.value).toBe(22)
   })
 
-  test('rubber-bands past the top edge and squashes the menu', () => {
-    const { dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true)
+  test('narrows the container and slides the content past the top edge', () => {
+    const { contentY, dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true)
     const pan = __gestureMock.pan()
 
     pan.onStart?.({})
     pan.onChange?.({ translationY: -200 })
 
-    expect(dragY.value).toBe(-74)
+    expect(dragY.value).toBe(-30)
+    expect(contentY.value).toBe(-30)
     expect(jellyScaleX.value).toBeCloseTo(0.92)
+    expect(jellyScaleY.value).toBeCloseTo(1.08)
+    expect(jellyRadius.value).toBeCloseTo(33)
+  })
+
+  test('widens the container and slides the content past the bottom edge symmetrically', () => {
+    const { contentY, dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true, {
+      downLimit: 20,
+      upLimit: 20,
+    })
+    const pan = __gestureMock.pan()
+
+    pan.onStart?.({})
+    pan.onChange?.({ translationY: 200 })
+
+    expect(dragY.value).toBe(30)
+    expect(contentY.value).toBe(30)
+    expect(jellyScaleX.value).toBeCloseTo(1.08)
     expect(jellyScaleY.value).toBeCloseTo(1.08)
     expect(jellyRadius.value).toBeCloseTo(33)
   })
@@ -109,8 +130,8 @@ describe('createMenuPanGesture', () => {
     expect(gesture).toBeDefined()
   })
 
-  test('springs drag and jelly back to rest when the gesture ends', () => {
-    const { dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true)
+  test('springs drag, content and jelly back to rest when the gesture ends', () => {
+    const { contentY, dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true)
     const pan = __gestureMock.pan()
     pan.onStart?.({})
     pan.onChange?.({ translationY: 500 })
@@ -118,9 +139,10 @@ describe('createMenuPanGesture', () => {
     pan.onFinalize?.({})
 
     expect(dragY.value).toBe(0)
+    expect(contentY.value).toBe(0)
     expect(jellyScaleX.value).toBe(1)
     expect(jellyScaleY.value).toBe(1)
     expect(jellyRadius.value).toBe(22)
-    expect(withSpring).toHaveBeenCalledWith(0, { damping: 20, stiffness: 220 })
+    expect(withSpring).toHaveBeenCalledWith(0, { damping: 24, stiffness: 380 })
   })
 })

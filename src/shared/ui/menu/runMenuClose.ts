@@ -41,6 +41,7 @@ export const runMenuClose = (
   opacity.value = withTiming(0, collapse, finished => {
     'worklet'
     if (!finished) return
+    drag.contentY.value = 0
     drag.dragY.value = 0
     drag.jellyScaleX.value = 1
     drag.jellyScaleY.value = 1

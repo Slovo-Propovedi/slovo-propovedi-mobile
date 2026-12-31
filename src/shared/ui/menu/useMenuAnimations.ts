@@ -91,14 +91,15 @@ export const useMenuAnimations = ({
     [dimOpacity, drag, isTV, opacity, scale],
   )
 
-  const { backdropDimStyle, glowAnimatedStyle, menuAnimatedStyle } = useMenuAnimatedStyles({
-    dimOpacity,
-    drag,
-    opacity,
-    pivotX,
-    pivotY,
-    scale,
-  })
+  const { backdropDimStyle, contentAnimatedStyle, glowAnimatedStyle, menuAnimatedStyle } =
+    useMenuAnimatedStyles({
+      dimOpacity,
+      drag,
+      opacity,
+      pivotX,
+      pivotY,
+      scale,
+    })
   const panGesture = useMenuPanGesture({
     drag,
     gap,
@@ -108,5 +109,12 @@ export const useMenuAnimations = ({
     viewportHeight,
   })
 
-  return { backdropDimStyle, glowAnimatedStyle, menuAnimatedStyle, panGesture, startClose }
+  return {
+    backdropDimStyle,
+    contentAnimatedStyle,
+    glowAnimatedStyle,
+    menuAnimatedStyle,
+    panGesture,
+    startClose,
+  }
 }

@@ -13,6 +13,7 @@ const worklets: StyleWorklet[] = []
 
 const useStyles = () => {
   const drag = {
+    contentY: shared(0),
     dragStart: shared(0),
     dragY: shared(0),
     glowOpacity: shared(0),
@@ -50,14 +51,27 @@ describe('useMenuAnimatedStyles', () => {
     jest.restoreAllMocks()
   })
 
+  test('slides the menu content by the over-drag content offset', async () => {
+    const { result } = await renderHook(useStyles)
+    const { contentAnimatedStyle, drag } = result.current
+
+    expect(contentAnimatedStyle).toBeDefined()
+
+    // Registration order: menu container, content layer, touch glow, backdrop dim.
+    const contentWorklet = worklets[1]
+    expect(contentWorklet()).toEqual({ transform: [{ translateY: 0 }] })
+
+    drag.contentY.value = 24
+    expect(contentWorklet()).toEqual({ transform: [{ translateY: 24 }] })
+  })
+
   test('drives the touch glow opacity and centres it on the touched point', async () => {
     const { result } = await renderHook(useStyles)
     const { drag, glowAnimatedStyle } = result.current
 
     expect(glowAnimatedStyle).toBeDefined()
 
-    // Registration order: menu container, touch glow, backdrop dim.
-    const glowWorklet = worklets[1]
+    const glowWorklet = worklets[2]
     expect(glowWorklet()).toMatchObject({ opacity: 0 })
 
     drag.glowOpacity.value = 1

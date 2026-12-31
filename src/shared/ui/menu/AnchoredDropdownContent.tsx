@@ -23,6 +23,7 @@ const GESTURE_ROOT_TEST_ID = 'anchored-dropdown-gesture-root'
  * @param props.animatedStyle - Animated entrance/drag/jelly style of the surface.
  * @param props.backdropDimStyle - Animated opacity style of the dim layer.
  * @param props.children - Menu content rows.
+ * @param props.contentAnimatedStyle - Animated over-drag content slide style.
  * @param props.glowStyle - Animated opacity/touch-position style of the touch glow.
  * @param props.isFocusReady - TV: one-shot preferred focus armed after layout.
  * @param props.isMeasured - Menu height measured; gates visibility/pointer events.
@@ -43,6 +44,7 @@ export const AnchoredDropdownContent = ({
   animatedStyle,
   backdropDimStyle,
   children,
+  contentAnimatedStyle,
   glowStyle,
   isFocusReady,
   isMeasured,
@@ -60,6 +62,7 @@ export const AnchoredDropdownContent = ({
   animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
   backdropDimStyle: StyleProp<AnimatedStyle<ViewStyle>>
   children: ReactNode
+  contentAnimatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
   glowStyle: StyleProp<AnimatedStyle<ViewStyle>>
   isFocusReady: boolean
   isMeasured: boolean
@@ -83,6 +86,7 @@ export const AnchoredDropdownContent = ({
       glowStyle={glowStyle}
       isFocusReady={isFocusReady}
       panGesture={isTV ? null : panGesture}
+      contentAnimatedStyle={contentAnimatedStyle}
       // On TV the animated opacity rests at 1, so attaching it before the first
       // layout would override the isMeasured gate and paint a zero-size menu.
       animatedStyle={isTV && !isMeasured ? undefined : animatedStyle}

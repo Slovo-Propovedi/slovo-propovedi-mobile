@@ -3,6 +3,7 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { MENU_CORNER_RADIUS } from './menuConstants'
 
 export interface MenuDragValues {
+  contentY: SharedValue<number>
   dragStart: SharedValue<number>
   dragY: SharedValue<number>
   glowOpacity: SharedValue<number>
@@ -14,12 +15,13 @@ export interface MenuDragValues {
 }
 
 /**
- * Stable bundle of the drag shared values: container offset, jelly
- * deformation and the touch glow. One memoized object so gesture and style
- * worklets capture a single reference.
+ * Stable bundle of the drag shared values: container offset, content slide,
+ * jelly deformation and the touch glow. One memoized object so gesture and
+ * style worklets capture a single reference.
  * @returns Drag shared values bundle.
  */
 export const useMenuDragValues = (): MenuDragValues => {
+  const contentY = useSharedValue(0)
   const dragStart = useSharedValue(0)
   const dragY = useSharedValue(0)
   const glowOpacity = useSharedValue(0)
@@ -31,6 +33,7 @@ export const useMenuDragValues = (): MenuDragValues => {
 
   return useMemo(
     () => ({
+      contentY,
       dragStart,
       dragY,
       glowOpacity,
@@ -40,6 +43,6 @@ export const useMenuDragValues = (): MenuDragValues => {
       jellyScaleX,
       jellyScaleY,
     }),
-    [dragStart, dragY, glowOpacity, glowX, glowY, jellyRadius, jellyScaleX, jellyScaleY],
+    [contentY, dragStart, dragY, glowOpacity, glowX, glowY, jellyRadius, jellyScaleX, jellyScaleY],
   )
 }

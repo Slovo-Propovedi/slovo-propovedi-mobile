@@ -8,6 +8,7 @@ import { spyOnMeasureInWindow } from '../../mocks/measure'
 import { AnchoredDropdown } from './AnchoredDropdown'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
+const CONTENT_TEST_ID = 'anchored-dropdown-content'
 const DIM_LAYER_TEST_ID = 'anchored-dropdown-dim'
 const GESTURE_ROOT_TEST_ID = 'anchored-dropdown-gesture-root'
 const MENU_TEST_ID = 'anchored-dropdown-menu'
@@ -264,6 +265,17 @@ describe('<AnchoredDropdown>', () => {
       zIndex: 1,
     })
     expect(getMenuStyle()).toMatchObject({ overflow: 'hidden' })
+  })
+
+  test('wraps the menu content in an animated layer for the drag slide', async () => {
+    await renderMenu()
+    const menu = screen.getByTestId(MENU_TEST_ID)
+    const content = within(menu).getByTestId(CONTENT_TEST_ID)
+
+    expect(StyleSheet.flatten(content.props.style)).toMatchObject({
+      flexShrink: 1,
+      transform: [{ translateY: 0 }],
+    })
   })
 
   test('unmounts after the close animation completes', async () => {

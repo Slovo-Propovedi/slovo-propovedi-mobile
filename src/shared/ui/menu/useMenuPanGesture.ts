@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { computeMenuDragLimits } from './computeMenuAnimation'
 import { createMenuPanGesture } from './createMenuPanGesture'
 import { MENU_CORNER_RADIUS } from './menuConstants'
 import { type MenuDragValues } from './useMenuDragValues'
@@ -6,7 +7,9 @@ import { type MenuDragValues } from './useMenuDragValues'
 /**
  * Memoized vertical drag gesture of the open menu. The gesture only exists
  * while the menu fits without internal scrolling; a scrolling long menu keeps
- * the native scroll instead (no pan/scroll competition).
+ * the native scroll instead (no pan/scroll competition). Free travel up and
+ * down comes from `computeMenuDragLimits` — symmetric edge gaps — and the
+ * rubber-band cap plus settle spring apply equally in both directions.
  * @param params - Drag shared values, menu geometry and platform flags.
  * @param params.drag - Shared values driven by the drag.
  * @param params.gap - Margin kept from the window edges.
@@ -32,16 +35,11 @@ export const useMenuPanGesture = ({
   viewportHeight: number
 }) => {
   const canDrag = !isTV && menuHeight > 0 && menuHeight < viewportHeight - 2 * gap
+  const { downLimit, upLimit } = computeMenuDragLimits({ gap, menuHeight, top, viewportHeight })
 
   return useMemo(
     () =>
-      createMenuPanGesture({
-        baseRadius: MENU_CORNER_RADIUS,
-        canDrag,
-        downLimit: Math.max(0, viewportHeight - top - menuHeight - gap),
-        drag,
-        upLimit: Math.max(0, top - gap),
-      }),
-    [canDrag, drag, gap, menuHeight, top, viewportHeight],
+      createMenuPanGesture({ baseRadius: MENU_CORNER_RADIUS, canDrag, downLimit, drag, upLimit }),
+    [canDrag, downLimit, drag, upLimit],
   )
 }

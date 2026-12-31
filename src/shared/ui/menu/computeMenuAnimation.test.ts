@@ -1,89 +1,69 @@
 import {
-  computeEntranceTransform,
   computeJelly,
-  computeMenuPivot,
+  computeMenuDragLimits,
+  contentRubberBandOffset,
   rubberBandOffset,
 } from './computeMenuAnimation'
 
-describe('computeEntranceTransform', () => {
-  test('does not translate at full scale', () => {
-    expect(
-      computeEntranceTransform({
-        anchorCenterX: 100,
-        anchorCenterY: 200,
-        menuCenterX: 150,
-        menuCenterY: 300,
-        scale: 1,
-      }),
-    ).toEqual({ translateX: 0, translateY: 0 })
-  })
-
-  test('pins the anchor point while the menu scales around its own center', () => {
-    expect(
-      computeEntranceTransform({
-        anchorCenterX: 100,
-        anchorCenterY: 200,
-        menuCenterX: 150,
-        menuCenterY: 300,
-        scale: 0.2,
-      }),
-    ).toEqual({ translateX: -40, translateY: -80 })
-  })
-
-  test('needs no translation when the anchor sits at the menu center', () => {
-    expect(
-      computeEntranceTransform({
-        anchorCenterX: 150,
-        anchorCenterY: 300,
-        menuCenterX: 150,
-        menuCenterY: 300,
-        scale: 0.2,
-      }),
-    ).toEqual({ translateX: 0, translateY: 0 })
-  })
-})
-
-describe('computeMenuPivot', () => {
-  test('is the anchor-to-menu-center delta in window coordinates', () => {
-    expect(
-      computeMenuPivot({
-        anchorRect: { height: 36, width: 44, x: 300, y: 500 },
-        menuHeight: 100,
-        menuWidth: 160,
-        position: { right: 46, top: 396 },
-        viewportWidth: 390,
-      }),
-    ).toEqual({ translateX: 58, translateY: 72 })
-  })
-})
-
 describe('computeJelly', () => {
-  test('stays undeformed without over-drag', () => {
-    expect(computeJelly({ baseRadius: 22, overDrag: 0 })).toEqual({
+  test('stays undeformed without over-drag on either edge', () => {
+    expect(computeJelly({ baseRadius: 22, edge: 'top', overDrag: 0 })).toEqual({
       borderRadius: 22,
       scaleX: 1,
       scaleY: 1,
     })
-    expect(computeJelly({ baseRadius: 22, overDrag: -10 })).toEqual({
+    expect(computeJelly({ baseRadius: 22, edge: 'bottom', overDrag: -10 })).toEqual({
       borderRadius: 22,
       scaleX: 1,
       scaleY: 1,
     })
   })
 
-  test('narrows width and stretches height proportionally to the over-drag', () => {
-    expect(computeJelly({ baseRadius: 22, overDrag: 30 })).toEqual({
+  test('narrows the width at the top edge and grows the height proportionally', () => {
+    expect(computeJelly({ baseRadius: 22, edge: 'top', overDrag: 30 })).toEqual({
       borderRadius: 27.5,
       scaleX: 0.96,
       scaleY: 1.04,
     })
   })
 
-  test('caps the deformation at 8% scale and 1.5x radius', () => {
-    const capped = computeJelly({ baseRadius: 22, overDrag: 60 })
+  test('widens the width at the bottom edge and grows the height proportionally', () => {
+    expect(computeJelly({ baseRadius: 22, edge: 'bottom', overDrag: 30 })).toEqual({
+      borderRadius: 27.5,
+      scaleX: 1.04,
+      scaleY: 1.04,
+    })
+  })
+
+  test('caps the top-edge deformation at 8% narrower and 1.5x radius', () => {
+    const capped = computeJelly({ baseRadius: 22, edge: 'top', overDrag: 60 })
 
     expect(capped).toEqual({ borderRadius: 33, scaleX: 0.92, scaleY: 1.08 })
-    expect(computeJelly({ baseRadius: 22, overDrag: 500 })).toEqual(capped)
+    expect(computeJelly({ baseRadius: 22, edge: 'top', overDrag: 500 })).toEqual(capped)
+  })
+
+  test('caps the bottom-edge deformation at 8% wider and 1.5x radius', () => {
+    const capped = computeJelly({ baseRadius: 22, edge: 'bottom', overDrag: 60 })
+
+    expect(capped).toEqual({ borderRadius: 33, scaleX: 1.08, scaleY: 1.08 })
+    expect(computeJelly({ baseRadius: 22, edge: 'bottom', overDrag: 500 })).toEqual(capped)
+  })
+})
+
+describe('computeMenuDragLimits', () => {
+  test('gives equal free travel up and down for equal gaps', () => {
+    expect(
+      computeMenuDragLimits({ gap: 4, menuHeight: 300, top: 104, viewportHeight: 508 }),
+    ).toEqual({ downLimit: 100, upLimit: 100 })
+  })
+
+  test('clamps each limit to zero when the menu touches that edge', () => {
+    expect(computeMenuDragLimits({ gap: 4, menuHeight: 100, top: 0, viewportHeight: 400 })).toEqual(
+      { downLimit: 296, upLimit: 0 },
+    )
+    expect(
+      computeMenuDragLimits({ gap: 4, menuHeight: 100, top: 300, viewportHeight: 400 }),
+    ).toEqual({ downLimit: 0, upLimit: 296 })
   })
 })
 
@@ -94,17 +74,44 @@ describe('rubberBandOffset', () => {
   })
 
   test('damps the overshoot beyond the limit at 30% of the extra distance', () => {
-    expect(rubberBandOffset(200, 100)).toBe(130)
-    expect(rubberBandOffset(-200, 100)).toBe(-130)
+    expect(rubberBandOffset(120, 100)).toBe(106)
+    expect(rubberBandOffset(-120, 100)).toBe(-106)
   })
 
-  test('caps the extra travel at 60px in both directions', () => {
-    expect(rubberBandOffset(1000, 100)).toBe(160)
-    expect(rubberBandOffset(-1000, 100)).toBe(-160)
+  test('caps the container extra travel at 10px in both directions', () => {
+    expect(rubberBandOffset(200, 100)).toBe(110)
+    expect(rubberBandOffset(-200, 100)).toBe(-110)
+    expect(rubberBandOffset(1000, 100)).toBe(110)
+    expect(rubberBandOffset(-1000, 100)).toBe(-110)
   })
 
   test('damps from zero when the edge leaves no free space', () => {
     expect(rubberBandOffset(10, 0)).toBe(3)
     expect(rubberBandOffset(-10, -5)).toBe(-3)
+  })
+})
+
+describe('contentRubberBandOffset', () => {
+  test('stays at rest within the free-space limit', () => {
+    expect(typeof contentRubberBandOffset).toBe('function')
+    expect(contentRubberBandOffset(40, 100)).toBe(0)
+    expect(contentRubberBandOffset(-100, 100)).toBe(0)
+  })
+
+  test('slides the content past the edge at 30% of the overshoot', () => {
+    expect(contentRubberBandOffset(150, 100)).toBe(15)
+    expect(contentRubberBandOffset(-150, 100)).toBe(-15)
+  })
+
+  test('caps the content slide at 30px in both directions', () => {
+    expect(contentRubberBandOffset(200, 100)).toBe(30)
+    expect(contentRubberBandOffset(-200, 100)).toBe(-30)
+    expect(contentRubberBandOffset(1000, 100)).toBe(30)
+    expect(contentRubberBandOffset(-1000, 100)).toBe(-30)
+  })
+
+  test('slides immediately when the edge leaves no free space', () => {
+    expect(contentRubberBandOffset(10, 0)).toBe(3)
+    expect(contentRubberBandOffset(-10, -5)).toBe(-3)
   })
 })

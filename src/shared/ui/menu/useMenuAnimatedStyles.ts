@@ -5,16 +5,16 @@ import { type MenuDragValues } from './useMenuDragValues'
 /**
  * Animated styles of one menu surface: the container transform composes the
  * pivot-anchored entrance scale, vertical drag and jelly deformation; the
- * touch glow follows the finger; the backdrop layer fades with its own dim
- * opacity.
+ * content layer slides on over-drag; the touch glow follows the finger; the
+ * backdrop layer fades with its own dim opacity.
  * @param values - Shared values driven by the entrance/close/drag animations.
  * @param values.dimOpacity - Backdrop dim opacity.
- * @param values.drag - Drag shared values (offset, jelly and touch glow).
+ * @param values.drag - Drag shared values (offset, content slide, jelly and glow).
  * @param values.opacity - Menu container opacity.
  * @param values.pivotX - Anchor-to-menu-center delta on X.
  * @param values.pivotY - Anchor-to-menu-center delta on Y.
  * @param values.scale - Menu entrance scale.
- * @returns Container, touch glow and backdrop dim styles.
+ * @returns Container, content layer, touch glow and backdrop dim styles.
  */
 export const useMenuAnimatedStyles = ({
   dimOpacity,
@@ -42,6 +42,9 @@ export const useMenuAnimatedStyles = ({
       { scaleY: drag.jellyScaleY.value },
     ],
   }))
+  const contentAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: drag.contentY.value }],
+  }))
   const glowAnimatedStyle = useAnimatedStyle(() => ({
     opacity: drag.glowOpacity.value,
     transform: [
@@ -51,5 +54,5 @@ export const useMenuAnimatedStyles = ({
   }))
   const backdropDimStyle = useAnimatedStyle(() => ({ opacity: dimOpacity.value }))
 
-  return { backdropDimStyle, glowAnimatedStyle, menuAnimatedStyle }
+  return { backdropDimStyle, contentAnimatedStyle, glowAnimatedStyle, menuAnimatedStyle }
 }

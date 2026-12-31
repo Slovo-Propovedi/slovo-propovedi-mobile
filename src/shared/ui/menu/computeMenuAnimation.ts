@@ -1,119 +1,81 @@
+import { MENU_RUBBER_BAND_CONTAINER_PX, MENU_RUBBER_BAND_CONTENT_PX } from './menuConstants'
+
 const JELLY_RAMP_PX = 60
 const JELLY_MAX_SCALE_DELTA = 0.08
 const JELLY_MAX_RADIUS_GROWTH = 0.5
 const RUBBER_BAND_DAMPING = 0.3
-const RUBBER_BAND_MAX_EXTRA_PX = 60
-
-/**
- * Translation that keeps the anchor point visually fixed while the menu scales
- * around its own center: scaling away from the anchor costs
- * `(1 - scale) * (anchorCenter - menuCenter)`. Uses translate instead of
- * `transformOrigin` so native and web compose the same transform and the math
- * stays unit-testable.
- * @param params - Scale factor and window-space centers of anchor and menu.
- * @param params.anchorCenterX - Anchor center X in window coordinates.
- * @param params.anchorCenterY - Anchor center Y in window coordinates.
- * @param params.menuCenterX - Unscaled menu center X in window coordinates.
- * @param params.menuCenterY - Unscaled menu center Y in window coordinates.
- * @param params.scale - Current entrance scale in [0, 1].
- * @returns Translate values for the entrance transform.
- */
-export const computeEntranceTransform = ({
-  anchorCenterX,
-  anchorCenterY,
-  menuCenterX,
-  menuCenterY,
-  scale,
-}: {
-  anchorCenterX: number
-  anchorCenterY: number
-  menuCenterX: number
-  menuCenterY: number
-  scale: number
-}): { translateX: number; translateY: number } => {
-  'worklet'
-  // `|| 0` normalizes -0 (produced at scale 1 against a negative delta).
-  return {
-    translateX: (1 - scale) * (anchorCenterX - menuCenterX) || 0,
-    translateY: (1 - scale) * (anchorCenterY - menuCenterY) || 0,
-  }
-}
-
-/**
- * Anchor-to-menu-center delta in window coordinates: the full pivot offset the
- * entrance translate is derived from (`translate = (1 - scale) * delta`).
- * The menu is placed by its `right`/`top`; its left edge is
- * `viewportWidth - right - menuWidth`.
- * @param params - Anchor rect, menu size/placement and window width.
- * @param params.anchorRect - Anchor rect in window coordinates.
- * @param params.anchorRect.height - Anchor height in px.
- * @param params.anchorRect.width - Anchor width in px.
- * @param params.anchorRect.x - Anchor left edge in window px.
- * @param params.anchorRect.y - Anchor top edge in window px.
- * @param params.menuHeight - Measured menu height in px.
- * @param params.menuWidth - Measured menu width in px.
- * @param params.position - Computed menu placement (right/top).
- * @param params.position.right - Menu distance from the window right edge.
- * @param params.position.top - Menu distance from the window top edge.
- * @param params.viewportWidth - Window width in px.
- * @returns Translate delta from the menu center to the anchor center.
- */
-export const computeMenuPivot = ({
-  anchorRect,
-  menuHeight,
-  menuWidth,
-  position,
-  viewportWidth,
-}: {
-  anchorRect: { height: number; width: number; x: number; y: number }
-  menuHeight: number
-  menuWidth: number
-  position: { right: number; top: number }
-  viewportWidth: number
-}): { translateX: number; translateY: number } => {
-  'worklet'
-  return computeEntranceTransform({
-    anchorCenterX: anchorRect.x + anchorRect.width / 2,
-    anchorCenterY: anchorRect.y + anchorRect.height / 2,
-    menuCenterX: viewportWidth - position.right - menuWidth / 2,
-    menuCenterY: position.top + menuHeight / 2,
-    scale: 0,
-  })
-}
 
 /**
  * Rubber-band deformation while the menu is dragged past its free space.
- * Progress is `clamp(overDrag / 60, 0, 1)`, then `scaleX = 1 - 0.08 * progress`,
- * `scaleY = 1 + 0.08 * progress`, `borderRadius = baseRadius * (1 + 0.5 * progress)`.
- * Over-dragging past either edge gives the same overDrag magnitude, so both
- * directions squash the width and stretch the height.
- * @param params - Over-drag distance in px and the resting corner radius.
+ * Progress is `clamp(overDrag / 60, 0, 1)`; height and corner radius always
+ * grow (`scaleY = 1 + 0.08p`, `borderRadius = baseRadius * (1 + 0.5p)`), while
+ * the width follows the edge being over-dragged: at the top edge the container
+ * narrows (`scaleX = 1 - 0.08p`), at the bottom edge it widens
+ * (`scaleX = 1 + 0.08p`).
+ * @param params - Over-drag distance, resting corner radius and the edge.
  * @param params.baseRadius - Resting corner radius of the menu.
+ * @param params.edge - Boundary being over-dragged: `top` or `bottom`.
  * @param params.overDrag - Distance dragged past the free-space limit in px.
  * @returns Squash/stretch scale factors and the grown corner radius.
  */
 export const computeJelly = ({
   baseRadius,
+  edge,
   overDrag,
 }: {
   baseRadius: number
+  edge: 'bottom' | 'top'
   overDrag: number
 }): { borderRadius: number; scaleX: number; scaleY: number } => {
   'worklet'
   const progress = Math.min(Math.max(overDrag, 0), JELLY_RAMP_PX) / JELLY_RAMP_PX
+  const grow = JELLY_MAX_SCALE_DELTA * progress
+
   return {
     borderRadius: baseRadius * (1 + JELLY_MAX_RADIUS_GROWTH * progress),
-    scaleX: 1 - JELLY_MAX_SCALE_DELTA * progress,
-    scaleY: 1 + JELLY_MAX_SCALE_DELTA * progress,
+    scaleX: edge === 'top' ? 1 - grow : 1 + grow,
+    scaleY: 1 + grow,
   }
 }
 
 /**
- * Finger-tracked drag with rubber-band damping: 1:1 within `±limitPx`, beyond
- * it the offset grows by 30% of the overshoot, capped at 60px of extra travel.
+ * Free-drag travel before rubber-banding, identical in shape for both
+ * directions: the menu translates 1:1 until its edge reaches the viewport edge
+ * gap, so `upLimit = top - gap` and `downLimit = viewportHeight - top -
+ * menuHeight - gap`, each clamped to 0. Equal gaps up and down yield equal
+ * limits.
+ * @param params - Menu placement and viewport geometry.
+ * @param params.gap - Margin kept from the window edges.
+ * @param params.menuHeight - Measured menu height in px.
+ * @param params.top - Computed menu top position in px.
+ * @param params.viewportHeight - Layout viewport height in px.
+ * @returns Free travel toward the top and bottom edges in px.
+ */
+export const computeMenuDragLimits = ({
+  gap,
+  menuHeight,
+  top,
+  viewportHeight,
+}: {
+  gap: number
+  menuHeight: number
+  top: number
+  viewportHeight: number
+}): { downLimit: number; upLimit: number } => {
+  'worklet'
+  return {
+    downLimit: Math.max(0, viewportHeight - top - menuHeight - gap),
+    upLimit: Math.max(0, top - gap),
+  }
+}
+
+/**
+ * Container drag with rubber-band damping: 1:1 within `±limitPx`, beyond it
+ * the offset grows by 30% of the overshoot, capped at 10px of extra travel so
+ * the menu barely moves past the edge.
  * @param dragPx - Raw drag translation in px.
  * @param limitPx - Free space toward that edge (negative values clamp to 0).
- * @returns Damped offset with the same sign as the drag.
+ * @returns Damped container offset with the same sign as the drag.
  */
 export const rubberBandOffset = (dragPx: number, limitPx: number): number => {
   'worklet'
@@ -122,7 +84,28 @@ export const rubberBandOffset = (dragPx: number, limitPx: number): number => {
 
   if (overshoot <= 0) return dragPx
 
-  const damped = Math.min(overshoot * RUBBER_BAND_DAMPING, RUBBER_BAND_MAX_EXTRA_PX)
+  const damped = Math.min(overshoot * RUBBER_BAND_DAMPING, MENU_RUBBER_BAND_CONTAINER_PX)
 
   return Math.sign(dragPx) * (limit + damped)
+}
+
+/**
+ * Content slide inside the menu during an over-drag: 0 within the free space,
+ * then 30% of the overshoot in the pull direction, capped at 30px. With the
+ * smaller container cap this makes the content lead the finger past the edge
+ * (two-layer rubber-band).
+ * @param dragPx - Raw drag translation in px.
+ * @param limitPx - Free space toward that edge (negative values clamp to 0).
+ * @returns Extra content offset with the same sign as the drag.
+ */
+export const contentRubberBandOffset = (dragPx: number, limitPx: number): number => {
+  'worklet'
+  const limit = Math.max(0, limitPx)
+  const overshoot = Math.abs(dragPx) - limit
+
+  if (overshoot <= 0) return 0
+
+  const damped = Math.min(overshoot * RUBBER_BAND_DAMPING, MENU_RUBBER_BAND_CONTENT_PX)
+
+  return Math.sign(dragPx) * damped
 }

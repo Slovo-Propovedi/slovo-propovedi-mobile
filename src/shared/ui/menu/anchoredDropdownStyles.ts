@@ -5,6 +5,9 @@ export const anchoredDropdownStyles = StyleSheet.create({
   backdrop: { flex: 1 },
   // A native Modal opens its own view hierarchy, so the gesture root fills it.
   gestureRoot: { flex: 1 },
+  // Inner layer holding the menu rows; shrinks at the surface maxHeight cap so
+  // the inner ScrollView can shrink exactly as it did without the wrapper.
+  menuContent: { flexShrink: 1 },
 })
 
 /**
