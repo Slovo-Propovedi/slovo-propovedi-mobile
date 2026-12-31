@@ -16,6 +16,7 @@ export const useMoreMenuFocus = (itemCount: number) => {
   const { containerProps, getRowFocus } = useListFocusRows({
     elementCount: itemCount,
     elementsPerRow: 1,
+    enableDpadGate: true,
     enableHeaderFocusEscape: true,
     isScreenFocused,
     listRef,

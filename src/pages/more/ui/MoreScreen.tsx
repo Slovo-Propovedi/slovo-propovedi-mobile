@@ -10,6 +10,7 @@ import { useThemedScrollThumbRef } from 'shared/lib/scrollbar-tint'
 import {
   BLUR_TARGET_ROUTES,
   BlurBackdrop,
+  ListFocusContainer,
   ScreenTitleRow,
   webScrollHostProps,
   WideTopActions,
@@ -74,7 +75,7 @@ export const MoreScreen = () => {
                 Приложение для прослушивания и чтения проповедей
               </Text>
 
-              <View {...containerProps} style={styles.menu}>
+              <ListFocusContainer style={styles.menu} bindings={containerProps}>
                 <OnboardingTarget id='more.menu'>
                   <MoreMenuSettingsItem
                     title='Офлайн'
@@ -111,7 +112,7 @@ export const MoreScreen = () => {
                     onPress={() => router.push('/share')}
                   />
                 </OnboardingTarget>
-              </View>
+              </ListFocusContainer>
             </ScrollView>
             <WideTopActions>
               {canOpenAdminPanel && <AdminPanelButton buttonRef={pageActionRef} />}

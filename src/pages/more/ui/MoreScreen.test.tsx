@@ -1,11 +1,12 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
-import { Platform, StyleSheet, type ViewInstance } from 'react-native'
+import { Platform, StyleSheet, Text, type ViewInstance } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { authStatusAtom, authUserAtom, restoreSession } from 'entities/auth'
 import { authMocks } from 'shared/api/generated'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { useFocusTarget } from 'shared/lib/list-navigation'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { FocusChainProbe } from 'shared/lib/testing/FocusChainProbe'
 import { renderWithProviders } from 'shared/mocks'
@@ -50,8 +51,47 @@ jest.mock('react-native-safe-area-context', () => {
   }
 })
 
+const mockFindNodeHandle = jest.fn<null | number, [unknown]>(() => null)
+
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (node: unknown) => mockFindNodeHandle(node),
+}))
+
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 const TITLE_ROW_TEST_ID = 'screen-title-row'
+
+const MINI_PILL_TAG = 900
+const HEADER_ESCAPE_TAG = 310
+const MENU_CONTAINER_TAG = 400
+const PAGE_LIST_PROBE_ID = 'page-list-target'
+
+// Native tags for the More screen tree: registered probes carry their `id`,
+// the header help button owns the escape slot and the gated list wrapper is the
+// only View exposing the container focus contract.
+const findAndroidTag = (node: unknown): null | number => {
+  const candidate = node as
+    { id?: number; props?: null | Record<string, unknown> } | null | undefined
+  if (candidate?.id !== undefined) return candidate.id
+
+  const props = candidate?.props
+  if (props == null) return null
+  if (props.accessibilityLabel === 'Онбординг и помощь') return HEADER_ESCAPE_TAG
+  if (typeof props.focusable === 'boolean' && typeof props.hasTVPreferredFocus === 'boolean')
+    return MENU_CONTAINER_TAG
+
+  return null
+}
+
+const PageListTargetProbe = () => {
+  const pageListTarget = useFocusTarget('pageList')
+
+  return (
+    <Text testID={PAGE_LIST_PROBE_ID}>
+      {pageListTarget === undefined ? 'none' : String(pageListTarget)}
+    </Text>
+  )
+}
 
 const findContentScrollView = () =>
   screen.root?.queryAll(
@@ -90,13 +130,13 @@ const mockPush = jest.fn()
 
 jest.mock('shared/ui', () => {
   const actual = jest.requireActual('shared/ui')
-  const { Text } = jest.requireActual('react-native')
+  const { Text: MockText } = jest.requireActual('react-native')
 
   return {
     ...actual,
     BlurBackdrop: ({ children, routeKey }: { children: ReactNode; routeKey: string }) => (
       <>
-        <Text>{`BLUR_TARGET:${routeKey}`}</Text>
+        <MockText>{`BLUR_TARGET:${routeKey}`}</MockText>
         {children}
       </>
     ),
@@ -105,13 +145,13 @@ jest.mock('shared/ui', () => {
 
 jest.mock('shared/ui/inset-sync', () => {
   const actual = jest.requireActual('shared/ui/inset-sync')
-  const { Text } = jest.requireActual('react-native')
+  const { Text: MockText } = jest.requireActual('react-native')
 
   return {
     ...actual,
     InsetSyncView: ({ children, edges }: { children: ReactNode; edges?: string[] }) => (
       <>
-        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        <MockText>{`INSET_EDGES:${(edges ?? []).join('|')}`}</MockText>
         {children}
       </>
     ),
@@ -470,5 +510,57 @@ describe('<MoreScreen> web roving menu', () => {
 
     expect(miniPillNode.focus).not.toHaveBeenCalled()
     expect(StyleSheet.flatten(getRow('Офлайн').props.style).backgroundColor).toBe('#f16031|0.12')
+  })
+})
+
+describe('<MoreScreen> Android D-pad menu gate', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    mockFindNodeHandle.mockReset()
+    mockFindNodeHandle.mockImplementation(findAndroidTag)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+    mockFindNodeHandle.mockReset()
+    mockFindNodeHandle.mockImplementation(() => null)
+  })
+
+  const renderMoreWithProbes = async () =>
+    renderWithProviders(
+      <>
+        <FocusChainProbe slot='miniPill' node={{ id: MINI_PILL_TAG } as unknown as ViewInstance} />
+        <MoreScreen />
+        <PageListTargetProbe />
+      </>,
+    )
+
+  const findMenuGate = () =>
+    screen.root?.queryAll(
+      node => node.props.focusable === true && node.props.nextFocusDown === MINI_PILL_TAG,
+    )[0]
+
+  test('renders the menu container as the gated entry with the mini pill Down route', async () => {
+    await renderMoreWithProbes()
+    const container = findMenuGate()
+
+    expect(container).toBeTruthy()
+    expect(container?.props.focusable).toBe(true)
+    expect(container?.props.hasTVPreferredFocus).toBe(false)
+    expect(container?.props.nextFocusDown).toBe(MINI_PILL_TAG)
+  })
+
+  test('routes the container Up to the header escape target when no page action is registered natively', async () => {
+    await renderMoreWithProbes()
+
+    expect(findMenuGate()?.props.nextFocusUp).toBe(HEADER_ESCAPE_TAG)
+  })
+
+  test('registers the menu container in the pageList focus target slot', async () => {
+    const { getByTestId } = await renderMoreWithProbes()
+
+    expect(getByTestId(PAGE_LIST_PROBE_ID)).toHaveTextContent(String(MENU_CONTAINER_TAG))
   })
 })
