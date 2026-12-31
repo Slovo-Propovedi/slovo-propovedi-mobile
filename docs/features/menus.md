@@ -103,7 +103,7 @@ const menu: MenuDropdownModel = {
 | `src/pages/settings/ui/SettingsHeaderMenu.tsx` | Меню шапки настроек: вход/выход администратора (легаси-`items`) |
 | `src/pages/admin-home/ui/AdminHomeUserMenu.tsx` | Меню пользователя админки: «Выйти из аккаунта», `placement='below'` |
 | `src/pages/admin-playlist-detail/ui/PlaylistSermonsMenu.tsx` | Меню проповедей плейлиста в админке: «Установить обложки из плейлиста» |
-| `src/widgets/expandable-player/ui/PlayerMenu/PlayerMenuSheet.tsx` | `PlayerMenu` (полноэкранный плеер и anchored-вариант): переиспользует `useMenuAnimations`/`useMenuPresence`/`computeMenuPosition` без `Modal` (абсолютное позиционирование в контейнере плеера, см. [`web.md`](./web.md)) |
+| `src/widgets/expandable-player/ui/PlayerMenu/PlayerMenuSheet.tsx` | `PlayerMenu` (полноэкранный плеер и anchored-вариант): переиспользует `useMenuAnimations`/`useMenuPresence`/`computeMenuPosition` без `Modal` (абсолютное позиционирование в контейнере плеера; dim-инсеты подложки считаются от измеренного якоря и окна, чтобы покрывать весь вьюпорт на широком web, см. [`web.md`](./web.md)) |
 | `src/widgets/expandable-player/ui/ExpandablePlayer/MiniPlayerMenuAnchor.tsx` | ⋯ широкой мини-пилюли: `PlayerMenu` внутри `AnchoredDropdown` |
 
 ## Долги и решения

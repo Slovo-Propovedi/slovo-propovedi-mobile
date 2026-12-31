@@ -1,6 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Dimensions, Platform, StyleSheet } from 'react-native'
 import { withSpring, withTiming } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
 import {
@@ -375,6 +375,43 @@ describe('<PlayerMenu> anchored variant', () => {
     const { getByText } = await renderAnchoredMenu()
 
     expect(getByText(SHARE_LABEL)).toBeTruthy()
+  })
+})
+
+describe('<PlayerMenu> sheet backdrop on desktop web', () => {
+  const DESKTOP_WINDOW = { fontScale: 1, height: 900, scale: 1, width: 1440 }
+  const RIGHT_ANCHOR = { height: 36, width: 44, x: 1340, y: 640 }
+
+  test('covers the whole viewport from a right-edge anchor', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    jest.spyOn(Dimensions, 'get').mockReturnValue(DESKTOP_WINDOW)
+    try {
+      const { getByTestId } = await renderWithProviders(
+        <PlayerMenu
+          anchor={RIGHT_ANCHOR}
+          onClose={mockOnClose}
+          onShare={mockOnShare}
+          visualState={CLOUD_STATE}
+          canRemoveFromPlaylist={false}
+          onShowDetails={mockOnShowDetails}
+          onToggleCache={mockOnToggleCache}
+          onOpenSoundSettings={mockOnOpenSoundSettings}
+        />,
+      )
+
+      const backdropStyle = StyleSheet.flatten(getByTestId(BACKDROP_TEST_ID).props.style)
+
+      expect(backdropStyle).toMatchObject({
+        bottom: RIGHT_ANCHOR.y + RIGHT_ANCHOR.height - DESKTOP_WINDOW.height,
+        left: -RIGHT_ANCHOR.x,
+        position: 'absolute',
+        right: RIGHT_ANCHOR.x + RIGHT_ANCHOR.width - DESKTOP_WINDOW.width,
+        top: -RIGHT_ANCHOR.y,
+      })
+    } finally {
+      restorePlatform.restore()
+      jest.restoreAllMocks()
+    }
   })
 })
 

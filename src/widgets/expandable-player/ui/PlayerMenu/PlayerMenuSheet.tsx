@@ -50,6 +50,20 @@ export const PlayerMenuSheet = ({
 
   if (phase === null) return null
 
+  // The backdrop is positioned against the anchor's wrapper (menuContainer), so
+  // the old fixed -999 span fell short on wide desktop viewports where the ⋮
+  // sits near the right edge. Derive the insets from the measured anchor and the
+  // window so the dim always spans the whole viewport; before the first measure
+  // keep the old wide fallback span.
+  const backdropInset = anchorRect
+    ? {
+        bottom: anchorRect.y + anchorRect.height - viewportHeight,
+        left: -anchorRect.x,
+        right: anchorRect.x + anchorRect.width - viewportWidth,
+        top: -anchorRect.y,
+      }
+    : styles.backdropFallbackInset
+
   const handleLayout = (event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout
     if (height !== menuSize.height || width !== menuSize.width) setMenuSize({ height, width })
@@ -60,7 +74,7 @@ export const PlayerMenuSheet = ({
       <Animated.View
         testID={BACKDROP_TEST_ID}
         pointerEvents={isOpen ? 'auto' : 'none'}
-        style={[styles.backdrop, backdropDimStyle]}
+        style={[styles.backdrop, backdropInset, backdropDimStyle]}
       >
         <Pressable
           tabIndex={-1}

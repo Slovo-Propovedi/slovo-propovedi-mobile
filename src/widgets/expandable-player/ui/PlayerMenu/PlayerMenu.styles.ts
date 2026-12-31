@@ -12,12 +12,16 @@ const SECONDARY_MARGIN_TOP = 2
 export const styles = StyleSheet.create({
   backdrop: {
     backgroundColor: COLORS.black,
+    position: 'absolute',
+    zIndex: 1,
+  },
+  // Fallback span before the anchor is measured (the real inset is derived from
+  // the anchor rect and the window in PlayerMenuSheet).
+  backdropFallbackInset: {
     bottom: -999,
     left: -999,
-    position: 'absolute',
     right: -999,
     top: -999,
-    zIndex: 1,
   },
   backdropPressable: { flex: 1 },
   iconColumn: {
