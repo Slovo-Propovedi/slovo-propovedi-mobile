@@ -120,7 +120,7 @@ describe('<OfflineHeaderMenu>', () => {
 
     await measureMenu(container)
 
-    fireEvent.press(clearMenuItem)
+    await fireEvent.press(clearMenuItem)
     const confirmButton = await waitFor(() => getByText(CONFIRM_TEXT))
     fireEvent.press(confirmButton)
 
@@ -186,7 +186,7 @@ describe('<OfflineHeaderMenu>', () => {
     })
     const clearMenuItem = await waitFor(() => getByText(CLEAR_ITEM_TEXT))
     await measureMenu(container)
-    fireEvent.press(clearMenuItem)
+    await fireEvent.press(clearMenuItem)
 
     const confirmButton = await waitFor(() => getByText(CONFIRM_TEXT))
     await act(async () => {
@@ -206,7 +206,7 @@ describe('<OfflineHeaderMenu>', () => {
     })
     const clearMenuItem = await waitFor(() => getByText(CLEAR_ITEM_TEXT))
     await measureMenu(container)
-    fireEvent.press(clearMenuItem)
+    await fireEvent.press(clearMenuItem)
 
     const confirmButton = await waitFor(() => getByText(CONFIRM_TEXT))
     await act(async () => {

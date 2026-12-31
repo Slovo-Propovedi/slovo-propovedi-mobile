@@ -454,9 +454,9 @@ describe('<HistoryScreen>', () => {
       })
     })
 
-    fireEvent.press(clearMenuItem)
+    await fireEvent.press(clearMenuItem)
     const confirmButton = await waitFor(() => getByText('Очистить'))
-    fireEvent.press(confirmButton)
+    await fireEvent.press(confirmButton)
 
     expect(clearHistoryAction).toHaveBeenCalledTimes(1)
   })
