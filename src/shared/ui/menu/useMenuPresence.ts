@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export type MenuPresencePhase = 'closing' | 'open' | null
+type MenuPresencePhase = 'closing' | 'open' | null
 
 /**
  * Presence phase of one dropdown: `open` while visible, `closing` during the
