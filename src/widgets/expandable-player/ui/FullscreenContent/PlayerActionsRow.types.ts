@@ -13,6 +13,8 @@ export interface PlayerActionsRowProps {
   isCached?: boolean
   /** Whether the inline queue is open, turning the playlist button into back-to-cover. */
   isPlaylistOpen?: boolean
+  /** Whether the row sits in the wide right-pinned cluster with tighter slot spacing. */
+  isWideCluster?: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onOpenPlaylist: () => void
   onOpenSoundSettings: () => void

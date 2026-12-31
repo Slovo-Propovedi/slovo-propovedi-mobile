@@ -8,9 +8,10 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
 import { renderWithProviders } from 'shared/mocks'
 import { showInfo } from 'shared/model/info-dialog'
-import { playerTransportRow } from 'shared/ui/layout'
+import { PLAYER_TRANSPORT_SLOTS, playerTransportRow } from 'shared/ui/layout'
 import {
   COLORS,
+  INDENTS,
   LightTheme,
   MIN_TOUCH_TARGET,
   PLAYER_ICON_ALPHA,
@@ -29,7 +30,7 @@ import { createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles, PLAYER_ROWS_GAP } from './expandedControlsStyles'
 import { type FullscreenControlsFocus } from './fullscreenControlsFocus.types'
 import { PlayerControlsSection } from './PlayerControlsSection'
-import { PLAYER_LATERAL_GUTTER, playerLateralGutter } from './playerLateralGutter'
+import { playerLateralGutter } from './playerLateralGutter'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 
 const NO_PLAYLIST_TITLE = 'Плейлист не выбран'
@@ -565,7 +566,7 @@ describe('<PlayerControlsSection> wide controls column', () => {
     screen.root?.queryAll(node => {
       const style = StyleSheet.flatten(node.props.style)
 
-      return style?.position === 'absolute' && style?.right === PLAYER_LATERAL_GUTTER
+      return style?.position === 'absolute' && style?.right === INDENTS.high
     })[0]
 
   test('pins the wide actions cluster to the composition right gutter without the content shift', async () => {
@@ -603,6 +604,47 @@ describe('<PlayerControlsSection> wide controls column', () => {
 
     expect(StyleSheet.flatten(shiftedColumn.props.style).transform).toEqual([
       { translateX: -getWideQueuePanelWidth(mockWindowWidth) / 2 },
+    ])
+  })
+
+  test('tightens the wide actions cluster inter-button spacing to one indent step', async () => {
+    mockIsWideLayout = false
+    await renderSection(insets, PLAYLIST, jest.fn(), false, true, undefined, makeMutable(1), true)
+    const pinned = findPinnedActions()
+    if (!pinned) throw new Error('the wide actions cluster was not pinned')
+    const slots = pinned.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return (
+        style?.marginHorizontal !== undefined &&
+        (style?.width === PLAYER_TRANSPORT_SLOTS.side.size ||
+          style?.width === PLAYER_TRANSPORT_SLOTS.center.size)
+      )
+    })
+
+    expect(slots).toHaveLength(3)
+    for (const slot of slots)
+      expect(StyleSheet.flatten(slot.props.style).marginHorizontal).toBe(INDENTS.high)
+  })
+
+  test('keeps the narrow actions row on the shared transport slot spacing', async () => {
+    mockIsWideLayout = false
+    await renderSection(insets, PLAYLIST)
+    const slots =
+      screen.root?.queryAll(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return (
+          style?.marginHorizontal !== undefined &&
+          (style?.width === PLAYER_TRANSPORT_SLOTS.side.size ||
+            style?.width === PLAYER_TRANSPORT_SLOTS.center.size)
+        )
+      }) ?? []
+
+    expect(slots.map(slot => StyleSheet.flatten(slot.props.style).marginHorizontal)).toEqual([
+      PLAYER_TRANSPORT_SLOTS.side.margin,
+      PLAYER_TRANSPORT_SLOTS.center.margin,
+      PLAYER_TRANSPORT_SLOTS.side.margin,
     ])
   })
 

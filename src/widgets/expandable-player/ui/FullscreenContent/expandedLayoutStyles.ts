@@ -6,7 +6,6 @@ import {
   FULLSCREEN_ARTWORK_WIDTH_RATIO,
 } from '../../lib/fullscreenArtworkFit'
 import { WIDE_FULLSCREEN_ARTWORK_MAX } from '../../lib/wideFullscreenPlayerLayout'
-import { PLAYER_LATERAL_GUTTER } from './playerLateralGutter'
 
 // Percentage string for the style; derived from the single ratio so the style,
 // the morph fallback slots and the collapse threshold can never drift apart.
@@ -100,13 +99,13 @@ export const expandedLayoutStyles = StyleSheet.create({
     flex: 1,
   },
 
-  // Wide actions cluster: pinned to the composition right gutter, above the
+  // Wide actions cluster: pinned near the composition right edge, above the
   // later-painted queue panel, while its flow spacer keeps the column height.
   wideActionsCluster: {
     flexDirection: 'row',
     height: MIN_TOUCH_TARGET,
     position: 'absolute',
-    right: PLAYER_LATERAL_GUTTER,
+    right: INDENTS.high,
     zIndex: 300,
   },
   wideActionsSpacer: {

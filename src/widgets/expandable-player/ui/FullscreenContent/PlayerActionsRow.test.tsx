@@ -6,7 +6,7 @@ import { makeMutable, type SharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
 import { PLAYER_TRANSPORT_SLOTS } from 'shared/ui/layout'
-import { COLORS, LightTheme, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
+import { COLORS, INDENTS, LightTheme, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { ExpandStagingContext } from './expandStagingContext'
@@ -115,9 +115,11 @@ const AUDIO: AudioPlayerData = {
 
 const Row = ({
   isPlaylistOpen = false,
+  isWideCluster = false,
   playlistToggleRef,
 }: {
   isPlaylistOpen?: boolean
+  isWideCluster?: boolean
   playlistToggleRef?: React.RefObject<null | ViewInstance>
 }) => (
   <PlayerActionsRow
@@ -132,6 +134,7 @@ const Row = ({
     onToggleCache={jest.fn()}
     onOpenPlaylist={jest.fn()}
     playlistCoverColor='#445566'
+    isWideCluster={isWideCluster}
     onOpenSoundSettings={jest.fn()}
     isPlaylistOpen={isPlaylistOpen}
     playlistToggleRef={playlistToggleRef}
@@ -142,15 +145,24 @@ const renderRow = (
   isPlaylistOpen = false,
   playlistToggleRef?: React.RefObject<null | ViewInstance>,
   progress?: SharedValue<number>,
+  isWideCluster = false,
 ) =>
   renderWithProviders(
     <ExpandFlightProvider value={makeGeometry()}>
       {progress ? (
         <ExpandStagingContext.Provider value={{ isSettled: false, progress, reducedMotion: false }}>
-          <Row isPlaylistOpen={isPlaylistOpen} playlistToggleRef={playlistToggleRef} />
+          <Row
+            isWideCluster={isWideCluster}
+            isPlaylistOpen={isPlaylistOpen}
+            playlistToggleRef={playlistToggleRef}
+          />
         </ExpandStagingContext.Provider>
       ) : (
-        <Row isPlaylistOpen={isPlaylistOpen} playlistToggleRef={playlistToggleRef} />
+        <Row
+          isWideCluster={isWideCluster}
+          isPlaylistOpen={isPlaylistOpen}
+          playlistToggleRef={playlistToggleRef}
+        />
       )}
     </ExpandFlightProvider>,
   )
@@ -221,6 +233,23 @@ describe('<PlayerActionsRow>', () => {
 
     expect(geometry).toEqual(TRANSPORT_SLOTS)
     expect(slotCenters(geometry, ROW_WIDTH)).toEqual(slotCenters(TRANSPORT_SLOTS, ROW_WIDTH))
+  })
+
+  test('tightens the slot margins when pinned in the wide actions cluster', async () => {
+    await renderRow(false, undefined, undefined, true)
+    const slots =
+      screen.root?.queryAll(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return (
+          style?.marginHorizontal !== undefined &&
+          (style?.width === SIDE_SLOT.size || style?.width === CENTER_SLOT.size)
+        )
+      }) ?? []
+
+    expect(slots).toHaveLength(3)
+    for (const slot of slots)
+      expect(StyleSheet.flatten(slot.props.style).marginHorizontal).toBe(INDENTS.high)
   })
 
   test('registers the repeat and playlist targets and hands the menu its target id', async () => {

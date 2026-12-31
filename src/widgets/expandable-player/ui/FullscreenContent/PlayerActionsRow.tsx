@@ -3,7 +3,7 @@ import { OnboardingTarget } from 'features/onboarding'
 import { PlayerRepeatToggle } from 'entities/player'
 import { PLAYER_ACTIONS_ATTRIBUTE, useDomMarkerRef } from 'shared/lib/tab-cycle'
 import { playerTransportRow, playerTransportSlot } from 'shared/ui/layout'
-import { COLORS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
+import { COLORS, INDENTS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { useExpandFocusInert } from './expandStagingContext'
 import { type PlayerActionsRowProps } from './PlayerActionsRow.types'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
@@ -25,6 +25,7 @@ import { useActionsRowStageStyles } from './useActionsRowStageStyles'
  * @param root0.canOpenPlaylist - Whether the current context is a real playlist.
  * @param root0.isCached - Whether the current sermon is available offline.
  * @param root0.isPlaylistOpen - Whether the inline queue is open.
+ * @param root0.isWideCluster - Whether the row sits in the wide right-pinned cluster.
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal for the playing sermon.
  * @param root0.onOpenPlaylist - Opens the queue, or closes it in list mode.
  * @param root0.onOpenSoundSettings - Opens the sound settings sheet.
@@ -43,6 +44,7 @@ export const PlayerActionsRow = ({
   canOpenPlaylist,
   isCached,
   isPlaylistOpen = false,
+  isWideCluster = false,
   onAddToPlaylist,
   onOpenPlaylist,
   onOpenSoundSettings,
@@ -58,10 +60,11 @@ export const PlayerActionsRow = ({
   const { menuStyle, queueStyle, repeatStyle } = useActionsRowStageStyles()
   const inertProps = useExpandFocusInert()
   const actionsMarkerRef = useDomMarkerRef(PLAYER_ACTIONS_ATTRIBUTE)
+  const slotMargin = isWideCluster ? INDENTS.high : undefined
 
   return (
     <Animated.View ref={actionsMarkerRef} {...inertProps} style={playerTransportRow}>
-      <Animated.View style={[playerTransportSlot('side'), repeatStyle]}>
+      <Animated.View style={[playerTransportSlot('side', slotMargin), repeatStyle]}>
         <OnboardingTarget id='player-fullscreen.repeat'>
           <PlayerRepeatToggle
             showActiveCircle
@@ -71,7 +74,7 @@ export const PlayerActionsRow = ({
           />
         </OnboardingTarget>
       </Animated.View>
-      <Animated.View style={[playerTransportSlot('center'), queueStyle]}>
+      <Animated.View style={[playerTransportSlot('center', slotMargin), queueStyle]}>
         <PlayerPlaylistToggle
           styles={styles}
           isPlaylistOpen={isPlaylistOpen}
@@ -82,7 +85,7 @@ export const PlayerActionsRow = ({
           playlistCoverColor={playlistCoverColor}
         />
       </Animated.View>
-      <Animated.View style={[playerTransportSlot('side'), menuStyle]}>
+      <Animated.View style={[playerTransportSlot('side', slotMargin), menuStyle]}>
         <PlayerMenuAnchor
           audio={audio}
           styles={styles}

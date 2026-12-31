@@ -45,8 +45,7 @@ export const PlayerControlsContent = ({
   const { width: windowWidth } = usePlayerWindowSize()
   const bottomPadding = useBarBottomPadding()
   const gutter = playerLateralGutter(insets)
-  // In list mode the button turns the queue back into the cover, so it stays
-  // enabled even for a synthetic context that has no playlist to open.
+  // In list mode the button returns to the cover, so synthetic contexts stay enabled.
   const canOpenPlaylist = listMode || !isSyntheticPlaylist(playlist, audio.id)
   const sheetListTarget = useFocusTarget('sheetList')
   const registerSheetControls = useFocusTargetRegistration('sheetControls')
@@ -68,6 +67,7 @@ export const PlayerControlsContent = ({
       styles={styles}
       isCached={isCached}
       showMenu={showMenu}
+      isWideCluster={isWide}
       actionFocus={actionFocus}
       visualState={visualState}
       isPlaylistOpen={listMode}

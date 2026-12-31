@@ -14,10 +14,13 @@ type PlayerTransportSlotKind = keyof typeof PLAYER_TRANSPORT_SLOTS
 
 // A control wider than its slot stays centred on the slot and simply overflows
 // both sides, which keeps the column centre stable for larger action buttons.
-export const playerTransportSlot = (kind: PlayerTransportSlotKind): ViewStyle => ({
+export const playerTransportSlot = (
+  kind: PlayerTransportSlotKind,
+  margin: number = PLAYER_TRANSPORT_SLOTS[kind].margin,
+): ViewStyle => ({
   alignItems: 'center',
   justifyContent: 'center',
-  marginHorizontal: PLAYER_TRANSPORT_SLOTS[kind].margin,
+  marginHorizontal: margin,
   width: PLAYER_TRANSPORT_SLOTS[kind].size,
 })
 
