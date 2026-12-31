@@ -6,6 +6,7 @@ import {
   MENU_DIM_FADE_MS,
   MENU_ENTRANCE_START_SCALE,
 } from './menuConstants'
+import { type MenuDragValues } from './useMenuDragValues'
 
 /**
  * Exit animation of one menu surface: collapses scale/opacity toward the
@@ -14,10 +15,7 @@ import {
  * interrupted (`finished=false` leaves the caller's close phase intact).
  * @param values - Shared values owned by the menu surface.
  * @param values.dimOpacity - Backdrop dim opacity.
- * @param values.dragY - Drag translation, reset on completion.
- * @param values.jellyRadius - Jelly corner radius, reset on completion.
- * @param values.jellyScaleX - Jelly horizontal scale, reset on completion.
- * @param values.jellyScaleY - Jelly vertical scale, reset on completion.
+ * @param values.drag - Drag shared values, reset on completion.
  * @param values.opacity - Menu container opacity.
  * @param values.scale - Menu entrance scale.
  * @param done - Called once the collapse has actually finished.
@@ -25,18 +23,12 @@ import {
 export const runMenuClose = (
   {
     dimOpacity,
-    dragY,
-    jellyRadius,
-    jellyScaleX,
-    jellyScaleY,
+    drag,
     opacity,
     scale,
   }: {
     dimOpacity: SharedValue<number>
-    dragY: SharedValue<number>
-    jellyRadius: SharedValue<number>
-    jellyScaleX: SharedValue<number>
-    jellyScaleY: SharedValue<number>
+    drag: MenuDragValues
     opacity: SharedValue<number>
     scale: SharedValue<number>
   },
@@ -49,10 +41,10 @@ export const runMenuClose = (
   opacity.value = withTiming(0, collapse, finished => {
     'worklet'
     if (!finished) return
-    dragY.value = 0
-    jellyScaleX.value = 1
-    jellyScaleY.value = 1
-    jellyRadius.value = MENU_CORNER_RADIUS
+    drag.dragY.value = 0
+    drag.jellyScaleX.value = 1
+    drag.jellyScaleY.value = 1
+    drag.jellyRadius.value = MENU_CORNER_RADIUS
     scheduleOnRN(done)
   })
 }

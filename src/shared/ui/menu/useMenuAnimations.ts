@@ -4,7 +4,6 @@ import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { type AnchorRect } from './anchorRect'
 import { type MenuPosition } from './computeMenuPosition'
 import {
-  MENU_CORNER_RADIUS,
   MENU_DIM_FADE_MS,
   MENU_DIM_OPACITY,
   MENU_ENTRANCE_START_SCALE,
@@ -13,6 +12,7 @@ import {
 } from './menuConstants'
 import { runMenuClose } from './runMenuClose'
 import { useMenuAnimatedStyles } from './useMenuAnimatedStyles'
+import { useMenuDragValues } from './useMenuDragValues'
 import { useMenuPanGesture } from './useMenuPanGesture'
 import { useMenuPivot } from './useMenuPivot'
 
@@ -55,11 +55,7 @@ export const useMenuAnimations = ({
   const scale = useSharedValue(isTV ? 1 : MENU_ENTRANCE_START_SCALE)
   const opacity = useSharedValue(isTV ? 1 : 0)
   const dimOpacity = useSharedValue(isTV ? MENU_DIM_OPACITY : 0)
-  const dragY = useSharedValue(0)
-  const dragStart = useSharedValue(0)
-  const jellyScaleX = useSharedValue(1)
-  const jellyScaleY = useSharedValue(1)
-  const jellyRadius = useSharedValue(MENU_CORNER_RADIUS)
+  const drag = useMenuDragValues()
   const hasOpened = useRef(false)
   // Pivot delta (anchor center - menu center) keeps the scaling menu visually
   // pinned to the anchor while `scale` runs from 0.2 to 1.
@@ -90,37 +86,27 @@ export const useMenuAnimations = ({
       }
       // Re-arms the entrance for a later reopen.
       hasOpened.current = false
-      runMenuClose(
-        { dimOpacity, dragY, jellyRadius, jellyScaleX, jellyScaleY, opacity, scale },
-        done,
-      )
+      runMenuClose({ dimOpacity, drag, opacity, scale }, done)
     },
-    [dimOpacity, dragY, isTV, jellyRadius, jellyScaleX, jellyScaleY, opacity, scale],
+    [dimOpacity, drag, isTV, opacity, scale],
   )
 
-  const { backdropDimStyle, menuAnimatedStyle } = useMenuAnimatedStyles({
+  const { backdropDimStyle, glowAnimatedStyle, menuAnimatedStyle } = useMenuAnimatedStyles({
     dimOpacity,
-    dragY,
-    jellyRadius,
-    jellyScaleX,
-    jellyScaleY,
+    drag,
     opacity,
     pivotX,
     pivotY,
     scale,
   })
   const panGesture = useMenuPanGesture({
-    dragStart,
-    dragY,
+    drag,
     gap,
     isTV,
-    jellyRadius,
-    jellyScaleX,
-    jellyScaleY,
     menuHeight,
     top: position?.top ?? 0,
     viewportHeight,
   })
 
-  return { backdropDimStyle, menuAnimatedStyle, panGesture, startClose }
+  return { backdropDimStyle, glowAnimatedStyle, menuAnimatedStyle, panGesture, startClose }
 }

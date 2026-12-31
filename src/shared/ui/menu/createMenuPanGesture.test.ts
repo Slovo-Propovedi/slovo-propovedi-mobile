@@ -1,4 +1,4 @@
-import { type SharedValue, withSpring } from 'react-native-reanimated'
+import { type SharedValue, withSpring, withTiming } from 'react-native-reanimated'
 import { createMenuPanGesture } from './createMenuPanGesture'
 
 const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
@@ -11,25 +11,36 @@ const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
 const shared = (value: number) => ({ value }) as SharedValue<number>
 
 const createGesture = (canDrag: boolean) => {
-  const dragStart = shared(0)
-  const dragY = shared(0)
-  const jellyScaleX = shared(1)
-  const jellyScaleY = shared(1)
-  const jellyRadius = shared(22)
+  const drag = {
+    dragStart: shared(0),
+    dragY: shared(0),
+    glowOpacity: shared(0),
+    glowX: shared(0),
+    glowY: shared(0),
+    jellyRadius: shared(22),
+    jellyScaleX: shared(1),
+    jellyScaleY: shared(1),
+  }
 
   const gesture = createMenuPanGesture({
     baseRadius: 22,
     canDrag,
     downLimit: 200,
-    dragStart,
-    dragY,
-    jellyRadius,
-    jellyScaleX,
-    jellyScaleY,
+    drag,
     upLimit: 20,
   })
 
-  return { dragStart, dragY, gesture, jellyRadius, jellyScaleX, jellyScaleY }
+  return {
+    dragStart: drag.dragStart,
+    dragY: drag.dragY,
+    gesture,
+    glowOpacity: drag.glowOpacity,
+    glowX: drag.glowX,
+    glowY: drag.glowY,
+    jellyRadius: drag.jellyRadius,
+    jellyScaleX: drag.jellyScaleX,
+    jellyScaleY: drag.jellyScaleY,
+  }
 }
 
 describe('createMenuPanGesture', () => {
@@ -76,6 +87,26 @@ describe('createMenuPanGesture', () => {
     expect(jellyScaleX.value).toBeCloseTo(0.92)
     expect(jellyScaleY.value).toBeCloseTo(1.08)
     expect(jellyRadius.value).toBeCloseTo(33)
+  })
+
+  test('tracks the touch glow at the finger while dragging and fades it out on release', () => {
+    const { gesture, glowOpacity, glowX, glowY } = createGesture(true)
+    const pan = __gestureMock.pan()
+
+    pan.onStart?.({ x: 30, y: 40 })
+    expect(glowX.value).toBe(30)
+    expect(glowY.value).toBe(40)
+    expect(glowOpacity.value).toBe(1)
+    expect(withTiming).toHaveBeenCalledWith(1, { duration: 100 })
+
+    pan.onChange?.({ translationY: 10, x: 36, y: 58 })
+    expect(glowX.value).toBe(36)
+    expect(glowY.value).toBe(58)
+
+    pan.onFinalize?.({})
+    expect(glowOpacity.value).toBe(0)
+    expect(withTiming).toHaveBeenCalledWith(0, { duration: 150 })
+    expect(gesture).toBeDefined()
   })
 
   test('springs drag and jelly back to rest when the gesture ends', () => {

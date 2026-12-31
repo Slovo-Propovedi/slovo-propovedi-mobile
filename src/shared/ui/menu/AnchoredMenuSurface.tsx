@@ -10,6 +10,7 @@ import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { FocusRingSurfaceProvider } from '../focus-ring/focusRingSurface'
 import { MenuFocusTrap } from './MenuFocusTrap'
+import { MenuTouchGlow } from './MenuTouchGlow'
 
 /**
  * Menu surface of one dropdown: the absolutely positioned animated container
@@ -18,6 +19,7 @@ import { MenuFocusTrap } from './MenuFocusTrap'
  * @param props - Surface style, animation style, focus and gesture wiring.
  * @param props.animatedStyle - Animated entrance/drag/jelly style.
  * @param props.children - Menu content rows.
+ * @param props.glowStyle - Animated touch glow style (non-TV only).
  * @param props.isFocusReady - TV: one-shot preferred focus armed after layout.
  * @param props.isTV - TV wraps content in the focus trap; no pan gesture there.
  * @param props.menuProps - Arrow-focus container props (ref + key handler).
@@ -31,6 +33,7 @@ import { MenuFocusTrap } from './MenuFocusTrap'
 export const AnchoredMenuSurface = ({
   animatedStyle,
   children,
+  glowStyle,
   isFocusReady,
   isTV,
   menuProps,
@@ -41,6 +44,7 @@ export const AnchoredMenuSurface = ({
 }: {
   animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
   children: ReactNode
+  glowStyle: StyleProp<AnimatedStyle<ViewStyle>>
   isFocusReady: boolean
   isTV: boolean
   menuProps: { onKeyDown: (event: unknown) => void; ref: (node: null | ViewInstance) => void }
@@ -64,6 +68,7 @@ export const AnchoredMenuSurface = ({
           children
         )}
       </FocusRingSurfaceProvider>
+      {isTV ? null : <MenuTouchGlow style={glowStyle} />}
     </Animated.View>
   )
 

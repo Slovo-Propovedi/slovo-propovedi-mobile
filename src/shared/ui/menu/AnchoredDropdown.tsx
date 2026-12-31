@@ -52,16 +52,17 @@ export const AnchoredDropdown = ({
   const position = adjustedAnchor
     ? computeMenuPosition(adjustedAnchor, menuSize, viewport, gap, placement)
     : null
-  const { backdropDimStyle, menuAnimatedStyle, panGesture, startClose } = useMenuAnimations({
-    anchorRect: adjustedAnchor,
-    gap,
-    menuHeight: menuSize.height,
-    menuWidth: menuSize.width,
-    position,
-    viewportHeight: viewport.height,
-    viewportWidth: viewport.width,
-    visible,
-  })
+  const { backdropDimStyle, glowAnimatedStyle, menuAnimatedStyle, panGesture, startClose } =
+    useMenuAnimations({
+      anchorRect: adjustedAnchor,
+      gap,
+      menuHeight: menuSize.height,
+      menuWidth: menuSize.width,
+      position,
+      viewportHeight: viewport.height,
+      viewportWidth: viewport.width,
+      visible,
+    })
   const { isOpen, phase, requestClose } = useMenuPresence({ onClose, startClose, visible })
 
   useEscapeKey({
@@ -100,6 +101,7 @@ export const AnchoredDropdown = ({
       onLayout={handleLayout}
       panGesture={panGesture}
       isFocusReady={isFocusReady}
+      glowStyle={glowAnimatedStyle}
       isMeasured={menuSize.height > 0}
       animatedStyle={menuAnimatedStyle}
       backdropDimStyle={backdropDimStyle}

@@ -8,7 +8,7 @@ import {
 } from 'react-native'
 import { GestureHandlerRootView, type GestureType } from 'react-native-gesture-handler'
 import { type AnimatedStyle } from 'react-native-reanimated'
-import { anchoredDropdownStyles } from './anchoredDropdownStyles'
+import { anchoredDropdownStyles, getAnchoredSurfaceStyle } from './anchoredDropdownStyles'
 import { AnchoredMenuSurface } from './AnchoredMenuSurface'
 import { type MenuPosition } from './computeMenuPosition'
 import { MenuBackdrop } from './MenuBackdrop'
@@ -23,6 +23,7 @@ const GESTURE_ROOT_TEST_ID = 'anchored-dropdown-gesture-root'
  * @param props.animatedStyle - Animated entrance/drag/jelly style of the surface.
  * @param props.backdropDimStyle - Animated opacity style of the dim layer.
  * @param props.children - Menu content rows.
+ * @param props.glowStyle - Animated opacity/touch-position style of the touch glow.
  * @param props.isFocusReady - TV: one-shot preferred focus armed after layout.
  * @param props.isMeasured - Menu height measured; gates visibility/pointer events.
  * @param props.isOpen - Presence phase is open; gates interactivity.
@@ -42,6 +43,7 @@ export const AnchoredDropdownContent = ({
   animatedStyle,
   backdropDimStyle,
   children,
+  glowStyle,
   isFocusReady,
   isMeasured,
   isOpen,
@@ -58,6 +60,7 @@ export const AnchoredDropdownContent = ({
   animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
   backdropDimStyle: StyleProp<AnimatedStyle<ViewStyle>>
   children: ReactNode
+  glowStyle: StyleProp<AnimatedStyle<ViewStyle>>
   isFocusReady: boolean
   isMeasured: boolean
   isOpen: boolean
@@ -77,6 +80,7 @@ export const AnchoredDropdownContent = ({
       testID={testID}
       onLayout={onLayout}
       menuProps={menuProps}
+      glowStyle={glowStyle}
       isFocusReady={isFocusReady}
       panGesture={isTV ? null : panGesture}
       // On TV the animated opacity rests at 1, so attaching it before the first
@@ -84,14 +88,7 @@ export const AnchoredDropdownContent = ({
       animatedStyle={isTV && !isMeasured ? undefined : animatedStyle}
       surfaceStyle={[
         menuStyle,
-        {
-          maxHeight,
-          opacity: isMeasured ? 1 : 0,
-          pointerEvents: isOpen && isMeasured ? 'auto' : 'none',
-          position: 'absolute',
-          right: position.right,
-          top: position.top,
-        },
+        getAnchoredSurfaceStyle({ isMeasured, isOpen, maxHeight, position }),
       ]}
     >
       {children}

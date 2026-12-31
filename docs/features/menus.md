@@ -12,7 +12,8 @@
 | `AnchoredDropdown.tsx` | Примитив-портал: измерение якоря (`measureInWindow`), пересчёт позиции при ресайзе/`tick`, сборка геометрии, presence, анимаций, Escape (web) и TV-фокуса |
 | `AnchoredDropdown.types.ts` | Пропсы примитива (`anchor`, `anchorRef`, `placement`, `gap`, `gridItemCount`, `returnFocusRef`, `menuStyle`) |
 | `AnchoredDropdownContent.tsx` | Хром `Modal`: прозрачный `Modal`, `GestureHandlerRootView` (вне TV), `MenuBackdrop` и анимированная поверхность; на TV без gesture-root и pan-жеста |
-| `AnchoredMenuSurface.tsx` | Абсолютно позиционированная `Animated.View`-поверхность: `onLayout`-замер, arrow-focus пропсы, `GestureDetector` или `MenuFocusTrap`, сброс `FocusRingSurfaceProvider` на тему |
+| `AnchoredMenuSurface.tsx` | Абсолютно позиционированная `Animated.View`-поверхность: `onLayout`-замер, arrow-focus пропсы, `GestureDetector` или `MenuFocusTrap`, сброс `FocusRingSurfaceProvider` на тему; клип по скруглённым границам и слой `MenuTouchGlow` (вне TV) |
+| `MenuTouchGlow.tsx` | Мягкое белое радиальное свечение под пальцем во время drag: круг 120 px (`backgroundImage: radial-gradient`, `pointerEvents='none'`), позиция/прозрачность из shared values |
 | `MenuBackdrop.tsx` | Прессуемый фон (закрытие, `hapticLight` на press-in) и анимированный dim-слой затемнения |
 | `MenuDropdown.tsx` | Рендер модели меню поверх примитива (`placement='above'` по умолчанию, `minWidth: 180`, стиль поверхности: радиус 22, тень, `elevation`) |
 | `MenuDropdownContent.tsx` | Раскладка: закреплённая `MenuPrimaryGrid` сверху + `ScrollView` групп строк с `MenuGroupDivider` между группами; плоский `items` — одна ведущая группа |
@@ -23,12 +24,13 @@
 | `computeMenuPosition.ts` | Чистая геометрия: `computeMenuPosition` (выше/ниже, клампы в окно с зазором `gap`) и `getMenuMaxHeight` (`height − 2*gap`) |
 | `computeMenuAnimation.ts` | Чистые формулы worklet'ов: `computeEntranceTransform`, `computeMenuPivot`, `computeJelly`, `rubberBandOffset` |
 | `useMenuPivot.ts` | Пивот входа от центра якоря к центру меню |
-| `useMenuAnimations.ts`, `useMenuAnimatedStyles.ts`, `runMenuClose.ts` | Модель анимаций одной поверхности (вход/выход/затемнение/drag/jelly) и композиция `useAnimatedStyle` |
+| `useMenuAnimations.ts`, `useMenuAnimatedStyles.ts`, `runMenuClose.ts` | Модель анимаций одной поверхности (вход/выход/затемнение/drag/jelly/touch glow) и композиция `useAnimatedStyle` |
+| `useMenuDragValues.ts` | Стабильный bundle drag-shared-values (`dragY`, `contentY`, `jelly*`, `glow*`) для gesture/style worklet'ов |
 | `useMenuPresence.ts` | Фазы жизни `'open' \| 'closing' \| null` и одноразовый запуск выхода с guard'ом от повторного закрытия |
 | `createMenuPanGesture.ts`, `useMenuPanGesture.ts` | Вертикальный pan-жест с rubber-band и jelly (только у меню без внутреннего скролла и не на TV) |
 | `menuViewport.ts`, `useViewportSync.ts` | Web: поправка visual → layout вьюпорта (WebKit) и подписка на `visualViewport`/`resize`, пока меню открыто |
 | `useTvMenuFocus.ts`, `MenuFocusTrap.tsx` | TV: одноразовый `hasTVPreferredFocus` после первого ненулевого layout, `TVFocusGuideView` с `autoFocus` и всеми `trapFocus*`, возврат фокуса на триггер при закрытии |
-| `menuConstants.ts` | Константы: радиус 22, стартовый масштаб 0.2, затемнение 0.25, тайминги, лимит 3 плитки |
+| `menuConstants.ts` | Константы: радиус 22, стартовый масштаб 0.2, затемнение 0.25, тайминги входа/выхода и touch glow (размер 120, fade 100/150), лимит 3 плитки |
 | `anchoredDropdownStyles.ts`, `anchorRect.ts` | Стили хрома портала и тип `AnchorRect` |
 
 Публичный API слайса (`index.ts`): `AnchoredDropdown`, `MenuDropdown`, `computeMenuPosition`, `MENU_CORNER_RADIUS`, `useMenuAnimations`, `useMenuPresence` и типы `AnchorRect`, `MenuItem`, `MenuDropdownModel`, `MenuPrimaryAction`.
@@ -76,12 +78,13 @@ const menu: MenuDropdownModel = {
 
 ## Анимации (Reanimated)
 
-Одна поверхность меню = `scale` / `opacity` / `dimOpacity` + drag-значения (`dragY`, `jellyScaleX/Y`, `jellyRadius`). Worklet-формулы живут в `computeMenuAnimation.ts` и покрыты юнит-тестами.
+Одна поверхность меню = `scale` / `opacity` / `dimOpacity` + drag-значения (`dragY`, `jellyScaleX/Y`, `jellyRadius`) + touch glow (`glowOpacity`, `glowX`, `glowY`). Worklet-формулы живут в `computeMenuAnimation.ts` и покрыты юнит-тестами.
 
 - **Вход:** после первого ненулевого `onLayout` (`menuHeight > 0`, `hasOpened`-guard) — `scale` 0.2 → 1 через `withTiming(220 мс, Easing.out(Easing.cubic))` (быстрое ease-out раскрытие, точно приходит в 1 без пружинного овершута), `opacity` 0 → 1 за 160 мс, `dimOpacity` 0 → 0.25 за 150 мс. Пивот у якоря реализован сдвигом `translate = (1 − scale) × (anchorCenter − menuCenter)` (`computeEntranceTransform`/`computeMenuPivot`) — без `transformOrigin`, поэтому натив и web дают одинаковый transform.
 - **Выход:** `runMenuClose` схлопывает `scale`/`opacity` к 0.2/0 через `withTiming(220, Easing.in(Easing.ease))`, затемнение гаснет за 150 мс; размонтирование — по `finished`-колбэку анимации `opacity` через `scheduleOnRN` (не синхронный вызов JS из worklet'а). Прерывание (`finished=false`) не вызывает `done`.
 - **Фазы жизни:** `useMenuPresence` держит `'open' | 'closing' | null`; `requestClose` срабатывает только в `'open'`, все close-триггеры (фон, web Escape, аппаратный Back/`Modal.onRequestClose`, повторный `onClose`) во время `'closing'` игнорируются — второй анимации и повторного открытия нет. Стрелочная навигация (`useMenuArrowFocus`) взводится только в фазе `'open'` — в `'closing'` стрелки уже не маршрутизируются (у `AnchoredDropdown` и `PlayerMenuSheet` одинаково).
 - **Jelly rubber-band:** pan-жест (`Gesture.Pan`, `activeOffsetY ±15`, `failOffsetX ±15`) существует только когда `!isTV && menuHeight < viewportHeight − 2*gap` — меню помещается без внутреннего скролла. Внутри свободного пространства до края (`upLimit`/`downLimit`) палец ведёт меню 1:1; за краем — `rubberBandOffset` (30 % перебора, максимум +60 px), деформация `computeJelly`: прогресс `clamp(overDrag/60, 0, 1)`, `scaleX = 1 − 0.08p`, `scaleY = 1 + 0.08p`, радиус `22 × (1 + 0.5p)`. Отпускание возвращает всё пружиной (`damping: 20, stiffness: 220`).
+- **Touch glow:** во время активного pan-жеста (после `onStart`) под пальцем появляется мягкое белое свечение: круг 120 px с радиальным градиентом (`backgroundImage: 'radial-gradient(...)'`), позиция следует за `event.x`/`event.y` в локальных координатах поверхности, `opacity` 0 → 1 за 100 мс на старте и → 0 за 150 мс на `onFinalize` (worklet-драйв shared values, без JS-состояния). Свечение лежит внутри поверхности меню, обрезается `overflow: 'hidden'` её скруглённых границ, `pointerEvents='none'`; на TV не рендерится, у скроллящихся (без pan) меню прозрачность остаётся 0.
 - **Длинные меню** (переполнение по `maxHeight`) получают нативный внутренний скролл вместо drag/jelly — pan/scroll-конкуренции нет (долг — [`debt.md`](../debt.md) → «Меню (dropdown)», jelly-over-scroll).
 - **TV:** анимации отключены (значения покоятся на полном масштабе/непрозрачности, затемнение сразу 0.25), закрытие синхронное, pan-жест не монтируется, `GestureHandlerRootView` не оборачивает `Modal`.
 

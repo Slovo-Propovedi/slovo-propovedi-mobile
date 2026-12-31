@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { createRef, useState } from 'react'
 import { Dimensions, Platform, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { withTiming } from 'react-native-reanimated'
@@ -11,6 +11,7 @@ const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
 const DIM_LAYER_TEST_ID = 'anchored-dropdown-dim'
 const GESTURE_ROOT_TEST_ID = 'anchored-dropdown-gesture-root'
 const MENU_TEST_ID = 'anchored-dropdown-menu'
+const TOUCH_GLOW_TEST_ID = 'anchored-dropdown-touch-glow'
 const WINDOW_HEIGHT = 844
 const WINDOW_WIDTH = 390
 
@@ -250,6 +251,21 @@ describe('<AnchoredDropdown>', () => {
     expect(screen.getByTestId(GESTURE_ROOT_TEST_ID)).toBeTruthy()
   })
 
+  test('renders a non-interactive touch glow clipped inside the menu surface', async () => {
+    await renderMenu()
+    const menu = screen.getByTestId(MENU_TEST_ID)
+    const glow = within(menu).getByTestId(TOUCH_GLOW_TEST_ID)
+
+    expect(glow.props.pointerEvents).toBe('none')
+    expect(StyleSheet.flatten(glow.props.style)).toMatchObject({
+      borderRadius: 999,
+      height: 120,
+      width: 120,
+      zIndex: 1,
+    })
+    expect(getMenuStyle()).toMatchObject({ overflow: 'hidden' })
+  })
+
   test('unmounts after the close animation completes', async () => {
     const { rerender } = await renderMenu()
     await measureMenu(100)
@@ -472,6 +488,12 @@ describe('<AnchoredDropdown> TV menu focus', () => {
     await renderMenu()
 
     expect(screen.queryByTestId(GESTURE_ROOT_TEST_ID)).toBeNull()
+  })
+
+  test('omits the touch glow on TV', async () => {
+    await renderMenu()
+
+    expect(screen.queryByTestId(TOUCH_GLOW_TEST_ID)).toBeNull()
   })
 
   test('keeps the menu hidden and non-interactive until it is measured', async () => {

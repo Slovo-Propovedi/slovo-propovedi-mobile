@@ -1,7 +1,40 @@
-import { StyleSheet } from 'react-native'
+import { StyleSheet, type ViewStyle } from 'react-native'
+import { type MenuPosition } from './computeMenuPosition'
 
 export const anchoredDropdownStyles = StyleSheet.create({
   backdrop: { flex: 1 },
   // A native Modal opens its own view hierarchy, so the gesture root fills it.
   gestureRoot: { flex: 1 },
+})
+
+/**
+ * Static style of the dropdown surface: absolute placement at the computed
+ * position, hidden until measured, interactive only while open, and clipped to
+ * the rounded menu bounds so jelly deformation, content slide and the touch
+ * glow never leak outside.
+ * @param params - Visibility gates, height cap and computed placement.
+ * @param params.isMeasured - Menu height measured; gates visibility and interactions.
+ * @param params.isOpen - Presence phase is open; gates interactivity.
+ * @param params.maxHeight - Viewport height cap for the menu container.
+ * @param params.position - Computed menu top/right placement.
+ * @returns Static surface style.
+ */
+export const getAnchoredSurfaceStyle = ({
+  isMeasured,
+  isOpen,
+  maxHeight,
+  position,
+}: {
+  isMeasured: boolean
+  isOpen: boolean
+  maxHeight: number
+  position: MenuPosition
+}): ViewStyle => ({
+  maxHeight,
+  opacity: isMeasured ? 1 : 0,
+  overflow: 'hidden',
+  pointerEvents: isOpen && isMeasured ? 'auto' : 'none',
+  position: 'absolute',
+  right: position.right,
+  top: position.top,
 })

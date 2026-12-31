@@ -12,5 +12,11 @@ export const MENU_OPEN_SCALE_MS = 220
 export const MENU_DIM_FADE_MS = 150
 export const MENU_CLOSE_MS = 220
 
+// Touch glow under the finger while dragging: a soft white radial haze
+// roughly a full fingertip wide, faded in on gesture start and out on release.
+export const MENU_TOUCH_GLOW_SIZE = 120
+export const MENU_TOUCH_GLOW_FADE_IN_MS = 100
+export const MENU_TOUCH_GLOW_FADE_OUT_MS = 150
+
 // iOS-style primary action grid shows at most three tiles in a row.
 export const MENU_MAX_PRIMARY_ACTIONS = 3
