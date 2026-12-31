@@ -56,11 +56,11 @@ const buildPageStops = (
   const pillStops = pillStop === null ? [] : [{ kind: 'pill' as const, node: pillStop }]
   const backStops = back === null ? [] : [{ kind: 'back' as const, node: back }]
   const clusterStops = cluster.map(node => ({ kind: 'cluster' as const, node }))
-  // Canonical order: content → active tab → mini player → search → trailing
-  // back + top-right cluster. One-line visual alignment drives the order.
+  // Canonical order: content → mini player → active tab → trailing back +
+  // top-right cluster. One-line visual alignment drives the order.
   const trailingStops = sortStopsByVisualLeft([...backStops, ...clusterStops])
 
-  return [...screenStops, ...tabbarStops, ...pillStops, ...trailingStops]
+  return [...screenStops, ...pillStops, ...tabbarStops, ...trailingStops]
 }
 
 const buildMergedStops = (

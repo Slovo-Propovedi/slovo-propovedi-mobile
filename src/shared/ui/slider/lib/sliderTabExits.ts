@@ -38,9 +38,9 @@ export const exitSliderRegionBackward = (root: unknown = readAppRoot()): boolean
 }
 
 /**
- * Web forward Tab exit when the mini pill is absent: moves focus to the next
- * page-cycle stop after the slider region (on Listen and the playlist this is
- * the pill stop, else the active tab-bar stop). Falls back to the raw adjacent
+ * Web forward Tab exit: moves focus to the next page-cycle stop after the
+ * slider region (the mini pill stop when the page has one, else the active
+ * tab-bar stop, which follows it). Falls back to the raw adjacent
  * tab stop outside the last slider root when the plan has no slider stops.
  * Returns true when the key must be consumed; false only when the next natural
  * tabbable is already outside the region.
