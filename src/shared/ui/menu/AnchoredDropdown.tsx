@@ -1,26 +1,17 @@
 import { useEffect, useState } from 'react'
-import {
-  type LayoutChangeEvent,
-  Modal,
-  Platform,
-  Pressable,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { type LayoutChangeEvent, Platform, useWindowDimensions } from 'react-native'
 import { useMenuArrowFocus } from '../../lib/arrow-group'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
-import { hapticLight } from '../../lib/haptics'
-import { FocusRingSurfaceProvider } from '../focus-ring/focusRingSurface'
 import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
-import { anchoredDropdownStyles } from './anchoredDropdownStyles'
+import { AnchoredDropdownContent } from './AnchoredDropdownContent'
 import { type AnchorRect } from './anchorRect'
 import { computeMenuPosition, getMenuMaxHeight } from './computeMenuPosition'
-import { MenuFocusTrap } from './MenuFocusTrap'
+import { useMenuAnimations } from './useMenuAnimations'
+import { useMenuPresence } from './useMenuPresence'
 import { useTvMenuFocus } from './useTvMenuFocus'
 import { useViewportSync } from './useViewportSync'
 
 const DEFAULT_GAP = 4
-const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
 
 export const AnchoredDropdown = ({
   anchor,
@@ -54,9 +45,27 @@ export const AnchoredDropdown = ({
     setAnchorRect(anchor)
   }
 
+  const adjustedAnchor = anchorRect
+    ? { ...anchorRect, x: anchorRect.x + viewport.dx, y: anchorRect.y + viewport.dy }
+    : null
+  const position = adjustedAnchor
+    ? computeMenuPosition(adjustedAnchor, menuSize, viewport, gap, placement)
+    : null
+  const { backdropDimStyle, menuAnimatedStyle, panGesture, startClose } = useMenuAnimations({
+    anchorRect: adjustedAnchor,
+    gap,
+    menuHeight: menuSize.height,
+    menuWidth: menuSize.width,
+    position,
+    viewportHeight: viewport.height,
+    viewportWidth: viewport.width,
+    visible,
+  })
+  const { isOpen, phase, requestClose } = useMenuPresence({ onClose, startClose, visible })
+
   useEscapeKey({
-    enabled: Platform.OS === 'web' && visible,
-    onEscape: onClose,
+    enabled: Platform.OS === 'web' && isOpen,
+    onEscape: requestClose,
   })
 
   // The parent measures the trigger button once at open; on window resize the
@@ -70,16 +79,7 @@ export const AnchoredDropdown = ({
     })
   }, [anchorRef, visible, windowHeight, windowWidth, tick])
 
-  if (!visible || !anchorRect) return null
-
-  const isMeasured = menuSize.height > 0
-  const { right, top } = computeMenuPosition(
-    { ...anchorRect, x: anchorRect.x + viewport.dx, y: anchorRect.y + viewport.dy },
-    menuSize,
-    viewport,
-    gap,
-    placement,
-  )
+  if (phase === null || !anchorRect || !position) return null
 
   const handleLayout = (event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout
@@ -88,40 +88,23 @@ export const AnchoredDropdown = ({
   }
 
   return (
-    <Modal transparent animationType='none' onRequestClose={onClose}>
-      <Pressable
-        tabIndex={-1}
-        onPress={onClose}
-        onPressIn={hapticLight}
-        testID={BACKDROP_TEST_ID}
-        style={anchoredDropdownStyles.backdrop}
-      >
-        <View
-          testID={testID}
-          {...menuProps}
-          onLayout={handleLayout}
-          accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
-          style={[
-            menuStyle,
-            {
-              maxHeight: getMenuMaxHeight(viewport, gap),
-              opacity: isMeasured ? 1 : 0,
-              pointerEvents: isMeasured ? 'auto' : 'none',
-              position: 'absolute',
-              right,
-              top,
-            },
-          ]}
-        >
-          <FocusRingSurfaceProvider>
-            {isTV ? (
-              <MenuFocusTrap hasTVPreferredFocus={isFocusReady}>{children}</MenuFocusTrap>
-            ) : (
-              children
-            )}
-          </FocusRingSurfaceProvider>
-        </View>
-      </Pressable>
-    </Modal>
+    <AnchoredDropdownContent
+      isTV={isTV}
+      isOpen={isOpen}
+      testID={testID}
+      position={position}
+      menuProps={menuProps}
+      menuStyle={menuStyle}
+      onClose={requestClose}
+      onLayout={handleLayout}
+      panGesture={panGesture}
+      isFocusReady={isFocusReady}
+      isMeasured={menuSize.height > 0}
+      animatedStyle={menuAnimatedStyle}
+      backdropDimStyle={backdropDimStyle}
+      maxHeight={getMenuMaxHeight(viewport, gap)}
+    >
+      {children}
+    </AnchoredDropdownContent>
   )
 }

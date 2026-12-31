@@ -1,0 +1,124 @@
+import { type ReactNode } from 'react'
+import {
+  type LayoutChangeEvent,
+  Modal,
+  type StyleProp,
+  type ViewInstance,
+  type ViewStyle,
+} from 'react-native'
+import { GestureHandlerRootView, type GestureType } from 'react-native-gesture-handler'
+import { type AnimatedStyle } from 'react-native-reanimated'
+import { anchoredDropdownStyles } from './anchoredDropdownStyles'
+import { AnchoredMenuSurface } from './AnchoredMenuSurface'
+import { type MenuPosition } from './computeMenuPosition'
+import { MenuBackdrop } from './MenuBackdrop'
+
+const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
+const GESTURE_ROOT_TEST_ID = 'anchored-dropdown-gesture-root'
+
+/**
+ * Modal chrome of one dropdown: transparent Modal, gesture root off TV, the
+ * dim backdrop and the animated menu surface carrying the measured content.
+ * @param props - Render wiring assembled by AnchoredDropdown.
+ * @param props.animatedStyle - Animated entrance/drag/jelly style of the surface.
+ * @param props.backdropDimStyle - Animated opacity style of the dim layer.
+ * @param props.children - Menu content rows.
+ * @param props.isFocusReady - TV: one-shot preferred focus armed after layout.
+ * @param props.isMeasured - Menu height measured; gates visibility/pointer events.
+ * @param props.isOpen - Presence phase is open; gates interactivity.
+ * @param props.isTV - TV skips gesture root and pan gesture.
+ * @param props.maxHeight - Viewport height cap for the menu container.
+ * @param props.menuProps - Arrow-focus container props (ref + key handler).
+ * @param props.menuProps.onKeyDown - Web keyboard handler for arrow navigation.
+ * @param props.menuProps.ref - Ref callback wiring the arrow-focus container.
+ * @param props.menuStyle - Consumer-supplied static menu container style.
+ * @param props.onClose - Guarded close trigger for backdrop and hardware back.
+ * @param props.onLayout - Reports measured menu size to AnchoredDropdown.
+ * @param props.panGesture - Vertical drag gesture; null on TV / long menus.
+ * @param props.position - Computed menu top/right placement.
+ * @param props.testID - Test id of the menu container node.
+ */
+export const AnchoredDropdownContent = ({
+  animatedStyle,
+  backdropDimStyle,
+  children,
+  isFocusReady,
+  isMeasured,
+  isOpen,
+  isTV,
+  maxHeight,
+  menuProps,
+  menuStyle,
+  onClose,
+  onLayout,
+  panGesture,
+  position,
+  testID,
+}: {
+  animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
+  backdropDimStyle: StyleProp<AnimatedStyle<ViewStyle>>
+  children: ReactNode
+  isFocusReady: boolean
+  isMeasured: boolean
+  isOpen: boolean
+  isTV: boolean
+  maxHeight: number
+  menuProps: { onKeyDown: (event: unknown) => void; ref: (node: null | ViewInstance) => void }
+  menuStyle?: StyleProp<ViewStyle>
+  onClose: () => void
+  onLayout: (event: LayoutChangeEvent) => void
+  panGesture: GestureType | null
+  position: MenuPosition
+  testID?: string
+}) => {
+  const surface = (
+    <AnchoredMenuSurface
+      isTV={isTV}
+      testID={testID}
+      onLayout={onLayout}
+      menuProps={menuProps}
+      isFocusReady={isFocusReady}
+      animatedStyle={animatedStyle}
+      panGesture={isTV ? null : panGesture}
+      surfaceStyle={[
+        menuStyle,
+        {
+          maxHeight,
+          opacity: isMeasured ? 1 : 0,
+          pointerEvents: isOpen && isMeasured ? 'auto' : 'none',
+          position: 'absolute',
+          right: position.right,
+          top: position.top,
+        },
+      ]}
+    >
+      {children}
+    </AnchoredMenuSurface>
+  )
+
+  const content = (
+    <MenuBackdrop
+      onClose={onClose}
+      isInteractive={isOpen}
+      testID={BACKDROP_TEST_ID}
+      dimStyle={backdropDimStyle}
+    >
+      {surface}
+    </MenuBackdrop>
+  )
+
+  return (
+    <Modal transparent animationType='none' onRequestClose={onClose}>
+      {isTV ? (
+        content
+      ) : (
+        <GestureHandlerRootView
+          testID={GESTURE_ROOT_TEST_ID}
+          style={anchoredDropdownStyles.gestureRoot}
+        >
+          {content}
+        </GestureHandlerRootView>
+      )}
+    </Modal>
+  )
+}

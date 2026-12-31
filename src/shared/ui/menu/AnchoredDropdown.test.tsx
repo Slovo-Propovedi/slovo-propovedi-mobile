@@ -1,17 +1,62 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { createRef } from 'react'
+import { createRef, useState } from 'react'
 import { Dimensions, Platform, StyleSheet, Text, View, type ViewInstance } from 'react-native'
+import { withTiming } from 'react-native-reanimated'
 import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { spyOnMeasureInWindow } from '../../mocks/measure'
 import { AnchoredDropdown } from './AnchoredDropdown'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
+const DIM_LAYER_TEST_ID = 'anchored-dropdown-dim'
+const GESTURE_ROOT_TEST_ID = 'anchored-dropdown-gesture-root'
 const MENU_TEST_ID = 'anchored-dropdown-menu'
 const WINDOW_HEIGHT = 844
 const WINDOW_WIDTH = 390
 
 const baseAnchor = { height: 36, width: 44, x: 300, y: 500 }
+
+const mockedWithTiming = withTiming as jest.Mock
+const defaultWithTimingImpl = mockedWithTiming.getMockImplementation()
+
+// Holds the close-timing completion open so tests can observe the closing
+// phase (the shared mock completes withTiming synchronously).
+const deferCloseTiming = () => {
+  const callbacks: Array<(finished: boolean) => void> = []
+  mockedWithTiming.mockImplementation(
+    (toValue: unknown, _config: unknown, callback?: (finished: boolean) => void) => {
+      if (callback) callbacks.push(callback)
+
+      return toValue
+    },
+  )
+
+  return callbacks
+}
+
+const ControlledMenu = ({
+  onClose,
+  startVisible = true,
+}: {
+  onClose: () => void
+  startVisible?: boolean
+}) => {
+  const [visible, setVisible] = useState(startVisible)
+
+  return (
+    <AnchoredDropdown
+      visible={visible}
+      anchor={baseAnchor}
+      testID={MENU_TEST_ID}
+      onClose={() => {
+        onClose()
+        setVisible(false)
+      }}
+    >
+      <Text>Menu item</Text>
+    </AnchoredDropdown>
+  )
+}
 
 const renderMenu = async (props?: Partial<React.ComponentProps<typeof AnchoredDropdown>>) =>
   render(
@@ -56,6 +101,7 @@ describe('<AnchoredDropdown>', () => {
 
   afterEach(() => {
     jest.restoreAllMocks()
+    mockedWithTiming.mockImplementation(defaultWithTimingImpl)
   })
 
   test('renders nothing when visible is false', async () => {
@@ -196,6 +242,83 @@ describe('<AnchoredDropdown>', () => {
 
     expect(screen.getByTestId(BACKDROP_TEST_ID).props.tabIndex).toBe(-1)
   })
+
+  test('renders a dim layer and a gesture root off TV', async () => {
+    await renderMenu()
+
+    expect(screen.getByTestId(DIM_LAYER_TEST_ID)).toBeTruthy()
+    expect(screen.getByTestId(GESTURE_ROOT_TEST_ID)).toBeTruthy()
+  })
+
+  test('unmounts after the close animation completes', async () => {
+    const { rerender } = await renderMenu()
+    await measureMenu(100)
+
+    await act(async () => {
+      rerender(
+        <AnchoredDropdown
+          visible={false}
+          anchor={baseAnchor}
+          onClose={jest.fn()}
+          testID={MENU_TEST_ID}
+        >
+          <Text>Menu item</Text>
+        </AnchoredDropdown>,
+      )
+    })
+
+    expect(screen.queryByTestId(MENU_TEST_ID)).toBeNull()
+  })
+
+  test('keeps the menu mounted and non-interactive while closing', async () => {
+    const callbacks = deferCloseTiming()
+    const onClose = jest.fn()
+    await render(<ControlledMenu onClose={onClose} />)
+    await measureMenu(100)
+
+    await fireEvent.press(screen.getByTestId(BACKDROP_TEST_ID))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId(MENU_TEST_ID)).toBeTruthy()
+    expect(getMenuStyle()).toMatchObject({ pointerEvents: 'none' })
+    expect(screen.getByTestId(BACKDROP_TEST_ID).props.pointerEvents).toBe('none')
+
+    await act(async () => {
+      callbacks.forEach(callback => callback(true))
+    })
+
+    expect(screen.queryByTestId(MENU_TEST_ID)).toBeNull()
+  })
+
+  test('ignores repeated close triggers while the close animation runs', async () => {
+    const callbacks = deferCloseTiming()
+    const onClose = jest.fn()
+    await render(<ControlledMenu onClose={onClose} />)
+    await measureMenu(100)
+
+    await fireEvent.press(screen.getByTestId(BACKDROP_TEST_ID))
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    await fireEvent.press(screen.getByTestId(BACKDROP_TEST_ID))
+    const modalNode = screen.root?.queryAll(
+      node => typeof node.props.onRequestClose === 'function',
+      { includeSelf: true },
+    )[0]
+    await act(async () => {
+      modalNode?.props.onRequestClose?.()
+    })
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      callbacks.forEach(callback => callback(true))
+    })
+    await act(async () => {
+      callbacks.forEach(callback => callback(true))
+    })
+
+    expect(screen.queryByTestId(MENU_TEST_ID)).toBeNull()
+  })
 })
 
 describe('<AnchoredDropdown> web menu semantics', () => {
@@ -270,6 +393,30 @@ describe('<AnchoredDropdown> web Escape handling', () => {
     }
   })
 
+  test('Escape is ignored while the close animation runs', async () => {
+    const { dispatchKeyDown, restore } = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      deferCloseTiming()
+      const onClose = jest.fn()
+      await render(<ControlledMenu onClose={onClose} />)
+      await measureMenu(100)
+
+      await fireEvent.press(screen.getByTestId(BACKDROP_TEST_ID))
+      expect(onClose).toHaveBeenCalledTimes(1)
+
+      await act(async () => {
+        dispatchKeyDown(createKeyDownEvent('Escape'))
+      })
+
+      expect(onClose).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+      restore()
+      mockedWithTiming.mockImplementation(defaultWithTimingImpl)
+    }
+  })
+
   test('Escape on native does not close the dropdown', async () => {
     const { dispatchKeyDown, restore } = installFakeDom()
     try {
@@ -319,6 +466,12 @@ describe('<AnchoredDropdown> TV menu focus', () => {
     await renderMenu()
 
     expect(findFocusGuide()).toHaveLength(0)
+  })
+
+  test('omits the gesture root on TV', async () => {
+    await renderMenu()
+
+    expect(screen.queryByTestId(GESTURE_ROOT_TEST_ID)).toBeNull()
   })
 
   test('returns focus to the invoker ref after the menu closes', async () => {

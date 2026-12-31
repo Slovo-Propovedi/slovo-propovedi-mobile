@@ -1,0 +1,71 @@
+import { type ReactNode } from 'react'
+import {
+  type LayoutChangeEvent,
+  Platform,
+  type StyleProp,
+  type ViewInstance,
+  type ViewStyle,
+} from 'react-native'
+import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
+import Animated, { type AnimatedStyle } from 'react-native-reanimated'
+import { FocusRingSurfaceProvider } from '../focus-ring/focusRingSurface'
+import { MenuFocusTrap } from './MenuFocusTrap'
+
+/**
+ * Menu surface of one dropdown: the absolutely positioned animated container
+ * that carries the arrow-focus props and the layout measurement, wrapped in
+ * the TV focus trap or the pan gesture detector depending on the platform.
+ * @param props - Surface style, animation style, focus and gesture wiring.
+ * @param props.animatedStyle - Animated entrance/drag/jelly style.
+ * @param props.children - Menu content rows.
+ * @param props.isFocusReady - TV: one-shot preferred focus armed after layout.
+ * @param props.isTV - TV wraps content in the focus trap; no pan gesture there.
+ * @param props.menuProps - Arrow-focus container props (ref + key handler).
+ * @param props.menuProps.onKeyDown - Web keyboard handler for arrow navigation.
+ * @param props.menuProps.ref - Ref callback wiring the arrow-focus container.
+ * @param props.onLayout - Reports the measured menu size (first onLayout node).
+ * @param props.panGesture - Drag gesture, null when drag is not attached.
+ * @param props.surfaceStyle - Static style (consumer menuStyle + placement).
+ * @param props.testID - Test id of the container node.
+ */
+export const AnchoredMenuSurface = ({
+  animatedStyle,
+  children,
+  isFocusReady,
+  isTV,
+  menuProps,
+  onLayout,
+  panGesture,
+  surfaceStyle,
+  testID,
+}: {
+  animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
+  children: ReactNode
+  isFocusReady: boolean
+  isTV: boolean
+  menuProps: { onKeyDown: (event: unknown) => void; ref: (node: null | ViewInstance) => void }
+  onLayout: (event: LayoutChangeEvent) => void
+  panGesture: GestureType | null
+  surfaceStyle: StyleProp<ViewStyle>
+  testID?: string
+}) => {
+  const surface = (
+    <Animated.View
+      testID={testID}
+      {...menuProps}
+      onLayout={onLayout}
+      style={[surfaceStyle, animatedStyle]}
+      accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
+    >
+      <FocusRingSurfaceProvider>
+        {isTV ? (
+          <MenuFocusTrap hasTVPreferredFocus={isFocusReady}>{children}</MenuFocusTrap>
+        ) : (
+          children
+        )}
+      </FocusRingSurfaceProvider>
+    </Animated.View>
+  )
+
+  return panGesture ? <GestureDetector gesture={panGesture}>{surface}</GestureDetector> : surface
+}

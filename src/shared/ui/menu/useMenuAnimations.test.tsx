@@ -12,12 +12,12 @@ type MenuAnimationParams = Parameters<typeof useMenuAnimations>[0]
 const baseParams: MenuAnimationParams = {
   anchorRect: { height: 36, width: 44, x: 300, y: 500 },
   gap: 4,
-  isOpen: true,
   menuHeight: 100,
   menuWidth: 160,
   position: { right: 46, top: 396 },
   viewportHeight: 844,
   viewportWidth: 390,
+  visible: true,
 }
 
 const renderMenuAnimations = async (initialProps: Partial<MenuAnimationParams> = {}) =>

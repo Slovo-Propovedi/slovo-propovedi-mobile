@@ -23,7 +23,7 @@ import { useMenuPivot } from './useMenuPivot'
  * @param params - Anchor, placement, viewport and open phase.
  * @param params.anchorRect - Anchor rect in viewport-corrected coordinates.
  * @param params.gap - Margin kept from the window edges.
- * @param params.isOpen - True while the presence phase is `open`.
+ * @param params.visible - Visibility prop; an open transition starts the entrance.
  * @param params.menuHeight - Measured menu height in px (0 until laid out).
  * @param params.menuWidth - Measured menu width in px (0 until laid out).
  * @param params.position - Computed top/right placement, null without an anchor.
@@ -34,21 +34,21 @@ import { useMenuPivot } from './useMenuPivot'
 export const useMenuAnimations = ({
   anchorRect,
   gap,
-  isOpen,
   menuHeight,
   menuWidth,
   position,
   viewportHeight,
   viewportWidth,
+  visible,
 }: {
   anchorRect: AnchorRect | null
   gap: number
-  isOpen: boolean
   menuHeight: number
   menuWidth: number
   position: MenuPosition | null
   viewportHeight: number
   viewportWidth: number
+  visible: boolean
 }) => {
   const isTV = isTVPlatform()
   const scale = useSharedValue(isTV ? 1 : MENU_ENTRANCE_START_SCALE)
@@ -71,12 +71,12 @@ export const useMenuAnimations = ({
   })
 
   useEffect(() => {
-    if (isTV || !isOpen || menuHeight <= 0 || hasOpened.current) return
+    if (isTV || !visible || menuHeight <= 0 || hasOpened.current) return
     hasOpened.current = true
     scale.value = withSpring(1, { damping: 24, stiffness: 350 })
     opacity.value = withTiming(1, { duration: MENU_OPEN_FADE_MS })
     dimOpacity.value = withTiming(MENU_DIM_OPACITY, { duration: MENU_DIM_FADE_MS })
-  }, [dimOpacity, isOpen, isTV, menuHeight, opacity, scale])
+  }, [dimOpacity, isTV, menuHeight, opacity, scale, visible])
 
   const startClose = useCallback(
     (done: () => void) => {
