@@ -474,6 +474,12 @@ describe('<AnchoredDropdown> TV menu focus', () => {
     expect(screen.queryByTestId(GESTURE_ROOT_TEST_ID)).toBeNull()
   })
 
+  test('keeps the menu hidden and non-interactive until it is measured', async () => {
+    await renderMenu()
+
+    expect(getMenuStyle()).toMatchObject({ opacity: 0, pointerEvents: 'none' })
+  })
+
   test('returns focus to the invoker ref after the menu closes', async () => {
     const requestTVFocus = jest.fn()
     const returnFocusRef = {

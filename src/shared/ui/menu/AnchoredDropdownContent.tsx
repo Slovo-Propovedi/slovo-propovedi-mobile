@@ -78,8 +78,10 @@ export const AnchoredDropdownContent = ({
       onLayout={onLayout}
       menuProps={menuProps}
       isFocusReady={isFocusReady}
-      animatedStyle={animatedStyle}
       panGesture={isTV ? null : panGesture}
+      // On TV the animated opacity rests at 1, so attaching it before the first
+      // layout would override the isMeasured gate and paint a zero-size menu.
+      animatedStyle={isTV && !isMeasured ? undefined : animatedStyle}
       surfaceStyle={[
         menuStyle,
         {
