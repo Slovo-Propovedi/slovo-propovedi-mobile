@@ -1,0 +1,10 @@
+// iOS-style menu corner radius from the redesign reference. RADIUSES has no
+// ~22 step (16 jumps straight to round), so the menu kernel owns its value.
+export const MENU_CORNER_RADIUS = 22
+
+// Entrance starts scaled down around the anchor; exit collapses back to it.
+export const MENU_ENTRANCE_START_SCALE = 0.2
+export const MENU_DIM_OPACITY = 0.25
+export const MENU_OPEN_FADE_MS = 160
+export const MENU_DIM_FADE_MS = 150
+export const MENU_CLOSE_MS = 220

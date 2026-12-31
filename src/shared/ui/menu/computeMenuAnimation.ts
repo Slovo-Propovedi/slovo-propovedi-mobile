@@ -40,6 +40,48 @@ export const computeEntranceTransform = ({
 }
 
 /**
+ * Anchor-to-menu-center delta in window coordinates: the full pivot offset the
+ * entrance translate is derived from (`translate = (1 - scale) * delta`).
+ * The menu is placed by its `right`/`top`; its left edge is
+ * `viewportWidth - right - menuWidth`.
+ * @param params - Anchor rect, menu size/placement and window width.
+ * @param params.anchorRect - Anchor rect in window coordinates.
+ * @param params.anchorRect.height - Anchor height in px.
+ * @param params.anchorRect.width - Anchor width in px.
+ * @param params.anchorRect.x - Anchor left edge in window px.
+ * @param params.anchorRect.y - Anchor top edge in window px.
+ * @param params.menuHeight - Measured menu height in px.
+ * @param params.menuWidth - Measured menu width in px.
+ * @param params.position - Computed menu placement (right/top).
+ * @param params.position.right - Menu distance from the window right edge.
+ * @param params.position.top - Menu distance from the window top edge.
+ * @param params.viewportWidth - Window width in px.
+ * @returns Translate delta from the menu center to the anchor center.
+ */
+export const computeMenuPivot = ({
+  anchorRect,
+  menuHeight,
+  menuWidth,
+  position,
+  viewportWidth,
+}: {
+  anchorRect: { height: number; width: number; x: number; y: number }
+  menuHeight: number
+  menuWidth: number
+  position: { right: number; top: number }
+  viewportWidth: number
+}): { translateX: number; translateY: number } => {
+  'worklet'
+  return computeEntranceTransform({
+    anchorCenterX: anchorRect.x + anchorRect.width / 2,
+    anchorCenterY: anchorRect.y + anchorRect.height / 2,
+    menuCenterX: viewportWidth - position.right - menuWidth / 2,
+    menuCenterY: position.top + menuHeight / 2,
+    scale: 0,
+  })
+}
+
+/**
  * Rubber-band deformation while the menu is dragged past its free space.
  * Progress is `clamp(overDrag / 60, 0, 1)`, then `scaleX = 1 - 0.08 * progress`,
  * `scaleY = 1 + 0.08 * progress`, `borderRadius = baseRadius * (1 + 0.5 * progress)`.

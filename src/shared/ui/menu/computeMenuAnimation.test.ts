@@ -1,4 +1,9 @@
-import { computeEntranceTransform, computeJelly, rubberBandOffset } from './computeMenuAnimation'
+import {
+  computeEntranceTransform,
+  computeJelly,
+  computeMenuPivot,
+  rubberBandOffset,
+} from './computeMenuAnimation'
 
 describe('computeEntranceTransform', () => {
   test('does not translate at full scale', () => {
@@ -35,6 +40,20 @@ describe('computeEntranceTransform', () => {
         scale: 0.2,
       }),
     ).toEqual({ translateX: 0, translateY: 0 })
+  })
+})
+
+describe('computeMenuPivot', () => {
+  test('is the anchor-to-menu-center delta in window coordinates', () => {
+    expect(
+      computeMenuPivot({
+        anchorRect: { height: 36, width: 44, x: 300, y: 500 },
+        menuHeight: 100,
+        menuWidth: 160,
+        position: { right: 46, top: 396 },
+        viewportWidth: 390,
+      }),
+    ).toEqual({ translateX: 58, translateY: 72 })
   })
 })
 
