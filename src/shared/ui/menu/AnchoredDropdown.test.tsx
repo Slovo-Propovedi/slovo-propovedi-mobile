@@ -109,6 +109,12 @@ describe('<AnchoredDropdown>', () => {
     expect(getMenuStyle()).toMatchObject({ top: 40 })
   })
 
+  test('caps the menu height to the window minus both gap margins', async () => {
+    await renderMenu()
+
+    expect(getMenuStyle()).toMatchObject({ maxHeight: WINDOW_HEIGHT - 2 * 4 })
+  })
+
   test('clamps menu right so it stays inside the window on the left edge', async () => {
     await renderMenu({ anchor: { height: 36, width: 44, x: 0, y: 500 } })
 

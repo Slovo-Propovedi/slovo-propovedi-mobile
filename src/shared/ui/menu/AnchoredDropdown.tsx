@@ -4,7 +4,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native'
@@ -13,8 +12,9 @@ import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { hapticLight } from '../../lib/haptics'
 import { FocusRingSurfaceProvider } from '../focus-ring/focusRingSurface'
 import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
+import { anchoredDropdownStyles } from './anchoredDropdownStyles'
 import { type AnchorRect } from './anchorRect'
-import { computeMenuPosition } from './computeMenuPosition'
+import { computeMenuPosition, getMenuMaxHeight } from './computeMenuPosition'
 import { MenuFocusTrap } from './MenuFocusTrap'
 import { useTvMenuFocus } from './useTvMenuFocus'
 import { useViewportSync } from './useViewportSync'
@@ -93,8 +93,8 @@ export const AnchoredDropdown = ({
         tabIndex={-1}
         onPress={onClose}
         onPressIn={hapticLight}
-        style={styles.backdrop}
         testID={BACKDROP_TEST_ID}
+        style={anchoredDropdownStyles.backdrop}
       >
         <View
           testID={testID}
@@ -104,6 +104,7 @@ export const AnchoredDropdown = ({
           style={[
             menuStyle,
             {
+              maxHeight: getMenuMaxHeight(viewport, gap),
               opacity: isMeasured ? 1 : 0,
               pointerEvents: isMeasured ? 'auto' : 'none',
               position: 'absolute',
@@ -124,7 +125,3 @@ export const AnchoredDropdown = ({
     </Modal>
   )
 }
-
-const styles = StyleSheet.create({
-  backdrop: { flex: 1 },
-})

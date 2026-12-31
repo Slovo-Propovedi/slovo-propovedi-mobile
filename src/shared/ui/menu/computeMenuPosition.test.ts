@@ -1,4 +1,4 @@
-import { computeMenuPosition } from './computeMenuPosition'
+import { computeMenuPosition, getMenuMaxHeight } from './computeMenuPosition'
 
 const WINDOW = { height: 844, width: 390 }
 const GAP = 4
@@ -46,6 +46,12 @@ describe('computeMenuPosition', () => {
     )
 
     expect(position.right).toBe(226)
+  })
+})
+
+describe('getMenuMaxHeight', () => {
+  test('caps the menu to the window height minus both gap margins', () => {
+    expect(getMenuMaxHeight({ height: 844 }, GAP)).toBe(836)
   })
 })
 

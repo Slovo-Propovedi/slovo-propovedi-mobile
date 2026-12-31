@@ -7,6 +7,11 @@ export interface MenuPosition {
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
 
+// Both gap margins (top + bottom) are reserved so the capped menu keeps the
+// same inset the position clamp already guarantees.
+export const getMenuMaxHeight = (windowSize: { height: number }, gap: number): number =>
+  windowSize.height - 2 * gap
+
 // Pure geometry: given the anchor rect (viewport coords), the measured menu
 // size and the window size, returns the absolute top/right that keeps the menu
 // fully inside the window with a `gap` margin on every edge. By default the menu
