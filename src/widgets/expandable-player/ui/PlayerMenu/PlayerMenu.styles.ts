@@ -1,8 +1,9 @@
 import { StyleSheet } from 'react-native'
-import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
+import { COLORS, FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
 
 export const styles = StyleSheet.create({
   backdrop: {
+    backgroundColor: COLORS.black,
     bottom: -999,
     left: -999,
     position: 'absolute',
@@ -30,19 +31,12 @@ export const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     bottom: '100%',
     minWidth: 200,
-    // Clip content while the height animates open. 'hidden' (not 'scroll') —
-    // on web 'scroll' forces permanent empty scrollbars on both axes.
+    // Clip content while the surface scales. 'hidden' (not 'scroll') — on web
+    // 'scroll' forces permanent empty scrollbars on both axes.
     overflow: 'hidden',
     position: 'absolute',
     right: 0,
-    transform: [{ translateY: 20 }],
     zIndex: 1,
-  },
-  // Portal-hosted variant: the `AnchoredDropdown` Modal owns placement and the
-  // backdrop, so the wrapper only clips the reveal height.
-  menuWrapperAnchored: {
-    minWidth: 200,
-    overflow: 'hidden',
   },
   speedCheckIcon: {
     marginLeft: INDENTS.low,

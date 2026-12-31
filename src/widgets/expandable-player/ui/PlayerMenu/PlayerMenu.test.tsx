@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { withSpring, withTiming } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
 import {
   onboardingExitStepIndexAtom,
@@ -43,7 +44,13 @@ const SHARE_LABEL = 'Поделиться проповедью'
 const SOUND_SETTINGS_LABEL = 'Настройки звука'
 const REMOVE_FROM_PLAYLIST_LABEL = 'Удалить из текущего плейлиста и открыть в другом'
 const DETAILS_TARGET_ID = 'player-fullscreen.menu-details'
+const BACKDROP_TEST_ID = 'player-menu-backdrop'
+const WRAPPER_TEST_ID = 'player-menu-wrapper'
 const RECT = { height: 4, width: 3, x: 1, y: 2 }
+
+const mockedWithSpring = withSpring as jest.Mock
+const mockedWithTiming = withTiming as jest.Mock
+const defaultWithTimingImpl = mockedWithTiming.getMockImplementation()
 
 const renderMenu = async ({
   canRemoveFromPlaylist = false,
@@ -78,6 +85,15 @@ describe('<PlayerMenu>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockSetPlaybackRate.mockResolvedValue(undefined)
+  })
+
+  test('reveals the sheet through the shared menu entrance animation', async () => {
+    const { container } = await renderMenu()
+
+    await triggerOnLayout(container)
+
+    expect(mockedWithSpring).toHaveBeenCalledWith(1, { damping: 24, stiffness: 350 })
+    expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 160 })
   })
 
   test('renders without crashing', async () => {
@@ -199,10 +215,54 @@ describe('<PlayerMenu>', () => {
   })
 })
 
-describe('<PlayerMenu> anchored variant', () => {
-  const BACKDROP_TEST_ID = 'player-menu-backdrop'
-  const WRAPPER_TEST_ID = 'player-menu-wrapper'
+describe('<PlayerMenu> sheet close animation', () => {
+  const callbacks: Array<(finished: boolean) => void> = []
 
+  beforeEach(() => {
+    jest.clearAllMocks()
+    callbacks.length = 0
+    mockedWithTiming.mockImplementation(
+      (toValue: unknown, _config: unknown, callback?: (finished: boolean) => void) => {
+        if (callback) callbacks.push(callback)
+
+        return toValue
+      },
+    )
+  })
+
+  afterEach(() => {
+    mockedWithTiming.mockImplementation(defaultWithTimingImpl)
+  })
+
+  test('keeps the sheet mounted until the close timing finishes', async () => {
+    const { getByText, queryByText, rerender } = await renderMenu()
+
+    await act(async () => {
+      rerender(
+        <PlayerMenu
+          visible={false}
+          onClose={mockOnClose}
+          onShare={mockOnShare}
+          visualState={CLOUD_STATE}
+          canRemoveFromPlaylist={false}
+          onShowDetails={mockOnShowDetails}
+          onToggleCache={mockOnToggleCache}
+          onOpenSoundSettings={mockOnOpenSoundSettings}
+        />,
+      )
+    })
+
+    expect(getByText(SHARE_LABEL)).toBeTruthy()
+
+    await act(async () => {
+      callbacks.forEach(callback => callback(true))
+    })
+
+    expect(queryByText(SHARE_LABEL)).toBeNull()
+  })
+})
+
+describe('<PlayerMenu> anchored variant', () => {
   const renderAnchoredMenu = () =>
     renderWithProviders(
       <PlayerMenu
@@ -238,20 +298,22 @@ describe('<PlayerMenu> anchored variant', () => {
     expect(backdropSurface?.props.focusable).toBe(false)
   })
 
-  test('drops the fullscreen absolute wrapper positioning', async () => {
-    const { getByTestId } = await renderAnchoredMenu()
-    const wrapperStyle = StyleSheet.flatten(getByTestId(WRAPPER_TEST_ID).props.style)
+  test('omits the sheet animation wrapper', async () => {
+    const { getByText, queryByTestId } = await renderAnchoredMenu()
 
-    expect(wrapperStyle.position).toBeUndefined()
-    expect(wrapperStyle.bottom).toBeUndefined()
-    expect(wrapperStyle.overflow).toBe('hidden')
+    expect(queryByTestId(WRAPPER_TEST_ID)).toBeNull()
+    expect(getByText(SHARE_LABEL)).toBeTruthy()
   })
 
-  test('keeps the reveal-animation wrapper in the sheet variant', async () => {
-    const { getByTestId } = await renderMenu()
+  test('keeps the kernel-animated wrapper in the sheet variant', async () => {
+    const { container, getByTestId } = await renderMenu()
+
+    await triggerOnLayout(container)
+
     const wrapperStyle = StyleSheet.flatten(getByTestId(WRAPPER_TEST_ID).props.style)
 
     expect(wrapperStyle.position).toBe('absolute')
+    expect(wrapperStyle.borderRadius).toBe(22)
   })
 
   test('shows the share item, so the mini pill can share too', async () => {

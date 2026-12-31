@@ -1,0 +1,20 @@
+import { type TrackCacheVisualState } from 'entities/offline-cache'
+import { type AnchorRect } from 'shared/ui/menu'
+
+export interface PlayerMenuProps {
+  /** Trigger rect in window coordinates; pivots the sheet entrance from it. */
+  anchor?: AnchorRect | null
+  canRemoveFromPlaylist: boolean
+  isCached?: boolean
+  onClose: () => void
+  onOpenSoundSettings: () => void
+  onRequestRemoveFromPlaylist?: () => void
+  onShare: () => void
+  onShowDetails: () => void
+  onToggleCache: () => void
+  /** `sheet` — fullscreen popover with its own backdrop; `anchored` — content for an `AnchoredDropdown` portal. */
+  variant?: 'anchored' | 'sheet'
+  /** Sheet only: drives the shared menu presence (open phase and exit animation). */
+  visible?: boolean
+  visualState: TrackCacheVisualState
+}

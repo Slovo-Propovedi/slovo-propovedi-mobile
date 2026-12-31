@@ -52,6 +52,7 @@ export const PlayerMenuAnchor = ({
   const { canRemoveFromPlaylist, confirmDialog, dialog, requestRemove, snapshotMembership } =
     usePlaylistRemoval(audio)
   const [isShareVisible, setShareVisible] = useState(false)
+  const [menuAnchor, setMenuAnchor] = useState<AnchorRect | null>(null)
   const menuButtonRef = useRef<ViewInstance>(null)
   const { ref: focusRef, ...focusProps } = dpadFocus ?? {}
   const setMenuButtonRef = useMergedRef(menuButtonRef, focusRef ?? menuButtonRef)
@@ -68,6 +69,7 @@ export const PlayerMenuAnchor = ({
 
   const handleOpenMenu = () => {
     snapshotMembership()
+    measureMenuButton(setMenuAnchor)
     setShowMenu(true)
   }
 
@@ -89,19 +91,19 @@ export const PlayerMenuAnchor = ({
           }
         />
       </OnboardingTarget>
-      {showMenu && (
-        <PlayerMenu
-          isCached={isCached}
-          onShare={handleShare}
-          visualState={visualState}
-          onToggleCache={onToggleCache}
-          onShowDetails={onShowDetails}
-          onClose={() => setShowMenu(false)}
-          onOpenSoundSettings={onOpenSoundSettings}
-          onRequestRemoveFromPlaylist={requestRemove}
-          canRemoveFromPlaylist={canRemoveFromPlaylist}
-        />
-      )}
+      <PlayerMenu
+        visible={showMenu}
+        isCached={isCached}
+        anchor={menuAnchor}
+        onShare={handleShare}
+        visualState={visualState}
+        onToggleCache={onToggleCache}
+        onShowDetails={onShowDetails}
+        onClose={() => setShowMenu(false)}
+        onOpenSoundSettings={onOpenSoundSettings}
+        onRequestRemoveFromPlaylist={requestRemove}
+        canRemoveFromPlaylist={canRemoveFromPlaylist}
+      />
       <SermonShareModal
         sermon={audio}
         isVisible={isShareVisible}

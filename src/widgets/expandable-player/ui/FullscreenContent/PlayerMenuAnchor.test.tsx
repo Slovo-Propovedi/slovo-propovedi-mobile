@@ -62,6 +62,7 @@ const mockTogglePlaylistSermon = jest.fn()
 const mockPlayNewSermon = jest.fn()
 const mockResetPlaybackAction = jest.fn()
 const mockFlushHistoryProgress = jest.fn()
+const mockPlayerMenuProps = jest.fn()
 
 jest.mock('entities/player', () => {
   const { atom } = jest.requireActual('@reatom/framework')
@@ -119,38 +120,39 @@ jest.mock('entities/playlist', () => {
 jest.mock('../PlayerMenu/PlayerMenu', () => {
   const { Pressable: RNPressable, Text: RNText } = jest.requireActual('react-native')
   return {
-    PlayerMenu: ({
-      canRemoveFromPlaylist,
-      onClose,
-      onRequestRemoveFromPlaylist,
-      onShare,
-    }: {
+    PlayerMenu: (props: {
       canRemoveFromPlaylist: boolean
       onClose: () => void
       onRequestRemoveFromPlaylist?: () => void
       onShare: () => void
-    }) => (
-      <>
-        {canRemoveFromPlaylist && onRequestRemoveFromPlaylist ? (
+      visible?: boolean
+    }) => {
+      mockPlayerMenuProps(props)
+      if (props.visible === false) return null
+
+      return (
+        <>
+          {props.canRemoveFromPlaylist && props.onRequestRemoveFromPlaylist ? (
+            <RNPressable
+              onPress={() => {
+                props.onRequestRemoveFromPlaylist?.()
+                props.onClose()
+              }}
+            >
+              <RNText>Удалить из текущего плейлиста</RNText>
+            </RNPressable>
+          ) : null}
           <RNPressable
             onPress={() => {
-              onRequestRemoveFromPlaylist()
-              onClose()
+              props.onShare()
+              props.onClose()
             }}
           >
-            <RNText>Удалить из текущего плейлиста</RNText>
+            <RNText>Поделиться проповедью</RNText>
           </RNPressable>
-        ) : null}
-        <RNPressable
-          onPress={() => {
-            onShare()
-            onClose()
-          }}
-        >
-          <RNText>Поделиться проповедью</RNText>
-        </RNPressable>
-      </>
-    ),
+        </>
+      )
+    },
   }
 })
 
@@ -225,6 +227,7 @@ const renderAnchor = async ({
   isLocal = true,
   withCandidate = false,
 }: { isLocal?: boolean; withCandidate?: boolean } = {}) => {
+  mockMeasureInWindow(RECT)
   const ctx = createCtx()
   currentPlaylistAtom(ctx, PLAYLIST)
   const localPlaylists = isLocal
@@ -251,6 +254,23 @@ const renderAnchor = async ({
 describe('<PlayerMenuAnchor>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+  })
+
+  test('drives the sheet PlayerMenu through the visible prop and measured anchor', async () => {
+    const { getByText, queryByText } = await renderAnchor()
+
+    expect(mockPlayerMenuProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ anchor: RECT, visible: true }),
+    )
+
+    await act(async () => {
+      fireEvent.press(getByText(REMOVE_MENU_TEXT))
+    })
+
+    expect(mockPlayerMenuProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ visible: false }),
+    )
+    expect(queryByText(REMOVE_MENU_TEXT)).toBeNull()
   })
 
   test('hides the remove item when the current playlist is not local', async () => {
@@ -426,6 +446,7 @@ describe('<PlayerMenuAnchor> menu icon', () => {
 
 describe('<PlayerMenuAnchor> open-state circle', () => {
   test('paints the circle only while the menu is open', async () => {
+    mockMeasureInWindow(RECT)
     await renderWithProviders(<Harness />)
 
     expect(paintedChips()).toHaveLength(0)
