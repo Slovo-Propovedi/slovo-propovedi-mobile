@@ -7,9 +7,10 @@ import { SCROLLBAR_THUMB_WHITE, useScrollThumbColor } from 'shared/lib/scrollbar
 import { ListFocusContainer, ListFocusHintChip, useListFocusViewportMeasurement } from 'shared/ui'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { FULLSCREEN_QUEUE_HINTS } from 'shared/ui/list-focus-container/webHintPresets'
+import { getWideHistoryListBottomPadding } from '../../lib/wideQueueFade'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
 import { INLINE_PLAYER_LIST_TUNING } from './playlistInlineListConfig'
-import { playlistInlineListContentStyle, playlistInlineStyles } from './PlaylistInlineView.styles'
+import { playlistInlineStyles } from './PlaylistInlineView.styles'
 import { useHistoryPageOpenReset } from './useHistoryPageOpenReset'
 import { type HistoryListRow, useHistoryPageRowRenderer } from './useHistoryPageRowRenderer'
 
@@ -56,7 +57,14 @@ export const PlaylistHistoryList = ({
 }) => {
   const listRef = useRef<FlatList<HistoryListRow>>(null)
   const bottomPadding = useBarBottomPadding()
-  const listContentStyle = playlistInlineListContentStyle(isWide, bottomPadding)
+  // The list is inverted, so the visual bottom air (above the fade band) lives
+  // in `paddingTop`; the base `paddingBottom` stays as the visual top air.
+  const listContentStyle = isWide
+    ? [
+        playlistInlineStyles.listContent,
+        { paddingTop: getWideHistoryListBottomPadding(bottomPadding) },
+      ]
+    : playlistInlineStyles.listContent
   const listHandle = useMemo<React.RefObject<ListFocusScrollHandle | null>>(
     () => ({
       current: {

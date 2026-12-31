@@ -2,7 +2,7 @@ import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { PLAYER_ROWS_GAP } from '../ui/FullscreenContent/expandedControlsStyles'
 
 /** Visible height of the vertical queue fade band above the transport row, in dp. */
-export const WIDE_QUEUE_FADE_HEIGHT = 64
+export const WIDE_QUEUE_FADE_HEIGHT = 32
 // Height of the actions row below the transport: shared with the bottom controls
 // sizing so the fade end cannot drift from the real transport-row bottom.
 export const PLAYER_ACTIONS_ROW_HEIGHT = MIN_TOUCH_TARGET
@@ -36,4 +36,15 @@ export const getWideQueueListBottomPadding = (bottomPadding: number): number => 
   'worklet'
 
   return getWideQueueFadeTopInset(bottomPadding) + INDENTS.medium
+}
+
+/**
+ * Wide history list bottom air (inverted list: applied as `paddingTop`): keeps
+ * the newest row above the fade band with a tighter margin than the queue. Worklet-safe.
+ * @param bottomPadding - Applied bottom chrome padding of the controls block.
+ */
+export const getWideHistoryListBottomPadding = (bottomPadding: number): number => {
+  'worklet'
+
+  return getWideQueueFadeTopInset(bottomPadding) + INDENTS.low
 }

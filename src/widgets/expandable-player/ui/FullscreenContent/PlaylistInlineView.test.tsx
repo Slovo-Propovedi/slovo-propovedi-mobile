@@ -66,6 +66,7 @@ interface PlaylistDataArgs {
 
 const COMPACT_ROW_TEXT = 'compact-cover-row'
 const COVER_BLOCK_TEST_ID = 'playlist-inline-cover-block'
+const FADE_GRADIENT_TEST_ID = 'panel-edge-fade-gradient'
 const BLURHASH = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
 
 const AUDIO: AudioPlayerData = {
@@ -486,7 +487,7 @@ describe('<PlaylistInlineView> wide panel variant', () => {
 
   test('fades the wide pager content at the bottom above the transport row', async () => {
     await renderView({ isWide: true })
-    const gradient = screen.getByTestId('panel-edge-fade-gradient')
+    const gradient = screen.getByTestId(FADE_GRADIENT_TEST_ID)
 
     expect(gradient.props.startPoint).toEqual([0.5, 0])
     expect(gradient.props.endPoint).toEqual([0.5, 1])
@@ -498,6 +499,42 @@ describe('<PlaylistInlineView> wide panel variant', () => {
     await renderView()
     await renderView({ isWide: false })
 
-    expect(screen.queryByTestId('panel-edge-fade-gradient')).toBeNull()
+    expect(screen.queryByTestId(FADE_GRADIENT_TEST_ID)).toBeNull()
+  })
+})
+
+describe('<PlaylistInlineView> wide fade mask position', () => {
+  test('keeps the fade mask outside the translating pager column so both pages share it', async () => {
+    await renderView({ isWide: true })
+    const gradient = screen.getByTestId(FADE_GRADIENT_TEST_ID)
+    const column = screen.root
+      ?.queryAll(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return Array.isArray(style?.transform) && typeof style?.height === 'number'
+      })
+      .find(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return style?.height !== undefined && style.height !== 0
+      })
+    if (!column) throw new Error('the pager column was not rendered')
+
+    expect(column.queryAll(node => node.props.testID === FADE_GRADIENT_TEST_ID)).toHaveLength(0)
+    let ancestor = gradient.parent
+    while (ancestor) {
+      expect(ancestor).not.toBe(column)
+      ancestor = ancestor.parent
+    }
+    let fadeWrapper = column.parent
+    while (fadeWrapper && !fadeWrapper.queryAll(node => node === gradient).length)
+      fadeWrapper = fadeWrapper.parent
+    if (!fadeWrapper) throw new Error('the fade wrapper was not rendered')
+
+    const wrapperStyle = StyleSheet.flatten(fadeWrapper.props.style)
+
+    expect(wrapperStyle?.flex).toBe(1)
+    expect(wrapperStyle?.transform).toBeUndefined()
+    expect(fadeWrapper.queryAll(node => node === column)).toHaveLength(1)
   })
 })

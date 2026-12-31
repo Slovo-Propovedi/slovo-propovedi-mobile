@@ -9,8 +9,9 @@ import {
   type ListeningHistoryEntry,
 } from 'entities/listening-history'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { BAR_BOTTOM_INSET_MIN } from 'shared/ui/layout'
 import { COLORS, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
-import { WIDE_QUEUE_FADE_HEIGHT } from '../../lib/wideQueueFade'
+import { getWideHistoryListBottomPadding, getWideQueueFadeTopInset } from '../../lib/wideQueueFade'
 import { PlaylistHistoryView } from './PlaylistHistoryView'
 import { playlistInlineListContent } from './PlaylistInlineView.styles'
 
@@ -366,19 +367,44 @@ describe('<PlaylistHistoryView>', () => {
     }
   })
 
-  test('extends the wide history list bottom air above the fade band', async () => {
+  test('puts the wide history bottom air at the inverted visual bottom above the fade band', async () => {
+    const bottomPadding = BAR_BOTTOM_INSET_MIN
     await renderView({ entries: [makeEntry('a', 1000)], isWide: true })
     const style = StyleSheet.flatten(getHistoryList()?.props.contentContainerStyle)
+    const air = getWideHistoryListBottomPadding(bottomPadding)
 
-    expect(style?.paddingBottom).toBeGreaterThanOrEqual(
-      playlistInlineListContent.paddingBottom + WIDE_QUEUE_FADE_HEIGHT,
-    )
+    expect(style?.paddingTop).toBe(air)
+    expect(style?.paddingBottom).toBe(playlistInlineListContent.paddingBottom)
+  })
+
+  test('keeps a single wide history row fully inside the opaque region', async () => {
+    const bottomPadding = BAR_BOTTOM_INSET_MIN
+    await renderView({ entries: [makeEntry('a', 1000)], isWide: true })
+    const style = StyleSheet.flatten(getHistoryList()?.props.contentContainerStyle)
+    const paddingTop = style?.paddingTop
+    if (typeof paddingTop !== 'number') throw new Error('history bottom air is not numeric')
+    const viewportBottom = 600
+    const rowBottom = viewportBottom - paddingTop
+    const opaqueBoundary = viewportBottom - getWideQueueFadeTopInset(bottomPadding)
+
+    expect(rowBottom).toBeLessThanOrEqual(opaqueBoundary)
+  })
+
+  test('lets the wide history last row scroll clear above the fade band', async () => {
+    const bottomPadding = BAR_BOTTOM_INSET_MIN
+    const entries = Array.from({ length: 20 }, (_, index) => makeEntry(`h${index}`, 1000 + index))
+    await renderView({ entries, isWide: true })
+    const style = StyleSheet.flatten(getHistoryList()?.props.contentContainerStyle)
+
+    expect(style?.paddingTop).toBe(getWideHistoryListBottomPadding(bottomPadding))
+    expect(style?.paddingTop).toBeGreaterThanOrEqual(getWideQueueFadeTopInset(bottomPadding))
   })
 
   test('keeps the narrow history list bottom air unchanged', async () => {
     await renderView({ entries: [makeEntry('a', 1000)] })
     const style = StyleSheet.flatten(getHistoryList()?.props.contentContainerStyle)
 
+    expect(style?.paddingTop).toBeUndefined()
     expect(style?.paddingBottom).toBe(playlistInlineListContent.paddingBottom)
   })
 })

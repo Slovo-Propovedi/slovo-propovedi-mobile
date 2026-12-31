@@ -1,6 +1,7 @@
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { PLAYER_ROWS_GAP } from '../ui/FullscreenContent/expandedControlsStyles'
 import {
+  getWideHistoryListBottomPadding,
   getWideQueueFadeEndInset,
   getWideQueueFadeTopInset,
   getWideQueueListBottomPadding,
@@ -8,8 +9,8 @@ import {
 } from './wideQueueFade'
 
 describe('wide queue fade geometry', () => {
-  test('keeps the fade band short and tunable at 64dp', () => {
-    expect(WIDE_QUEUE_FADE_HEIGHT).toBe(64)
+  test('keeps the fade band short and tunable at 32dp', () => {
+    expect(WIDE_QUEUE_FADE_HEIGHT).toBe(32)
   })
 
   test('ends the fade exactly at the bottom of the transport row', () => {
@@ -35,5 +36,15 @@ describe('wide queue fade geometry', () => {
 
     expect(getWideQueueListBottomPadding(bottomPadding)).toBe(fadeTop + INDENTS.medium)
     expect(getWideQueueListBottomPadding(bottomPadding)).toBeGreaterThan(fadeTop)
+  })
+
+  test('gives the inverted history list just enough bottom air above the fade band', () => {
+    const bottomPadding = 12
+    const fadeTop = getWideQueueFadeTopInset(bottomPadding)
+    const historyAir = getWideHistoryListBottomPadding(bottomPadding)
+
+    expect(historyAir).toBe(fadeTop + INDENTS.low)
+    expect(historyAir).toBeGreaterThanOrEqual(fadeTop)
+    expect(historyAir).toBeLessThan(getWideQueueListBottomPadding(bottomPadding))
   })
 })
