@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
+import { Easing, useSharedValue, withTiming } from 'react-native-reanimated'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { type AnchorRect } from './anchorRect'
 import { type MenuPosition } from './computeMenuPosition'
@@ -9,6 +9,7 @@ import {
   MENU_DIM_OPACITY,
   MENU_ENTRANCE_START_SCALE,
   MENU_OPEN_FADE_MS,
+  MENU_OPEN_SCALE_MS,
 } from './menuConstants'
 import { runMenuClose } from './runMenuClose'
 import { useMenuAnimatedStyles } from './useMenuAnimatedStyles'
@@ -73,7 +74,10 @@ export const useMenuAnimations = ({
   useEffect(() => {
     if (isTV || !visible || menuHeight <= 0 || hasOpened.current) return
     hasOpened.current = true
-    scale.value = withSpring(1, { damping: 24, stiffness: 350 })
+    scale.value = withTiming(1, {
+      duration: MENU_OPEN_SCALE_MS,
+      easing: Easing.out(Easing.cubic),
+    })
     opacity.value = withTiming(1, { duration: MENU_OPEN_FADE_MS })
     dimOpacity.value = withTiming(MENU_DIM_OPACITY, { duration: MENU_DIM_FADE_MS })
   }, [dimOpacity, isTV, menuHeight, opacity, scale, visible])

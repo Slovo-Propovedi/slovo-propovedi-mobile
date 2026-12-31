@@ -1,7 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { Dimensions, Platform, StyleSheet } from 'react-native'
-import { withSpring, withTiming } from 'react-native-reanimated'
+import { Easing, withSpring, withTiming } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
 import {
   onboardingExitStepIndexAtom,
@@ -124,7 +124,11 @@ describe('<PlayerMenu>', () => {
 
     await triggerOnLayout(container)
 
-    expect(mockedWithSpring).toHaveBeenCalledWith(1, { damping: 24, stiffness: 350 })
+    expect(mockedWithSpring).not.toHaveBeenCalled()
+    expect(mockedWithTiming).toHaveBeenCalledWith(1, {
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+    })
     expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 160 })
   })
 

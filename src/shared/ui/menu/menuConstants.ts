@@ -6,6 +6,9 @@ export const MENU_CORNER_RADIUS = 22
 export const MENU_ENTRANCE_START_SCALE = 0.2
 export const MENU_DIM_OPACITY = 0.25
 export const MENU_OPEN_FADE_MS = 160
+// Entrance scale growth: a fast ease-out that lands directly on the final
+// position (no spring overshoot at the end).
+export const MENU_OPEN_SCALE_MS = 220
 export const MENU_DIM_FADE_MS = 150
 export const MENU_CLOSE_MS = 220
 

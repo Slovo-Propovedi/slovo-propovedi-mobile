@@ -1,6 +1,6 @@
 import { act, renderHook as renderHookBase } from '@testing-library/react-native'
 import { Platform } from 'react-native'
-import { withSpring, withTiming } from 'react-native-reanimated'
+import { Easing, withSpring, withTiming } from 'react-native-reanimated'
 import { useMenuAnimations } from './useMenuAnimations'
 
 const mockedWithSpring = withSpring as jest.Mock
@@ -73,7 +73,11 @@ describe('useMenuAnimations', () => {
 
     await rerender({ menuHeight: 100, menuWidth: 160 })
 
-    expect(mockedWithSpring).toHaveBeenCalledWith(1, { damping: 24, stiffness: 350 })
+    expect(mockedWithSpring).not.toHaveBeenCalled()
+    expect(mockedWithTiming).toHaveBeenCalledWith(1, {
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+    })
     expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 160 })
   })
 
