@@ -35,6 +35,12 @@ export const MoreMenuSettingsItem = ({
         onBlur={listFocus?.onBlur}
         onFocus={listFocus?.onFocus}
         tabIndex={listFocus?.tabIndex}
+        focusable={listFocus?.native?.focusable}
+        nextFocusUp={listFocus?.native?.nextFocusUp}
+        nextFocusDown={listFocus?.native?.nextFocusDown}
+        nextFocusLeft={listFocus?.native?.nextFocusLeft}
+        nextFocusRight={listFocus?.native?.nextFocusRight}
+        hasTVPreferredFocus={listFocus?.native?.hasTVPreferredFocus}
         style={[
           styles.itemContainer,
           { backgroundColor: currentTheme.surface },

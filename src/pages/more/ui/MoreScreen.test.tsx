@@ -66,9 +66,29 @@ const HEADER_ESCAPE_TAG = 310
 const MENU_CONTAINER_TAG = 400
 const PAGE_LIST_PROBE_ID = 'page-list-target'
 
+const MENU_ROW_TAGS = new Map([
+  ['История прослушивания', 502],
+  ['Настройки', 503],
+  ['О приложении', 504],
+  ['Офлайн', 501],
+  ['Поделиться приложением', 505],
+])
+
+const collectNodeText = (value: unknown): string => {
+  if (typeof value === 'string') return value
+  if (value == null || typeof value !== 'object') return ''
+  if (Array.isArray(value)) return value.map(collectNodeText).join('')
+
+  const element = value as { props?: Record<string, unknown> }
+  if (element.props == null) return ''
+
+  return collectNodeText(element.props.children)
+}
+
 // Native tags for the More screen tree: registered probes carry their `id`,
-// the header help button owns the escape slot and the gated list wrapper is the
-// only View exposing the container focus contract.
+// the header help button owns the escape slot, menu rows are resolved by their
+// label and the gated list wrapper is the only role-less View exposing the
+// container focus contract.
 const findAndroidTag = (node: unknown): null | number => {
   const candidate = node as
     { id?: number; props?: null | Record<string, unknown> } | null | undefined
@@ -77,7 +97,17 @@ const findAndroidTag = (node: unknown): null | number => {
   const props = candidate?.props
   if (props == null) return null
   if (props.accessibilityLabel === 'Онбординг и помощь') return HEADER_ESCAPE_TAG
-  if (typeof props.focusable === 'boolean' && typeof props.hasTVPreferredFocus === 'boolean')
+
+  if (props.accessibilityRole === 'button') {
+    const rowTag = MENU_ROW_TAGS.get(collectNodeText(props.children).trim())
+    if (rowTag !== undefined) return rowTag
+  }
+
+  if (
+    props.accessibilityRole === undefined &&
+    typeof props.focusable === 'boolean' &&
+    typeof props.hasTVPreferredFocus === 'boolean'
+  )
     return MENU_CONTAINER_TAG
 
   return null
@@ -541,6 +571,48 @@ describe('<MoreScreen> Android D-pad menu gate', () => {
     screen.root?.queryAll(
       node => node.props.focusable === true && node.props.nextFocusDown === MINI_PILL_TAG,
     )[0]
+
+  const getMenuRow = (label: string) => {
+    let node: null | TestInstance = screen.getByText(label)
+    while (node !== null && node.props.accessibilityRole !== 'button') node = node.parent
+
+    if (node === null) throw new Error(`menu row "${label}" was not rendered`)
+
+    return node
+  }
+
+  const enterMenu = async () => {
+    const gate = findMenuGate()
+    if (!gate) throw new Error('menu gate was not rendered')
+    await fireEvent(gate as never, 'pressIn')
+    await fireEvent(gate as never, 'pressOut')
+  }
+
+  test('keeps the menu rows unfocusable until the container is entered, then opens them', async () => {
+    await renderMoreWithProbes()
+
+    expect(getMenuRow('Офлайн').props.focusable).toBe(false)
+
+    await enterMenu()
+
+    for (const label of MENU_ROW_TAGS.keys()) expect(getMenuRow(label).props.focusable).toBe(true)
+  })
+
+  test('wires the row D-pad chain with wrap routes at both ends', async () => {
+    await renderMoreWithProbes()
+
+    expect(getMenuRow('Офлайн').props.nextFocusDown).toBe(
+      MENU_ROW_TAGS.get('История прослушивания'),
+    )
+    expect(getMenuRow('Офлайн').props.nextFocusUp).toBe(MENU_ROW_TAGS.get('Поделиться приложением'))
+    expect(getMenuRow('Настройки').props.nextFocusUp).toBe(
+      MENU_ROW_TAGS.get('История прослушивания'),
+    )
+    expect(getMenuRow('Настройки').props.nextFocusDown).toBe(MENU_ROW_TAGS.get('О приложении'))
+    expect(getMenuRow('Поделиться приложением').props.nextFocusDown).toBe(
+      MENU_ROW_TAGS.get('Офлайн'),
+    )
+  })
 
   test('renders the menu container as the gated entry with the mini pill Down route', async () => {
     await renderMoreWithProbes()

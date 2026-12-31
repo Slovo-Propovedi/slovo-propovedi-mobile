@@ -17,8 +17,13 @@ export interface TouchableItemProps {
   accessibilityState?: AccessibilityState
   children: React.ReactNode
   disabled?: boolean
+  focusable?: boolean
   focusRingDisabled?: boolean
   focusRingVariant?: FocusRingVariant
+  hasTVPreferredFocus?: boolean
+  nextFocusDown?: number
+  nextFocusLeft?: number
+  nextFocusRight?: number
   nextFocusUp?: number
   noDisabledBackground?: boolean
   onBlur?: () => void
@@ -37,8 +42,13 @@ export const TouchableItem = forwardRef<ViewInstance, TouchableItemProps>(
       accessibilityState,
       children,
       disabled = false,
+      focusable,
       focusRingDisabled = false,
       focusRingVariant,
+      hasTVPreferredFocus,
+      nextFocusDown,
+      nextFocusLeft,
+      nextFocusRight,
       nextFocusUp,
       noDisabledBackground = false,
       onBlur,
@@ -66,12 +76,17 @@ export const TouchableItem = forwardRef<ViewInstance, TouchableItemProps>(
         disabled={disabled}
         tabIndex={tabIndex}
         style={buttonStyles}
+        focusable={focusable}
         nextFocusUp={nextFocusUp}
+        nextFocusDown={nextFocusDown}
+        nextFocusLeft={nextFocusLeft}
+        nextFocusRight={nextFocusRight}
         focusRingVariant={focusRingVariant}
         focusRingDisabled={focusRingDisabled}
         accessibilityHint={accessibilityHint}
         accessibilityLabel={accessibilityLabel}
         accessibilityState={accessibilityState}
+        hasTVPreferredFocus={hasTVPreferredFocus}
       >
         {children}
       </TouchableButton>
