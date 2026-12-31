@@ -9,7 +9,7 @@ import { ErrorDialog, useErrorDialog } from 'shared/ui/error-dialog'
 import { IconButton } from 'shared/ui/icon-button'
 import { type AnchorRect, MenuDropdown } from 'shared/ui/menu'
 import { useTheme } from 'shared/ui/theme'
-import { buildOfflineHeaderMenuItems } from '../lib/buildOfflineHeaderMenuItems'
+import { buildOfflineHeaderMenuGroups } from '../lib/buildOfflineHeaderMenuGroups'
 
 const ICON_SIZE = 24
 const BUTTON_SIZE = 44
@@ -90,7 +90,7 @@ export const OfflineHeaderMenu = ({
         anchorRef={buttonRef}
         visible={menuVisible}
         onClose={() => setMenuVisible(false)}
-        items={buildOfflineHeaderMenuItems({
+        groups={buildOfflineHeaderMenuGroups({
           isClearCacheBusy,
           isPlayAllDisabled,
           onClear: handleClearOption,

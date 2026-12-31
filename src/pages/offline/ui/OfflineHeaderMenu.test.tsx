@@ -83,6 +83,16 @@ describe('<OfflineHeaderMenu>', () => {
     expect(getByText(CLEAR_ITEM_TEXT)).toBeTruthy()
   })
 
+  test('separates the destructive clear action into its own menu group', async () => {
+    const { getAllByTestId, getByRole } = await renderMenu()
+
+    await act(async () => {
+      fireEvent.press(getByRole('button', { name: HEADER_MENU_LABEL }))
+    })
+
+    expect(getAllByTestId('menu-group-divider')).toHaveLength(1)
+  })
+
   test('plays the whole offline collection from the menu', async () => {
     const { container, getByRole, getByText, onPlayAll } = await renderMenu()
 
