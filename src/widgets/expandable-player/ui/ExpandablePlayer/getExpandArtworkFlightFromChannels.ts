@@ -1,6 +1,7 @@
 import { getIsWideLayoutSync } from 'shared/ui/layout'
 import { type ExpandArtworkFlight, getExpandArtworkFlight } from '../../lib/expandArtworkFlight'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
+import { getWidePlayerComposition } from '../../lib/wideFullscreenPlayerLayout'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
 import { getMiniArtworkCenterXOffset, getMiniArtworkSize } from './miniArtworkSlot'
@@ -35,11 +36,12 @@ export const getExpandArtworkFlightFromChannels = (
     wide: isWideLayout,
     width: screenWidth,
   })
+  const wideOffsetX = isWideLayout ? getWidePlayerComposition(screenWidth).offsetX : 0
 
   return getExpandArtworkFlight({
     barProgress: channels.barProgress.value,
     contentWidth: channels.contentWidthShared.value,
-    fullCenterX: fit.centerX,
+    fullCenterX: fit.centerX + wideOffsetX,
     fullCenterY: fit.centerY,
     fullScreenHeight,
     fullSize: fit.size,

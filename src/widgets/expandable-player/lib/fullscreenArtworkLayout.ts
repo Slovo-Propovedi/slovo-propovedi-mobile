@@ -38,7 +38,8 @@ export interface FullscreenArtworkFit {
  * slot (placeholder, persistent cover, flight pose and title pose all read this).
  * Above the band threshold the square is top-centred; below it the artwork moves
  * to the LEFT of the title block so a narrow landscape always shows a meaningful,
- * never-hidden cover. On wide it rides the centered composition. Worklet-safe.
+ * never-hidden cover. On wide `left`/`titleSlotLeft`/`centerX` are composition-local;
+ * composition-container painters use them as-is, window-absolute ones add `getWidePlayerComposition(...).offsetX`.
  * @param input - Fit inputs.
  * @param input.fontScale - OS font scale (title row height).
  * @param input.insetsLeft - Left safe-area inset.
@@ -70,23 +71,23 @@ export const getFullscreenArtworkFit = ({
   const bandHeight = Math.max(0, middleAreaHeight - bandTop - FULLSCREEN_ARTWORK_BOTTOM_CLEARANCE)
   const gutterLeft = playerLateralGutterEdge(insetsLeft)
   const gutterRight = playerLateralGutterEdge(insetsRight)
-  const composition = wide ? getWidePlayerComposition(width) : { offsetX: 0, width }
-  const parentWidth = Math.max(0, composition.width - gutterLeft - gutterRight)
+  const compositionWidth = wide ? getWidePlayerComposition(width).width : width
+  const parentWidth = Math.max(0, compositionWidth - gutterLeft - gutterRight)
   const columnCap = wide ? getWideFullscreenColumnWidth(width) : APP_MAX_CONTENT_WIDTH
   const rowWidth = columnCap == null ? parentWidth : Math.min(parentWidth, columnCap)
-  const rowLeft = composition.offsetX + gutterLeft + (parentWidth - rowWidth) / 2
+  const rowLeft = gutterLeft + (parentWidth - rowWidth) / 2
   const artworkCap = wide ? getWideArtworkFitCap(width) : FULLSCREEN_ARTWORK_MAX_WIDTH
 
   if (bandHeight >= SIDE_ARTWORK_MIN_BAND) {
-    const size = Math.min(getFullscreenArtworkSize(composition.width, bandHeight), artworkCap)
+    const size = Math.min(getFullscreenArtworkSize(compositionWidth, bandHeight), artworkCap)
 
     return {
       bandHeight,
       bandTop,
-      centerX: composition.offsetX + composition.width / 2,
+      centerX: compositionWidth / 2,
       centerY: bandTop + bandHeight / 2,
       layout: 'top',
-      left: composition.offsetX + (composition.width - size) / 2,
+      left: (compositionWidth - size) / 2,
       size,
       titleSlotLeft: rowLeft,
       titleSlotWidth: Math.max(0, rowWidth - FAVORITE_CLUSTER_WIDTH),

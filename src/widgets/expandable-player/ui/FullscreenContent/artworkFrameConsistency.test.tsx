@@ -1,11 +1,12 @@
 import { screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { getIsWideLayoutSync } from 'shared/ui/layout'
 import { LightTheme, RADIUSES } from 'shared/ui/theme'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
+import { getWidePlayerComposition } from '../../lib/wideFullscreenPlayerLayout'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { getExpandArtworkFlightFromChannels } from '../ExpandablePlayer/getExpandArtworkFlightFromChannels'
 import { PersistentCover } from '../ExpandablePlayer/PersistentCover'
@@ -33,11 +34,11 @@ jest.mock('shared/ui/layout', () => ({
 jest.mock('shared/lib/haptics', () => ({ hapticLight: jest.fn() }))
 
 jest.mock('shared/ui', () => {
-  const { View } = jest.requireActual('react-native')
+  const { View: MockView } = jest.requireActual('react-native')
 
   return {
     CoverImage: (props: { uri?: string }) => (
-      <View accessibilityLabel={props.uri} testID='persistent-cover-artwork' />
+      <MockView accessibilityLabel={props.uri} testID='persistent-cover-artwork' />
     ),
   }
 })
@@ -78,6 +79,8 @@ const renderArrangement = async (width: number, height: number) => {
   const geometry = makeGeometry(width, height)
   const progress = makeMutable(1)
   const isWide = getIsWideLayoutSync(width, height)
+  const composition = getWidePlayerComposition(width)
+  const offsetX = isWide ? composition.offsetX : 0
 
   await renderWithProviders(
     <ExpandFlightProvider value={geometry}>
@@ -87,23 +90,32 @@ const renderArrangement = async (width: number, height: number) => {
         progress={progress}
         tabBarHeight={TAB_BAR_HEIGHT}
       />
-      <PlayerMiddleArea
-        audio={AUDIO}
-        isWide={isWide}
-        progress={progress}
-        showDetails={false}
-        tapSeek={jest.fn()}
-        stopSeek={jest.fn()}
-        startSeek={jest.fn()}
-        onTogglePlay={jest.fn()}
-        onCloseDetails={jest.fn()}
-        styles={createStyles(LightTheme)}
-        insets={{ left: 0, right: 0, top: 0 }}
-      />
+      {/* Real DOM: the cover slot lives in FullscreenMainArea's composition-relative frame. */}
+      <View
+        style={
+          isWide
+            ? { bottom: 0, left: offsetX, position: 'absolute', top: 0, width: composition.width }
+            : undefined
+        }
+      >
+        <PlayerMiddleArea
+          audio={AUDIO}
+          isWide={isWide}
+          progress={progress}
+          showDetails={false}
+          tapSeek={jest.fn()}
+          stopSeek={jest.fn()}
+          startSeek={jest.fn()}
+          onTogglePlay={jest.fn()}
+          onCloseDetails={jest.fn()}
+          styles={createStyles(LightTheme)}
+          insets={{ left: 0, right: 0, top: 0 }}
+        />
+      </View>
     </ExpandFlightProvider>,
   )
 
-  return { geometry }
+  return { geometry, isWide, offsetX }
 }
 
 const coverLayerStyle = () =>
@@ -133,10 +145,11 @@ describe('fullscreen artwork frame — placeholder and persistent cover agree', 
     { expectedLayout: 'side', height: 390, width: 844 },
     { expectedLayout: 'top', height: 800, width: 400 },
     { expectedLayout: 'top', height: 1200, width: 1440 },
+    { expectedLayout: 'top', height: 1200, width: 2560 },
   ])(
-    '$width×$height: placeholder rect == persistent cover posed rect at p=1 ($expectedLayout)',
+    '$width×$height: placeholder slot in window space == persistent cover posed rect at p=1 ($expectedLayout)',
     async ({ expectedLayout, height, width }) => {
-      const { geometry } = await renderArrangement(width, height)
+      const { geometry, isWide, offsetX } = await renderArrangement(width, height)
       const slot = rectOf(placeholderStyle())
       const cover = rectOf(coverLayerStyle())
       const middle = getFullscreenMiddleArea({ height, width }, BOTTOM_PADDING, 1)
@@ -146,18 +159,21 @@ describe('fullscreen artwork frame — placeholder and persistent cover agree', 
         insetsRight: 0,
         insetsTop: 0,
         middleAreaHeight: middle.height,
-        wide: getIsWideLayoutSync(width, height),
+        wide: isWide,
         width,
       })
       const flight = getExpandArtworkFlightFromChannels(geometry)
+      // The slot is composition-local inside the wide composition frame;
+      // persistent layers paint in window coordinates.
+      const windowSlot = { ...slot, left: slot.left + offsetX }
 
       expect(fit.layout).toBe(expectedLayout)
       expect(slot.width).toBeGreaterThan(0)
-      expect(slot).toEqual(cover)
       expect(slot).toEqual({ height: fit.size, left: fit.left, top: fit.top, width: fit.size })
+      expect(cover).toEqual(windowSlot)
       expect(flight.fullSize).toBe(slot.width)
-      expect(flight.endCenterX).toBeCloseTo(slot.left + slot.width / 2, 6)
-      expect(flight.endCenterY).toBeCloseTo(slot.top + slot.height / 2, 6)
+      expect(flight.endCenterX).toBeCloseTo(windowSlot.left + slot.width / 2, 6)
+      expect(flight.endCenterY).toBeCloseTo(windowSlot.top + slot.height / 2, 6)
     },
   )
 })

@@ -5,15 +5,19 @@ import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { FONT_SIZES } from 'shared/ui/theme'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { MORPH_ARTWORK_END } from '../../lib/getMorphPoses'
 import { getQueueCompactSlots } from '../../lib/queueMorphGeometry'
+import { getWidePlayerComposition } from '../../lib/wideFullscreenPlayerLayout'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
 import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
 import { getLocalExpandTitlePose } from './expandTitleLocalPose'
 import { getTitleMarqueeViewportWidth } from './expandTitlePose'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
+import { getExpandTitleFullRect } from './getExpandTitleFullRect'
 import { PersistentTitleBlock } from './PersistentTitleBlock'
 
 interface MovingTextCapture {
@@ -65,9 +69,12 @@ jest.mock('shared/lib/tv', () => ({
   useNonTouchPlatform: () => false,
 }))
 
+let mockWindowWidth = 400
+let mockWindowHeight = 800
+
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
-  default: () => ({ fontScale: 1, height: 800, width: 400 }),
+  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
 }))
 
 const AUDIO: AudioPlayerData = {
@@ -683,4 +690,78 @@ describe('<PersistentTitleBlock> queue pose', () => {
     expect(StyleSheet.flatten(surfaceClip?.props.style)?.top).toBe(0)
     expect(StyleSheet.flatten(restClip?.props.style)?.top).toBe(0)
   })
+})
+
+describe('<PersistentTitleBlock> wide layout', () => {
+  test.each([1440, 2560])(
+    '%i: paints the fullscreen frame in window coordinates on the TrackInfoRow title slot',
+    async windowWidth => {
+      const windowHeight = 900
+      mockWindowWidth = windowWidth
+      mockWindowHeight = windowHeight
+      try {
+        const geometry: ExpandFlightGeometry = {
+          ...makeGeometry(),
+          contentWidthShared: makeMutable(windowWidth),
+          fullScreenHeightShared: makeMutable(windowHeight),
+          screenWidthShared: makeMutable(windowWidth),
+        }
+        const progress = makeMutable(1)
+        await renderWithProviders(
+          <ExpandFlightProvider value={geometry}>
+            <PersistentTitleBlock
+              audio={AUDIO}
+              tabBarHeight={98}
+              playlist={PLAYLIST}
+              progress={progress}
+            />
+          </ExpandFlightProvider>,
+        )
+        const middleAreaHeight = getFullscreenMiddleArea(
+          { height: windowHeight, width: windowWidth },
+          20,
+          1,
+        ).height
+        const fit = getFullscreenArtworkFit({
+          fontScale: 1,
+          insetsLeft: 0,
+          insetsRight: 0,
+          insetsTop: 0,
+          middleAreaHeight,
+          wide: true,
+          width: windowWidth,
+        })
+        const offsetX = getWidePlayerComposition(windowWidth).offsetX
+        const fullRect = getExpandTitleFullRect({
+          fontScale: 1,
+          fullScreenHeight: windowHeight,
+          insetsLeft: 0,
+          insetsRight: 0,
+          insetsTop: 0,
+          screenWidth: windowWidth,
+          wide: true,
+          wideBottomInset: 20,
+        })
+        const layers =
+          screen.root?.queryAll(node => {
+            const style = StyleSheet.flatten(node.props.style)
+
+            return (
+              style?.position === 'absolute' &&
+              style?.left === fullRect.left &&
+              style?.top === fullRect.top &&
+              style?.width === fullRect.width &&
+              style?.height === fullRect.height
+            )
+          }) ?? []
+
+        expect(offsetX).toBeGreaterThan(0)
+        expect(fullRect.left).toBeCloseTo(fit.titleSlotLeft + offsetX, 6)
+        expect(layers.length).toBeGreaterThanOrEqual(1)
+      } finally {
+        mockWindowWidth = 400
+        mockWindowHeight = 800
+      }
+    },
+  )
 })

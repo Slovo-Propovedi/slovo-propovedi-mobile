@@ -1,12 +1,17 @@
 import { makeMutable } from 'react-native-reanimated'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/theme'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { getMiniPlayerGeometry } from '../../lib/getMiniPlayerGeometry'
 import { blendPillGroupValue, getPillGroupReveal } from '../../lib/pillGroupPose'
-import { getWideFullscreenColumnWidth } from '../../lib/wideFullscreenPlayerLayout'
+import {
+  getWideFullscreenColumnWidth,
+  getWidePlayerComposition,
+} from '../../lib/wideFullscreenPlayerLayout'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { PLAYER_ROWS_GAP } from '../FullscreenContent/expandedControlsStyles'
+import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
 import { getExpandTitleEase, getExpandTitleScaleEase } from './expandTitleEase'
 import { getLocalExpandTransportPose } from './expandTransportLocalPose'
 import { getExpandTransportPose, TRANSPORT_FLIGHT_END } from './expandTransportPose'
@@ -182,6 +187,53 @@ describe('getFullscreenTransportGeometry', () => {
     expect(geometry.contentLeft).toBeCloseTo(expectedLeft, 9)
     expect(geometry.centerX).toBeCloseTo(expectedLeft + columnWidth / 2, 9)
   })
+
+  test.each([1440, 2560])(
+    '%i: wide transport row is window-aligned with the composition offset and lands the flight trio',
+    screenWidth => {
+      const screenHeight = 900
+      const offsetX = getWidePlayerComposition(screenWidth).offsetX
+      const geometry = makeGeometry({
+        contentWidthShared: makeMutable(screenWidth),
+        fullScreenHeightShared: makeMutable(screenHeight),
+        screenWidthShared: makeMutable(screenWidth),
+      })
+      const middleAreaHeight = getFullscreenMiddleArea(
+        { height: screenHeight, width: screenWidth },
+        BOTTOM_INSET,
+        1,
+      ).height
+      const fit = getFullscreenArtworkFit({
+        fontScale: 1,
+        insetsLeft: 0,
+        insetsRight: 0,
+        insetsTop: 0,
+        middleAreaHeight,
+        wide: true,
+        width: screenWidth,
+      })
+      const transport = getFullscreenTransportGeometry({
+        bottomInset: BOTTOM_INSET,
+        fullScreenHeight: screenHeight,
+        insetsLeft: 0,
+        insetsRight: 0,
+        screenWidth,
+        wide: true,
+      })
+      const flight = getExpandTransportFlightFromChannels(geometry)
+
+      expect(offsetX).toBeGreaterThan(0)
+      expect(transport.contentLeft).toBeCloseTo(fit.titleSlotLeft + offsetX, 9)
+      expect(transport.centerX).toBeCloseTo(
+        fit.titleSlotLeft + offsetX + transport.contentWidth / 2,
+        9,
+      )
+      expect(flight.full.play.centerX).toBeCloseTo(transport.centerX, 9)
+      expect(flight.full.play.centerY).toBeCloseTo(transport.playCenterY, 9)
+      expect(flight.full.prev.centerX).toBeCloseTo(transport.centerX - transport.sideOffset, 9)
+      expect(flight.full.next.centerX).toBeCloseTo(transport.centerX + transport.sideOffset, 9)
+    },
+  )
 })
 
 describe('getExpandTransportFlightFromChannels — rest parity with the retired mini transport', () => {

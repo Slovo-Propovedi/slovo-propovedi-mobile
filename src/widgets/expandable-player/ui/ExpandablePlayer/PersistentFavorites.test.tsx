@@ -5,15 +5,20 @@ import { makeMutable } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { MORPH_ARTWORK_END } from '../../lib/getMorphPoses'
 import { getFullscreenFavoritesRect, getQueueCompactSlots } from '../../lib/queueMorphGeometry'
-import { getWideQueuePanelWidth } from '../../lib/wideFullscreenPlayerLayout'
+import {
+  getWidePlayerComposition,
+  getWideQueuePanelWidth,
+} from '../../lib/wideFullscreenPlayerLayout'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
 import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { ExpandStagingContext } from '../FullscreenContent/expandStagingContext'
 import { type FullscreenControlsFocus } from '../FullscreenContent/fullscreenControlsFocus.types'
+import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
 import { PersistentFavorites } from './PersistentFavorites'
 import { createStyles } from './styles'
 
@@ -473,33 +478,76 @@ describe('<PersistentFavorites>', () => {
     expect(rest).toBeDefined()
   })
 
-  test('shifts the favorites left with the wide queue panel instead of flying to the compact row', async () => {
-    mockWindowWidth = 1440
-    mockWindowHeight = 900
-    try {
-      const geometry: ExpandFlightGeometry = {
-        ...makeGeometry(),
-        contentWidthShared: makeMutable(1440),
-        fullScreenHeightShared: makeMutable(900),
-        screenWidthShared: makeMutable(1440),
-      }
-      const panelWidth = getWideQueuePanelWidth(1440)
-      await renderFavorites({
-        geometry,
-        isQueueSurface: true,
-        morphProgress: 1,
-        progress: 1,
-        showPlaylist: true,
-      })
-      const pose = lastPose()()
+  test.each([1440, 2560])(
+    '%i: rests in window coordinates on the wide TrackInfoRow favorites slot and shifts with the queue panel',
+    async windowWidth => {
+      const windowHeight = 900
+      mockWindowWidth = windowWidth
+      mockWindowHeight = windowHeight
+      try {
+        const geometry: ExpandFlightGeometry = {
+          ...makeGeometry(),
+          contentWidthShared: makeMutable(windowWidth),
+          fullScreenHeightShared: makeMutable(windowHeight),
+          screenWidthShared: makeMutable(windowWidth),
+        }
+        const panelWidth = getWideQueuePanelWidth(windowWidth)
+        await renderFavorites({
+          geometry,
+          isQueueSurface: true,
+          morphProgress: 1,
+          progress: 1,
+          showPlaylist: true,
+        })
+        const pose = lastPose()()
+        const middleAreaHeight = getFullscreenMiddleArea(
+          { height: windowHeight, width: windowWidth },
+          20,
+          1,
+        ).height
+        const fit = getFullscreenArtworkFit({
+          fontScale: 1,
+          insetsLeft: 0,
+          insetsRight: 0,
+          insetsTop: 0,
+          middleAreaHeight,
+          wide: true,
+          width: windowWidth,
+        })
+        const offsetX = getWidePlayerComposition(windowWidth).offsetX
+        const full = getFullscreenFavoritesRect({
+          fontScale: 1,
+          fullScreenHeight: windowHeight,
+          insetsLeft: 0,
+          insetsRight: 0,
+          insetsTop: 0,
+          screenWidth: windowWidth,
+          wide: true,
+          wideBottomInset: 20,
+        })
+        const windowSlotLeft = fit.titleSlotLeft + fit.titleSlotWidth + offsetX
+        const layer = screen.root?.queryAll(node => {
+          const style = StyleSheet.flatten(node.props.style)
 
-      expect(pose.opacity).toBe(1)
-      expect(pose.transform[0].translateX).toBeCloseTo(-panelWidth / 2, 6)
-      expect(pose.transform[1].translateY).toBe(0)
-      expect(lastClipTop()).toBe(0)
-    } finally {
-      mockWindowWidth = 400
-      mockWindowHeight = 800
-    }
-  })
+          return (
+            style?.position === 'absolute' &&
+            style?.left === full.left &&
+            style?.top === full.top &&
+            style?.width === full.width &&
+            style?.height === full.height
+          )
+        })[0]
+
+        expect(full.left).toBeCloseTo(windowSlotLeft, 6)
+        expect(layer).toBeTruthy()
+        expect(pose.opacity).toBe(1)
+        expect(pose.transform[0].translateX).toBeCloseTo(-panelWidth / 2, 6)
+        expect(pose.transform[1].translateY).toBe(0)
+        expect(lastClipTop()).toBe(0)
+      } finally {
+        mockWindowWidth = 400
+        mockWindowHeight = 800
+      }
+    },
+  )
 })

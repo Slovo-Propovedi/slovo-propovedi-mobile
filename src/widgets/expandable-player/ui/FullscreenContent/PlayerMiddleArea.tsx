@@ -5,7 +5,6 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
-import { getWidePlayerComposition } from '../../lib/wideFullscreenPlayerLayout'
 import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { DetailsOverlay } from './DetailsOverlay'
@@ -115,7 +114,7 @@ export const PlayerMiddleArea = ({
             isWide && styles.fullscreenArtworkWide,
             {
               height: fit.size,
-              left: fit.left - (isWide ? getWidePlayerComposition(windowWidth).offsetX : 0),
+              left: fit.left,
               position: 'absolute',
               top: fit.top,
               width: fit.size,

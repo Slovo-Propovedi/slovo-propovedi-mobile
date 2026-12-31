@@ -7,6 +7,7 @@ import { PLAYLIST_COMPACT_COVER_SIZE } from '../ui/FullscreenContent/PlaylistInl
 import { getFullscreenMiddleArea } from '../ui/FullscreenContent/useFullscreenCollapseStyles'
 import { getFullscreenArtworkFit } from './fullscreenArtworkLayout'
 import { FULLSCREEN_TRACK_FONT_SIZE, getTrackTextHeight } from './trackTextMetrics'
+import { getWidePlayerComposition } from './wideFullscreenPlayerLayout'
 
 /** Screen rectangle of one persistent layer slot. */
 export interface QueueRect {
@@ -114,10 +115,11 @@ export const getFullscreenFavoritesRect = ({
   })
   const titleHeight = getTrackTextHeight(FULLSCREEN_TRACK_FONT_SIZE, fontScale)
   const rowHeight = Math.max(titleHeight, MIN_TOUCH_TARGET)
+  const wideOffsetX = wide ? getWidePlayerComposition(screenWidth).offsetX : 0
 
   return {
     height: MIN_TOUCH_TARGET,
-    left: fit.titleSlotLeft + fit.titleSlotWidth,
+    left: fit.titleSlotLeft + fit.titleSlotWidth + wideOffsetX,
     top: middleAreaHeight + (rowHeight - MIN_TOUCH_TARGET) / 2,
     width: FAVORITE_CLUSTER_WIDTH,
   }

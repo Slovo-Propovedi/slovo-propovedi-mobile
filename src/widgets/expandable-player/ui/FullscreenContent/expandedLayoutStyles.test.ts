@@ -71,18 +71,20 @@ describe('fullscreen artwork square', () => {
     }
     const narrow = getFullscreenArtworkFit(base)
     const wide = getFullscreenArtworkFit({ ...base, wide: true })
+    const composition = getWidePlayerComposition(1440)
 
     expect(narrow.layout).toBe('top')
     expect(narrow.size).toBe(FULLSCREEN_ARTWORK_MAX_WIDTH)
     expect(wide.size).toBe(WIDE_FULLSCREEN_ARTWORK_MAX)
-    expect(wide.left).toBe((1440 - WIDE_FULLSCREEN_ARTWORK_MAX) / 2)
-    expect(wide.centerX).toBe(720)
+    // Wide fit coordinates are composition-local; persistent painters add offsetX.
+    expect(wide.left).toBe((composition.width - WIDE_FULLSCREEN_ARTWORK_MAX) / 2)
+    expect(wide.centerX).toBe(composition.width / 2)
     const titledColumnWidth = getWideFullscreenColumnWidth(1440)
     // Native-wide (APP_MAX_CONTENT_WIDTH undefined) must still cap the slot row
     // at the centered dynamic column, while the narrow row keeps the full parent.
     expect(narrow.titleSlotLeft).toBe(32)
     expect(narrow.titleSlotWidth).toBe(1440 - 64 - FAVORITE_CLUSTER_WIDTH)
-    expect(wide.titleSlotLeft).toBe((1440 - titledColumnWidth) / 2)
+    expect(wide.titleSlotLeft).toBe((composition.width - titledColumnWidth) / 2)
     expect(wide.titleSlotWidth).toBe(titledColumnWidth - FAVORITE_CLUSTER_WIDTH)
   })
 
@@ -133,18 +135,42 @@ describe('fullscreen artwork square', () => {
       const panelWindowX = getWideQueuePanelWindowX(WINDOW_WIDTH, 1)
       const shiftX = getWideQueueContentShiftX(1, panelWidth)
       const shiftedRight = columnRight + shiftX
-      const shiftedArtworkRight = fit.left + fit.size + shiftX
+      const fitWindowLeft = fit.left + composition.offsetX
+      const shiftedArtworkRight = fitWindowLeft + fit.size + shiftX
       const artworkCap = getWideArtworkFitCap(WINDOW_WIDTH)
+      const geometry = {
+        barProgress: makeMutable(0),
+        contentWidthShared: makeMutable(WINDOW_WIDTH),
+        fontScaleShared: makeMutable(1),
+        forceWide: false,
+        fullScreenHeightShared: makeMutable(WINDOW_HEIGHT),
+        leftInsetShared: makeMutable(0),
+        nonTouch: false,
+        rightInsetShared: makeMutable(0),
+        screenWidthShared: makeMutable(WINDOW_WIDTH),
+        tabBarHeightShared: makeMutable(98),
+        topInsetShared: makeMutable(0),
+        wideBottomInsetShared: makeMutable(wideBottomInset),
+      }
+      const artworkFlight = getExpandArtworkFlightFromChannels(geometry)
+      const titleFlight = getExpandTitleFlightFromChannels(geometry)
 
-      expect(fit.titleSlotLeft).toBe(columnLeft)
+      // Fit/slot helpers are composition-local; persistent slots are window-absolute.
+      expect(fit.titleSlotLeft + composition.offsetX).toBe(columnLeft)
+      expect(artworkFlight.endCenterX).toBeCloseTo(fit.centerX + composition.offsetX, 6)
+      expect(fitWindowLeft).toBeGreaterThanOrEqual(composition.offsetX)
+      expect(artworkFlight.endCenterX).toBeCloseTo(fitWindowLeft + fit.size / 2, 6)
+      expect(titleFlight.fullRect.left).toBe(fit.titleSlotLeft + composition.offsetX)
+      expect(titleFlight.fullRect.width).toBe(fit.titleSlotWidth)
+      expect(favorites.left).toBe(titleFlight.fullRect.left + titleFlight.fullRect.width)
       expect(favorites.left).toBeGreaterThanOrEqual(columnLeft)
       expect(favorites.left + favorites.width).toBe(columnRight)
       expect(transport.contentLeft).toBe(columnLeft)
       expect(transport.contentWidth).toBe(columnWidth)
       expect(transport.contentLeft + transport.contentWidth).toBe(columnRight)
       // The whole composition (panel + shifted content) stays inside its frame.
-      expect(fit.left).toBeGreaterThanOrEqual(composition.offsetX)
-      expect(fit.left + fit.size).toBeLessThanOrEqual(compositionRight)
+      expect(fitWindowLeft).toBeGreaterThanOrEqual(composition.offsetX)
+      expect(fitWindowLeft + fit.size).toBeLessThanOrEqual(compositionRight)
       expect(columnLeft).toBeGreaterThanOrEqual(composition.offsetX)
       expect(columnRight).toBeLessThanOrEqual(compositionRight)
       expect(panelWindowX + panelWidth).toBeLessThanOrEqual(compositionRight)

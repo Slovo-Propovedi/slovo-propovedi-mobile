@@ -4,7 +4,10 @@ import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { usePillTuckDrivers } from '../../lib/usePillTuckDrivers'
-import { getWideQueuePanelWidth } from '../../lib/wideFullscreenPlayerLayout'
+import {
+  getWidePlayerComposition,
+  getWideQueuePanelWidth,
+} from '../../lib/wideFullscreenPlayerLayout'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
@@ -47,6 +50,7 @@ export const usePersistentCoverStyle = ({
   // Shared values only: driver objects carry the Reatom atom Worklets freezes.
   const { focusProgress, pillShift } = usePillTuckDrivers(tabBarHeight)
   const panelWidth = getWideQueuePanelWidth(windowWidth)
+  const wideOffsetX = isWide ? getWidePlayerComposition(windowWidth).offsetX : 0
   const middleArea = getFullscreenMiddleArea(
     { height: windowHeight, width: windowWidth },
     bottomPadding,
@@ -89,7 +93,7 @@ export const usePersistentCoverStyle = ({
     clipWindowStyle,
     frame: {
       height: fit.size,
-      left: fit.left,
+      left: fit.left + wideOffsetX,
       top: fit.top,
       width: fit.size,
     },

@@ -1,6 +1,7 @@
 import { MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { FULLSCREEN_TRACK_FONT_SIZE, getTrackTextHeight } from '../../lib/trackTextMetrics'
+import { getWidePlayerComposition } from '../../lib/wideFullscreenPlayerLayout'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
 import { type ExpandTitleRect } from './expandTitlePose'
 
@@ -55,10 +56,11 @@ export const getExpandTitleFullRect = ({
   })
   const height = getTrackTextHeight(FULLSCREEN_TRACK_FONT_SIZE, fontScale)
   const rowHeight = Math.max(height, MIN_TOUCH_TARGET)
+  const wideOffsetX = wide ? getWidePlayerComposition(screenWidth).offsetX : 0
 
   return {
     height,
-    left: fit.titleSlotLeft,
+    left: fit.titleSlotLeft + wideOffsetX,
     top: middleAreaHeight + (rowHeight - height) / 2,
     width: fit.titleSlotWidth,
   }
