@@ -177,4 +177,16 @@ describe('buildHistoryMenuActions', () => {
 
     expect(actions.some(action => action.text === REMOVE_FROM_SEARCH_HISTORY_TEXT)).toBe(false)
   })
+
+  test('tags playlist and history actions with their menu sections', () => {
+    const actions = buildHistoryMenuActions({
+      inHistory: true,
+      isCompleted: false,
+      onAddToPlaylist: jest.fn(),
+      playlist: mockPlaylist,
+      sermon: mockSermon,
+    })
+
+    expect(actions.map(action => action.section)).toEqual(['playlist', 'history', 'history'])
+  })
 })

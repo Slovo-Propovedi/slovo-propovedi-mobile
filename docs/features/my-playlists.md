@@ -155,11 +155,12 @@ reorder, персист принадлежности при toggle и CRUD-му�
 `isFavorite` из `myPlaylistsAtom` по `sermon.id` и зовёт
 `togglePlaylistSermon(ctx, FAVORITES_PLAYLIST.id, sermon, !isFavorite, { suppressPlayerReset: true })`:
 
-- **Пункт меню строки плейлиста** (`useFavoriteMenuAction`,
+- **Плитка меню строки плейлиста** (`useFavoriteMenuAction`,
   `src/pages/playlist/lib/useFavoriteMenuAction.ts`): на экране плейлиста сердечка в строке нет —
-  «Добавить в избранное» / «Удалить из избранного» стоит **первым** пунктом меню «⋯» (перед
-  кэш-пунктом, проп `leadingMenuActions`). Пункт строится на том же `useFavoriteSermon` со
-  снапшотом `sermon` строки.
+  избранное стоит **первой плиткой** primary-сетки меню «⋯» с подписью «Избранное» (иконка
+  `heart`/`heart-outline`, проп `leadingMenuActions` с `primaryLabel`; длинные подписи «Добавить
+  в избранное» / «Удалить из избранного» остаются в `text` пункта). Плитка строится на том же
+  `useFavoriteSermon` со снапшотом `sermon` строки.
 - **Сердечко строки** (`FavoriteSermonButton`, `entities/track-list`): в дефолтном варианте
   строки слева от «⋯» — выдача и «Недавние поиски» страницы поиска, история, офлайн и инлайн-список
   очереди плеера (экран плейлиста перешёл на пункт меню выше). Строка получает снапшот пропсом

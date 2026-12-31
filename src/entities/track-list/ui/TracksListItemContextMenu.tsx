@@ -1,21 +1,16 @@
 import { type ReactElement, type RefObject, useState } from 'react'
 import { type ViewInstance } from 'react-native'
 import { SermonShareModal } from 'shared/ui'
-import { type AnchorRect, MenuDropdown, type MenuItem } from 'shared/ui/menu'
+import { type AnchorRect, MenuDropdown } from 'shared/ui/menu'
 import { type TrackCacheVisualState } from './trackCacheState'
-import { type MenuActionItem } from './types'
-
-const SHARE_TEXT = 'Поделиться проповедью'
-
-interface CacheActionItem {
-  icon?: Extract<MenuItem, { iconFamily?: 'ionicons' }>['icon']
-  text: string
-}
+import { getCacheActionItem } from './trackMenuCacheAction'
+import { buildTrackMenuLayout } from './trackMenuLayout'
+import { type MenuActionItem, type MenuPrimaryActionItem } from './types'
 
 interface TracksListItemContextMenuProps {
   anchor: AnchorRect | null
   /**
-   * Onboarding target ids for the cache action row, keyed by toggle direction: the
+   * Onboarding target ids for the cache action, keyed by toggle direction: the
    * `add` id wraps it while the row is not cached, `remove` while it is.
    */
   cacheActionOnboardingTargetIds?: { add: string; remove: string }
@@ -25,36 +20,19 @@ interface TracksListItemContextMenuProps {
   /** Global sermon-caching setting; when off, the cache action is omitted. */
   isSermonCachingEnabled: boolean
   /** Actions rendered above the cache item (leading menu affordances). */
-  leadingMenuActions?: MenuItem[]
-  menuActions?: MenuItem[]
+  leadingMenuActions?: MenuActionItem[]
+  menuActions?: MenuActionItem[]
   onClose: () => void
   onToggleCache: () => void
   /** Wraps each rendered dropdown row (e.g. In an onboarding target). */
   renderMenuItem?: (row: ReactElement, item: MenuActionItem) => ReactElement
+  /** Wraps each rendered primary tile (e.g. In an onboarding target). */
+  renderPrimaryAction?: (tile: ReactElement, action: MenuPrimaryActionItem) => ReactElement
   /** TV: the ⋯ trigger that opened the menu, to refocus it after close. */
   returnFocusRef?: RefObject<null | ViewInstance>
-  /** Sermon snapshot enabling the share item; absent on rows without a sermon. */
+  /** Sermon snapshot enabling the share tile; absent on rows without a sermon. */
   shareSermon?: { id: string; title: string }
   visualState: TrackCacheVisualState
-}
-
-const CACHE_ACTION_ITEMS: Record<Exclude<TrackCacheVisualState, 'playing'>, CacheActionItem> = {
-  cached: { icon: 'cloud-offline-outline', text: 'Удалить из офлайн' },
-  cloud: { icon: 'cloud-download', text: 'Добавить в офлайн' },
-  downloading: { text: 'Остановить добавление в офлайн' },
-  queued: { text: 'Убрать из очереди' },
-}
-
-const getCacheActionItem = (
-  visualState: TrackCacheVisualState,
-  isCached: boolean,
-): CacheActionItem => {
-  // The resolver collapses a playing track to 'playing' regardless of cache
-  // status; the menu still needs the cached detail to pick add vs remove.
-  if (visualState === 'playing')
-    return isCached ? CACHE_ACTION_ITEMS.cached : CACHE_ACTION_ITEMS.cloud
-
-  return CACHE_ACTION_ITEMS[visualState]
 }
 
 export const TracksListItemContextMenu = ({
@@ -69,49 +47,42 @@ export const TracksListItemContextMenu = ({
   onClose,
   onToggleCache,
   renderMenuItem,
+  renderPrimaryAction,
   returnFocusRef,
   shareSermon,
   visualState,
 }: TracksListItemContextMenuProps) => {
-  const cacheAction = getCacheActionItem(visualState, isCached)
   const [isShareVisible, setShareVisible] = useState(false)
-  const cacheActionTargetId =
+  const cacheAction = getCacheActionItem(visualState, isCached)
+  const cacheActionOnboardingTargetId =
     cacheActionOnboardingTargetIds === undefined
       ? undefined
       : isCached
         ? cacheActionOnboardingTargetIds.remove
         : cacheActionOnboardingTargetIds.add
-  const shareItems: MenuActionItem[] = shareSermon
-    ? [{ icon: 'share-outline', onPress: () => setShareVisible(true), text: SHARE_TEXT }]
-    : []
-  // Caching off in settings: the cache action is meaningless, so the row menu
-  // keeps only its non-cache items.
-  const items: MenuActionItem[] = [
-    ...(leadingMenuActions ?? []),
-    ...(isSermonCachingEnabled
-      ? [
-          {
-            disabled: isCacheDisabled,
-            icon: cacheAction.icon,
-            onboardingTargetId: cacheActionTargetId,
-            onPress: onToggleCache,
-            text: cacheAction.text,
-          },
-        ]
-      : []),
-    ...(menuActions ?? []),
-    ...shareItems,
-  ]
+  const { groups, primaryActions } = buildTrackMenuLayout({
+    cacheAction,
+    cacheActionOnboardingTargetId,
+    isCacheDisabled,
+    isSermonCachingEnabled,
+    leadingMenuActions,
+    menuActions,
+    onShare: () => setShareVisible(true),
+    onToggleCache,
+    shareSermon,
+  })
 
   return (
     <>
       <MenuDropdown
-        items={items}
         anchor={anchor}
+        groups={groups}
         onClose={onClose}
         visible={isMenuOpen}
         renderItem={renderMenuItem}
+        primaryActions={primaryActions}
         returnFocusRef={returnFocusRef}
+        renderPrimaryAction={renderPrimaryAction}
       />
       {shareSermon && (
         <SermonShareModal

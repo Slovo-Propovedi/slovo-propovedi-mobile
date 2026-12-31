@@ -136,7 +136,7 @@ Guard проверяет `isOnlineAtom` (NetInfo) и `audioCacheService.isCached
 При `!isOnline` все действия «добавить в офлайн» недоступны (требуют интернета), а «удалить из офлайн» работает офлайн:
 
 - «Добавить все в офлайн» на экране плейлиста — `usePlaylistOfflineMenu` (`src/pages/playlist/lib/usePlaylistOfflineMenu.ts`): `isAddAllToOfflineDisabled` включает `!isOnline`;
-- «Добавить в офлайн» в контекстном меню строки трека — `useTrackItemCache.isCacheDisabled` (`src/entities/offline-cache/ui/useTrackItemCache.ts`) + no-op guard в `toggleCache`;
+- плитка «В офлайн» (кэш-действие) в контекстном меню строки трека — `useTrackItemCache.isCacheDisabled` (`src/entities/offline-cache/ui/useTrackItemCache.ts`) + no-op guard в `toggleCache`;
 - «Добавить в офлайн» в меню полноэкранного плеера — `PlayerMenuItems.isCacheDisabled` (`src/widgets/expandable-player/ui/PlayerMenu/PlayerMenuItems.tsx`).
 
 Подробнее — [audio-cache.md](./audio-cache.md) → «Офлайн: добавление в офлайн недоступно».

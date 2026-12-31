@@ -5,6 +5,7 @@ import { type SermonShape } from 'shared/model'
 
 const ADD_TO_FAVORITES_TEXT = 'Добавить в избранное'
 const REMOVE_FROM_FAVORITES_TEXT = 'Удалить из избранного'
+const FAVORITE_TILE_LABEL = 'Избранное'
 
 /**
  * Builds the playlist row's favorite toggle menu item.
@@ -28,6 +29,7 @@ export const useFavoriteMenuAction = (
       icon: isFavorite ? 'heart' : 'heart-outline',
       onboardingTargetId,
       onPress: toggleFavorite,
+      primaryLabel: FAVORITE_TILE_LABEL,
       text: isFavorite ? REMOVE_FROM_FAVORITES_TEXT : ADD_TO_FAVORITES_TEXT,
     }
   }, [isFavorite, onboardingTargetId, sermon, toggleFavorite])

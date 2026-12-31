@@ -2,6 +2,7 @@ import { memo, type ReactElement, useCallback, useMemo } from 'react'
 import { useTrackItemCache } from 'entities/offline-cache'
 import {
   type MenuActionItem,
+  type MenuPrimaryActionItem,
   type TrackListMenuControls,
   TracksListItem,
 } from 'entities/track-list'
@@ -29,6 +30,7 @@ export const PlaylistTrackItem = memo(
     isPlaying,
     onPress,
     renderMenuItem,
+    renderPrimaryAction,
     sermon,
     storedProgress,
     subtitle,
@@ -60,6 +62,7 @@ export const PlaylistTrackItem = memo(
     isPlaying: boolean
     onPress: (index: number) => void
     renderMenuItem?: (row: ReactElement, item: MenuActionItem) => ReactElement
+    renderPrimaryAction?: (tile: ReactElement, action: MenuPrimaryActionItem) => ReactElement
     sermon?: SermonShape
     storedProgress?: number
     subtitle?: string
@@ -93,6 +96,7 @@ export const PlaylistTrackItem = memo(
         audioUrl={audioUrl ?? undefined}
         backgroundColor={backgroundColor}
         isPlaying={currentAudioId === id}
+        renderPrimaryAction={renderPrimaryAction}
         menuKeyPriority={MENU_KEY_PRIORITY.pageRow}
         isAudioPlaying={currentAudioId === id && isPlaying}
         cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}

@@ -27,6 +27,7 @@ export const TracksListItemBase = ({
   renderFavoriteButton,
   renderMenuButton,
   renderMenuItem,
+  renderPrimaryAction,
   rowGutter,
   sermon,
   style,
@@ -110,6 +111,7 @@ export const TracksListItemBase = ({
         menuActions={menuActions}
         renderMenuItem={renderMenuItem}
         leadingMenuActions={leadingMenuActions}
+        renderPrimaryAction={renderPrimaryAction}
         cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}
       />
     </ListRowItem>

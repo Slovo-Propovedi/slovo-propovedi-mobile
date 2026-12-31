@@ -1,6 +1,10 @@
 import { type ReactElement, useCallback } from 'react'
 import { OnboardingTarget } from 'features/onboarding'
-import { type MenuActionItem, type TrackListMenuControls } from 'entities/track-list'
+import {
+  type MenuActionItem,
+  type MenuPrimaryActionItem,
+  type TrackListMenuControls,
+} from 'entities/track-list'
 import { PlaylistTrackItem } from './PlaylistTrackItem'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
@@ -19,14 +23,19 @@ const FIRST_ROW_CACHE_ACTION_TARGET_IDS = {
 // for every row, so one anchoring target covers the tour's card position.
 const ROW_FAVORITE_TARGET_ID = 'playlist.row-favorite'
 
+const wrapInTarget = (node: ReactElement, onboardingTargetId?: string) =>
+  onboardingTargetId === undefined ? (
+    node
+  ) : (
+    <OnboardingTarget id={onboardingTargetId}>{node}</OnboardingTarget>
+  )
+
 // Only menu actions carrying an onboarding target id are wrapped; the rest render
 // bare, so the tour spotlights just the first row's dropdown items.
 const renderMenuRow = (row: ReactElement, item: MenuActionItem) =>
-  item.onboardingTargetId === undefined ? (
-    row
-  ) : (
-    <OnboardingTarget id={item.onboardingTargetId}>{row}</OnboardingTarget>
-  )
+  wrapInTarget(row, item.onboardingTargetId)
+const renderMenuPrimaryAction = (tile: ReactElement, action: MenuPrimaryActionItem) =>
+  wrapInTarget(tile, action.onboardingTargetId)
 
 /**
  * Builds the stable FlatList renderer for the playlist's track rows.
@@ -87,6 +96,7 @@ export const usePlaylistItemRenderer = ({
           storedProgress={progressMap.get(item.id ?? '')}
           bindMenuOpener={index === 0 ? bindRowMenu : undefined}
           renderMenuItem={index === 0 ? renderMenuRow : undefined}
+          renderPrimaryAction={index === 0 ? renderMenuPrimaryAction : undefined}
           favoriteMenuOnboardingTargetId={index === 0 ? ROW_FAVORITE_TARGET_ID : undefined}
           cacheActionOnboardingTargetIds={
             index === 0 ? FIRST_ROW_CACHE_ACTION_TARGET_IDS : undefined

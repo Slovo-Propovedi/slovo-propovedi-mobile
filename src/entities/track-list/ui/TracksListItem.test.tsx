@@ -605,6 +605,12 @@ describe('<TracksListItem>', () => {
           expect(screen.getByTestId(CONTEXT_MENU_TEST_ID)).toBeTruthy()
         })
         expect(browserMenuEvent.preventDefault).toHaveBeenCalledTimes(1)
+        expect(mockLastMenuAnchor).toEqual({
+          height: MOCK_MEASURE_HEIGHT,
+          width: MOCK_MEASURE_WIDTH,
+          x: MOCK_MEASURE_WINDOW_X,
+          y: MOCK_MEASURE_WINDOW_Y,
+        })
       } finally {
         Platform.OS = ORIGINAL_PLATFORM
       }

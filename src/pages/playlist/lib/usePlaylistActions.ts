@@ -4,14 +4,16 @@ import { usePlayNewSermon } from 'entities/player'
 import { type PlaylistData, useIsLocalPlaylist } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData, toAudioPlayerData } from 'entities/sermon'
 import { type MenuActionItem } from 'entities/track-list'
-import { type MenuItem } from 'shared/ui/menu'
 
 const ADD_TO_PLAYLIST_TEXT = 'Добавить в плейлист'
 const REMOVE_FROM_PLAYLIST_TEXT = 'Удалить из плейлиста'
 
 // buildHistoryMenuActions pushes «Добавить в плейлист» first, so the removal
 // item slots right after it (or leads when the add item is absent).
-const insertAfterAddToPlaylist = (actions: MenuItem[], item: MenuItem): MenuItem[] => {
+const insertAfterAddToPlaylist = (
+  actions: MenuActionItem[],
+  item: MenuActionItem,
+): MenuActionItem[] => {
   const addIndex = actions.findIndex(action => action.text === ADD_TO_PLAYLIST_TEXT)
   const insertAt = addIndex === -1 ? 0 : addIndex + 1
   return [...actions.slice(0, insertAt), item, ...actions.slice(insertAt)]
@@ -78,6 +80,7 @@ export const usePlaylistActions = (
               icon: 'playlist-remove',
               iconFamily: 'material-community',
               onPress: () => onRemoveRequest(audio),
+              section: 'playlist',
               text: REMOVE_FROM_PLAYLIST_TEXT,
             })
           : actions

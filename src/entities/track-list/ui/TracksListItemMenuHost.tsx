@@ -1,4 +1,3 @@
-import { type MenuItem } from 'shared/ui/menu'
 import { type TrackCacheState } from './trackCacheState'
 import { TracksListItemContextMenu } from './TracksListItemContextMenu'
 import { type MenuActionItem, type TracksListItemProps } from './types'
@@ -8,13 +7,14 @@ import { type TrackListItemMenu } from './useTrackListItemMenu.types'
  * Context-menu host of one track row: binds the row's menu state and cache
  * snapshot to the shared dropdown.
  * @param props - Menu state, cache snapshot and row-level wrappers/actions.
- * @param props.cacheActionOnboardingTargetIds - Onboarding targets of the cache row.
+ * @param props.cacheActionOnboardingTargetIds - Onboarding targets of the cache action.
  * @param props.cacheState - Cache status snapshot of the row.
  * @param props.leadingMenuActions - Actions rendered above the cache item.
  * @param props.menu - Live dropdown state and handlers of the row.
  * @param props.menuActions - Custom context-menu actions.
  * @param props.renderMenuItem - Wraps each rendered dropdown row.
- * @param props.sermon - Sermon snapshot enabling the share item.
+ * @param props.renderPrimaryAction - Wraps each rendered primary tile.
+ * @param props.sermon - Sermon snapshot enabling the share action.
  */
 export const TracksListItemMenuHost = ({
   cacheActionOnboardingTargetIds,
@@ -23,14 +23,16 @@ export const TracksListItemMenuHost = ({
   menu,
   menuActions,
   renderMenuItem,
+  renderPrimaryAction,
   sermon,
 }: {
   cacheActionOnboardingTargetIds?: TracksListItemProps['cacheActionOnboardingTargetIds']
   cacheState: TrackCacheState
-  leadingMenuActions?: MenuItem[]
+  leadingMenuActions?: MenuActionItem[]
   menu: TrackListItemMenu
   menuActions?: MenuActionItem[]
   renderMenuItem?: TracksListItemProps['renderMenuItem']
+  renderPrimaryAction?: TracksListItemProps['renderPrimaryAction']
   sermon?: TracksListItemProps['sermon']
 }) => (
   <TracksListItemContextMenu
@@ -45,6 +47,7 @@ export const TracksListItemMenuHost = ({
     visualState={cacheState.visualState}
     onToggleCache={menu.handleToggleCache}
     leadingMenuActions={leadingMenuActions}
+    renderPrimaryAction={renderPrimaryAction}
     isCacheDisabled={cacheState.isCacheDisabled}
     isSermonCachingEnabled={cacheState.isSermonCachingEnabled}
     cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}

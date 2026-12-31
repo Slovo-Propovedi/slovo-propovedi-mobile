@@ -25,41 +25,46 @@ jest.mock('entities/offline-cache', () => ({
   })),
 }))
 
+let mockLeadingMenuActions: Array<{ primaryLabel?: string; text: string }> | undefined
+
 jest.mock('entities/track-list', () => {
   const { Pressable, Text, View } = jest.requireActual('react-native')
   return {
     TracksListItem: (props: {
       backgroundColor?: string
-      leadingMenuActions?: Array<{ onPress: () => void; text: string }>
+      leadingMenuActions?: Array<{ onPress: () => void; primaryLabel?: string; text: string }>
       listFocus?: unknown
       menuActions?: Array<{ text: string }>
       menuKeyPriority?: number
       progress?: number
       textColor?: string
       title: string
-    }) => (
-      <View testID='tracks-list-item'>
-        <Text>{props.title}</Text>
-        <Text>{`textColor:${props.textColor ?? 'none'}`}</Text>
-        <Text>{`backgroundColor:${props.backgroundColor ?? 'none'}`}</Text>
-        <Text>{`listFocus:${props.listFocus === undefined ? 'off' : 'on'}`}</Text>
-        <Text>{`menuKeyPriority:${props.menuKeyPriority ?? 'default'}`}</Text>
-        {props.leadingMenuActions?.map(action => (
-          <Pressable key={action.text} onPress={action.onPress}>
-            <Text>{action.text}</Text>
-          </Pressable>
-        ))}
-        {props.menuActions?.map(action => (
-          <Text key={action.text}>{action.text}</Text>
-        ))}
-        {props.progress != null && props.progress > 0 && (
-          <View
-            testID='progress-bar'
-            accessibilityLabel={`${Math.round(props.progress * 100)}% progress`}
-          />
-        )}
-      </View>
-    ),
+    }) => {
+      mockLeadingMenuActions = props.leadingMenuActions
+      return (
+        <View testID='tracks-list-item'>
+          <Text>{props.title}</Text>
+          <Text>{`textColor:${props.textColor ?? 'none'}`}</Text>
+          <Text>{`backgroundColor:${props.backgroundColor ?? 'none'}`}</Text>
+          <Text>{`listFocus:${props.listFocus === undefined ? 'off' : 'on'}`}</Text>
+          <Text>{`menuKeyPriority:${props.menuKeyPriority ?? 'default'}`}</Text>
+          {props.leadingMenuActions?.map(action => (
+            <Pressable key={action.text} onPress={action.onPress}>
+              <Text>{action.text}</Text>
+            </Pressable>
+          ))}
+          {props.menuActions?.map(action => (
+            <Text key={action.text}>{action.text}</Text>
+          ))}
+          {props.progress != null && props.progress > 0 && (
+            <View
+              testID='progress-bar'
+              accessibilityLabel={`${Math.round(props.progress * 100)}% progress`}
+            />
+          )}
+        </View>
+      )
+    },
   }
 })
 
@@ -185,6 +190,14 @@ describe('<PlaylistTrackItem>', () => {
     await renderItem({ sermon: SERMON })
 
     expect(screen.getByText(REMOVE_FROM_FAVORITES_TEXT)).toBeTruthy()
+  })
+
+  test('promotes the favorite item into the primary tile grid with a short label', async () => {
+    mockFavoriteState.isFavorite = false
+
+    await renderItem({ sermon: SERMON })
+
+    expect(mockLeadingMenuActions).toEqual([expect.objectContaining({ primaryLabel: 'Избранное' })])
   })
 
   test('pressing the favorite menu item toggles favorites with the row sermon snapshot', async () => {

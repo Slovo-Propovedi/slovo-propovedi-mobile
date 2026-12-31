@@ -8,4 +8,9 @@ export {
 export { TracksListItem } from './ui/TracksListItem'
 export { TracksListItemContextMenu } from './ui/TracksListItemContextMenu'
 export { TracksListSkeleton } from './ui/TracksListSkeleton'
-export type { MenuActionItem, TrackListMenuControls, TracksListItemProps } from './ui/types'
+export type {
+  MenuActionItem,
+  MenuPrimaryActionItem,
+  TrackListMenuControls,
+  TracksListItemProps,
+} from './ui/types'

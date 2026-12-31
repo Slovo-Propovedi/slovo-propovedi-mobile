@@ -5,9 +5,8 @@ import { useHistoryProgress } from 'entities/listening-history'
 import { useTrackItemCache } from 'entities/offline-cache'
 import { currentAudioAtom } from 'entities/player'
 import { type SermonData } from 'entities/sermon'
-import { TracksListItem } from 'entities/track-list'
+import { type MenuActionItem, TracksListItem } from 'entities/track-list'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
-import { type MenuItem } from 'shared/ui/menu'
 
 const ADD_TO_PLAYLIST_TEXT = 'Добавить в плейлист'
 
@@ -32,12 +31,13 @@ export const OfflineRow = memo(
 
     const handlePress = useCallback(() => onPress(item), [item, onPress])
 
-    const menuActions = useMemo<MenuItem[] | undefined>(() => {
+    const menuActions = useMemo<MenuActionItem[] | undefined>(() => {
       if (!onAddToPlaylist) return undefined
       return [
         {
           icon: 'add-circle',
           onPress: () => onAddToPlaylist(item.sermon),
+          section: 'playlist',
           text: ADD_TO_PLAYLIST_TEXT,
         },
       ]

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import { buildHistoryMenuActions, useHistorySermonIds } from 'entities/listening-history'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, toAudioPlayerData } from 'entities/sermon'
-import { type MenuItem } from 'shared/ui/menu'
+import { type MenuActionItem } from 'entities/track-list'
 
 /**
  * Builds per-row context-menu actions for the queue sheet.
@@ -18,7 +18,7 @@ export const useSheetMenuActions = (
   playlist: PlaylistData,
   progressMap: Map<string, number>,
   onAddToPlaylist?: (sermon: AudioPlayerData) => void,
-): ((itemId: string) => MenuItem[] | undefined) => {
+): ((itemId: string) => MenuActionItem[] | undefined) => {
   const historySermonIds = useHistorySermonIds()
   const sermonById = useMemo(
     () => new Map(playlist.sermons.map(sermon => [sermon.id, sermon] as const)),
@@ -28,11 +28,11 @@ export const useSheetMenuActions = (
   // progress) and would rebuild their menu actions every time. The cache is
   // cleared synchronously when any dependency changes, so stale entries never
   // leak into a render.
-  const actionsCacheRef = useRef(new Map<string, MenuItem[] | undefined>())
+  const actionsCacheRef = useRef(new Map<string, MenuActionItem[] | undefined>())
   const cacheDepsRef = useRef<readonly unknown[]>([])
 
   return useCallback(
-    (itemId: string): MenuItem[] | undefined => {
+    (itemId: string): MenuActionItem[] | undefined => {
       const deps: readonly unknown[] = [
         historySermonIds,
         onAddToPlaylist,

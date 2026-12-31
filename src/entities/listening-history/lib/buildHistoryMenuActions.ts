@@ -1,7 +1,7 @@
 import { type PlaylistData } from 'entities/playlist/@x/listening-history'
 import { type AudioPlayerData } from 'entities/sermon/@x/listening-history'
+import { type MenuActionItem } from 'entities/track-list/@x/listening-history'
 import { ctx } from 'shared/lib/reatom-ctx'
-import { type MenuItem } from 'shared/ui/menu'
 import { markSermonListenedAction } from './markSermonListened'
 import { removeHistoryEntryAction } from './removeHistoryEntry'
 
@@ -26,17 +26,18 @@ export const buildHistoryMenuActions = ({
   onRemoveFromSearchHistory,
   playlist,
   sermon,
-}: BuildHistoryMenuActionsParams): MenuItem[] => {
+}: BuildHistoryMenuActionsParams): MenuActionItem[] => {
   // Invariant: completion without a history entry is an impossible state by
   // design — only an in-history row can be marked completed.
   const completed = inHistory && isCompleted
 
-  const actions: MenuItem[] = []
+  const actions: MenuActionItem[] = []
 
   if (onAddToPlaylist)
     actions.push({
       icon: 'add-circle',
       onPress: () => onAddToPlaylist(sermon),
+      section: 'playlist',
       text: ADD_TO_PLAYLIST_TEXT,
     })
 
@@ -44,6 +45,7 @@ export const buildHistoryMenuActions = ({
     actions.push({
       icon: 'checkmark-done',
       onPress: () => void markSermonListenedAction(ctx, sermon, playlist),
+      section: 'history',
       text: 'Пометить прослушанной',
     })
 
@@ -51,6 +53,7 @@ export const buildHistoryMenuActions = ({
     actions.push({
       icon: 'time-outline',
       onPress: () => void removeHistoryEntryAction(ctx, sermon.id),
+      section: 'history',
       text: 'Удалить из истории',
     })
 
@@ -58,6 +61,7 @@ export const buildHistoryMenuActions = ({
     actions.push({
       icon: 'search-outline',
       onPress: onRemoveFromSearchHistory,
+      section: 'history',
       text: 'Удалить из истории поиска',
     })
 

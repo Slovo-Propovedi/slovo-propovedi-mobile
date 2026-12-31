@@ -2,12 +2,24 @@ import { type ReactElement } from 'react'
 import { type StyleProp, type ViewStyle } from 'react-native'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { type SermonShape } from 'shared/model'
-import { type MenuItem } from 'shared/ui/menu'
+import { type MenuItem, type MenuPrimaryAction } from 'shared/ui/menu'
 import { type TrackCacheState } from './trackCacheState'
 
 // A row-menu action that may carry the onboarding target id its dropdown row is
 // wrapped with — plain data, so the entity never imports features/onboarding.
-export type MenuActionItem = { onboardingTargetId?: string } & MenuItem
+export type MenuActionItem = {
+  onboardingTargetId?: string
+  /** Short label promoting the action into the primary tile grid. */
+  primaryLabel?: string
+  /** Section grouping actions into menu sections separated by dividers. */
+  section?: MenuSection
+} & MenuItem
+
+// A primary-grid tile that may carry the onboarding target id its wrapper needs.
+export type MenuPrimaryActionItem = { onboardingTargetId?: string } & MenuPrimaryAction
+
+// Logical sections of the row menu; actions of one section share a group.
+export type MenuSection = 'history' | 'playlist'
 
 // The dropdown's open/close controls handed to the owner, so a tour can drive the
 // live menu without the entity knowing about onboarding.
@@ -81,6 +93,8 @@ export interface TracksListItemProps {
   renderMenuButton?: (button: ReactElement) => ReactElement
   /** Wraps each rendered dropdown row (e.g. In an onboarding target); falls back to the bare row. */
   renderMenuItem?: (row: ReactElement, item: MenuActionItem) => ReactElement
+  /** Wraps each rendered primary tile (e.g. In an onboarding target); falls back to the bare tile. */
+  renderPrimaryAction?: (tile: ReactElement, action: MenuPrimaryActionItem) => ReactElement
   /** Horizontal row gutter overriding the default 12dp gutter (search aligns covers to the field magnifier). */
   rowGutter?: number
   /**
