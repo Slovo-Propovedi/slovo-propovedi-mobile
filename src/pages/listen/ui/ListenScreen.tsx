@@ -75,8 +75,9 @@ export const ListenScreen = () => {
           style={[styles.container, { backgroundColor: currentTheme.background }]}
         >
           <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-            {/* Top-right actions lead the DOM order: the natural Tab cycle
-                runs cluster → page top → content → tabbar → pill → wrap. */}
+            {/* Top-right actions lead the DOM order: the web Tab cycle orders
+                content → pill → back → tabbar → cluster (wide) or
+                content → pill → tabbar → back + cluster (compact). */}
             <WideTopActions>
               <ListenTopActions {...topActions} />
             </WideTopActions>

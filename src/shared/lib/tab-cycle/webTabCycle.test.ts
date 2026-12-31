@@ -495,8 +495,8 @@ describe('web natural Tab cycle', () => {
       'row-1',
       'mini-pill',
       'pill-button-1',
-      'tab-listen',
       'back',
+      'tab-listen',
       'tour',
       'share',
       'menu',
@@ -1283,7 +1283,7 @@ describe('web natural Tab cycle', () => {
     )
   })
 
-  test('wide page: transport layer stays out of screen stops and the cycle follows content → pill → tab → back → cluster', () => {
+  test('wide page: transport layer stays out of screen stops and the cycle follows content → pill → back → tab → cluster', () => {
     const env = setupCycle(
       [
         button('back', { 'aria-label': 'Назад' }),
@@ -1327,8 +1327,8 @@ describe('web natural Tab cycle', () => {
       'screen:section-1',
       'screen:card-1',
       'pill:pill-repeat',
-      'tabbar:tab-listen',
       'back:back',
+      'tabbar:tab-listen',
       'cluster:tour',
     ])
 
@@ -1337,8 +1337,8 @@ describe('web natural Tab cycle', () => {
       'section-1',
       'card-1',
       'pill-repeat',
-      'tab-listen',
       'back',
+      'tab-listen',
       'tour',
       'section-1',
     ])
@@ -2996,7 +2996,7 @@ describe('web natural Tab cycle', () => {
     expect(reverse).not.toContain('<body>')
   })
 
-  test('playlist-list wide: the canonical cycle orders pill → tab bar → back → tour and mirrors in reverse', () => {
+  test('playlist-list wide: the canonical cycle orders pill → back → tab bar → tour and mirrors in reverse', () => {
     const env = setupCycle(
       [
         button('back', { 'aria-label': 'Назад' }),
@@ -3020,8 +3020,8 @@ describe('web natural Tab cycle', () => {
     expect(resolveCyclePlan(env.root).stops.map(stop => stop.kind)).toEqual([
       'screen',
       'pill',
-      'tabbar',
       'back',
+      'tabbar',
       'cluster',
     ])
 
@@ -3036,8 +3036,8 @@ describe('web natural Tab cycle', () => {
       'row-1',
       'mini-pill',
       'pill-button-1',
-      'tab-listen',
       'back',
+      'tab-listen',
       'help',
       'row-1',
     ])
@@ -3052,8 +3052,8 @@ describe('web natural Tab cycle', () => {
     }
     expect(reverse).toEqual([
       'help',
-      'back',
       'tab-listen',
+      'back',
       'pill-button-1',
       'mini-pill',
       'row-1',

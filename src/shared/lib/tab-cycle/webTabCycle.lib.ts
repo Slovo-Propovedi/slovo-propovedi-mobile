@@ -75,8 +75,9 @@ const handleGroupTarget = (
 
 /**
  * Installs the web visual-scan Tab cycle: active-screen content in DOM order,
- * then the mini pill (island → member), the back arrow, the tab bar stop and
- * the post-tab-bar top-right cluster, wrapping back to the page top. The cycle
+ * then the mini pill (island → member) and the chrome stops — compact: tab bar
+ * then back + top-right cluster; wide: back → top tab bar → cluster —
+ * wrapping back to the page top. The cycle
  * resolves what is actually on the page, so optional regions (pill, back,
  * content list, cluster) simply drop their stops. While the fullscreen player
  * owns the screen its surface marker scopes the plan to the player's controls.

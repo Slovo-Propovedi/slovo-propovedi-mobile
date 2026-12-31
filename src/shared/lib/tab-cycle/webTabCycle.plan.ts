@@ -3,6 +3,7 @@ import { findTabCycleTabbables, firstRendered, focusablesIn, readQuery } from '.
 import {
   FULLSCREEN_PLAYER_SELECTOR,
   isMergedBottomBarMarked,
+  isWideTabbarMarked,
   PLAYER_TRANSPORT_ATTRIBUTE,
 } from './webTabCycle.markers'
 import { resolveMergedBottomLine } from './webTabCycle.merged'
@@ -49,6 +50,7 @@ const buildPageStops = (
   pillEntry: null | unknown,
   back: null | unknown,
   cluster: unknown[],
+  isWide: boolean,
 ): CycleStop[] => {
   const screenStops = screenNodes.map(node => ({ kind: 'screen' as const, node }))
   const tabbarStops = tabbarStop === null ? [] : [{ kind: 'tabbar' as const, node: tabbarStop }]
@@ -56,11 +58,16 @@ const buildPageStops = (
   const pillStops = pillStop === null ? [] : [{ kind: 'pill' as const, node: pillStop }]
   const backStops = back === null ? [] : [{ kind: 'back' as const, node: back }]
   const clusterStops = cluster.map(node => ({ kind: 'cluster' as const, node }))
-  // Canonical order: content → mini player → active tab → trailing back +
-  // top-right cluster. One-line visual alignment drives the order.
-  const trailingStops = sortStopsByVisualLeft([...backStops, ...clusterStops])
+  // Compact: content → pill → tab bar → back + cluster (visual left to right);
+  // wide: content → pill → back → tab bar → cluster (top row left to right).
+  const trailingStops = sortStopsByVisualLeft(
+    isWide ? clusterStops : [...backStops, ...clusterStops],
+  )
+  const leadingStops = isWide
+    ? [...screenStops, ...pillStops, ...backStops, ...tabbarStops]
+    : [...screenStops, ...pillStops, ...tabbarStops]
 
-  return [...screenStops, ...pillStops, ...tabbarStops, ...trailingStops]
+  return [...leadingStops, ...trailingStops]
 }
 
 const buildMergedStops = (
@@ -76,14 +83,11 @@ const buildMergedStops = (
 ]
 
 /**
- * Resolves the page's visual Tab cycle: the expanded fullscreen player's
- * controls when it owns the screen, otherwise active-screen content in DOM
- * order, then the mini pill, the back arrow, the tab bar stop and the
- * post-tab-bar top-right cluster. In the compact merged bottom line the tab
- * circle, mini player and search stop are ordered by their visual x positions
- * (left to right) with the search circle as its own stop. Missing optional
- * regions simply drop their stop; the plan never depends on a content region
- * being present.
+ * Resolves the page's visual Tab cycle: the expanded fullscreen player's own
+ * controls when it owns the screen, otherwise active-screen content, the mini
+ * pill and the chrome — compact: tab bar → back + cluster; wide: back → tab
+ * bar → cluster. The merged bottom line keeps its rect.left visual order and
+ * missing optional regions simply drop their stop.
  * @param root - App root to query.
  * @returns The ordered stops and their component nodes.
  */
@@ -96,6 +100,7 @@ export const resolveCyclePlan = (root: unknown): CyclePlan => {
   const pillStop = resolvePillStop(pill, pillEntry)
   const back = firstRendered(root, BACK_BUTTON_SELECTOR)
   const cluster = findTabCycleClusterControls(root)
+  const isWide = isWideTabbarMarked(tabbar)
   const merged = isMergedBottomBarMarked(tabbar) ? resolveMergedBottomLine(tabbar, pillStop) : null
   const tabbarStop = merged === null ? findStandardTabbarStop(tabbar) : merged.tabbarStop
   // The pill group spans the scoped persistent-transport layer: its roving
@@ -108,7 +113,7 @@ export const resolveCyclePlan = (root: unknown): CyclePlan => {
   const screenNodes = buildScreenNodes(findTabCycleTabbables(root), excluded)
   const stops =
     merged === null
-      ? buildPageStops(screenNodes, tabbarStop, pill, pillEntry, back, cluster)
+      ? buildPageStops(screenNodes, tabbarStop, pill, pillEntry, back, cluster, isWide)
       : buildMergedStops(screenNodes, merged.bottomStops, back, cluster)
 
   return {
