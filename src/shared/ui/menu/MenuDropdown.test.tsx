@@ -4,7 +4,8 @@ import { type TestInstance } from 'test-renderer'
 import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
-import { MenuDropdown, type MenuItem } from './MenuDropdown'
+import { MenuDropdown } from './MenuDropdown'
+import { type MenuItem } from './menuTypes'
 
 const mockIoniconsSpy = jest.fn()
 
@@ -76,6 +77,16 @@ describe('<MenuDropdown>', () => {
     await renderMenu({ items: [{ icon: 'trash-outline', onPress: jest.fn(), text: 'Пункт' }] })
 
     expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'trash-outline' }))
+  })
+
+  test('accepts grouped items and primary actions alongside flat items', async () => {
+    await renderMenu({
+      groups: [[{ onPress: jest.fn(), subtitle: 'Подпись', text: 'Группа' }]],
+      items: [{ onPress: jest.fn(), text: 'Пункт' }],
+      primaryActions: [{ icon: 'share-outline', label: 'Поделиться', onPress: jest.fn() }],
+    })
+
+    expect(screen.getByText('Пункт')).toBeTruthy()
   })
 
   test('item press fires onPress and closes the menu', async () => {

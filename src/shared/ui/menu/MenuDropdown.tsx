@@ -1,31 +1,11 @@
-import { type Ionicons, type MaterialCommunityIcons } from '@expo/vector-icons'
-import { type ComponentProps, Fragment, type ReactElement, type RefObject } from 'react'
+import { Fragment, type ReactElement, type RefObject } from 'react'
 import { StyleSheet, type ViewInstance } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { RADIUSES } from '../theme/themed'
 import { AnchoredDropdown } from './AnchoredDropdown'
 import { type AnchorRect } from './anchorRect'
 import { MenuDropdownItem } from './MenuDropdownItem'
-
-export type MenuItem = IoniconMenuItem | MaterialMenuItem
-
-// Family-discriminated so a Material Community glyph name never leaks into the
-// Ionicons branch (and vice versa).
-interface IoniconMenuItem extends MenuItemBase {
-  icon?: ComponentProps<typeof Ionicons>['name']
-  iconFamily?: 'ionicons'
-}
-
-interface MaterialMenuItem extends MenuItemBase {
-  icon: ComponentProps<typeof MaterialCommunityIcons>['name']
-  iconFamily: 'material-community'
-}
-
-interface MenuItemBase {
-  disabled?: boolean
-  onPress: () => void
-  text: string
-}
+import { type MenuDropdownModel, type MenuItem } from './menuTypes'
 
 const MENU_MIN_WIDTH = 180
 
@@ -38,10 +18,10 @@ export const MenuDropdown = ({
   renderItem,
   returnFocusRef,
   visible,
-}: {
+}: MenuDropdownModel & {
   anchor: AnchorRect | null
   anchorRef?: RefObject<null | ViewInstance>
-  items: ReadonlyArray<MenuItem>
+  items?: ReadonlyArray<MenuItem>
   onClose: () => void
   /** Side of the anchor the menu prefers to open on; defaults to `above`. */
   placement?: 'above' | 'below'
@@ -64,7 +44,7 @@ export const MenuDropdown = ({
       returnFocusRef={returnFocusRef}
       menuStyle={[styles.menu, { backgroundColor: currentTheme.surface }]}
     >
-      {items.map((item, index) => {
+      {(items ?? []).map((item, index) => {
         const row = <MenuDropdownItem item={item} onClose={onClose} theme={currentTheme} />
         return (
           <Fragment key={`${item.text}-${index}`}>

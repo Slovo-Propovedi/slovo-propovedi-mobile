@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text } from 'react-native'
 import { PressableButton } from '../pressable-button/PressableButton'
 import { FONT_SIZES, INDENTS } from '../theme/themed'
 import { type ThemeColors } from '../theme/types'
-import { type MenuItem } from './MenuDropdown'
+import { type MenuItem } from './menuTypes'
 
 const ICON_SIZE = 18
 const ICON_MARGIN_RIGHT = 8
