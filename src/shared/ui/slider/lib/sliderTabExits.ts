@@ -39,8 +39,9 @@ export const exitSliderRegionBackward = (root: unknown = readAppRoot()): boolean
 
 /**
  * Web forward Tab exit: moves focus to the next page-cycle stop after the
- * slider region (the mini pill stop when the page has one, else the active
- * tab-bar stop, which follows it). Falls back to the raw adjacent
+ * slider region (the mini pill stop when the page has one; compact then
+ * reaches the tab-bar stop, on wide the stop after the pill is the back
+ * button, then the tab bar). Falls back to the raw adjacent
  * tab stop outside the last slider root when the plan has no slider stops.
  * Returns true when the key must be consumed; false only when the next natural
  * tabbable is already outside the region.

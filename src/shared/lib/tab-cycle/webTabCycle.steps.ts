@@ -73,9 +73,9 @@ const isListStopNode = (node: unknown): boolean => {
 }
 
 /**
- * Web Tab exit of a roving list: jumps to the cycle stop right after or before
- * the list's own stop so the remaining rows are skipped and the page order
- * (pill → tab bar → back → cluster → wrap) holds.
+ * Web Tab exit of a roving list: jumps past the list's stop so rows are
+ * skipped and the page order holds (compact: pill → tab bar → back → cluster;
+ * on wide the stop after the pill is the back button, then tab bar → cluster).
  * @param root - Page root the plan is resolved from.
  * @param container - List wrapper element whose rows are skipped.
  * @param shift - True for Shift+Tab (backward exit).
