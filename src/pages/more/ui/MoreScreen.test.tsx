@@ -1,12 +1,13 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
-import { Platform, StyleSheet, Text, type ViewInstance } from 'react-native'
+import { BackHandler, Platform, StyleSheet, Text, type ViewInstance } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { authStatusAtom, authUserAtom, restoreSession } from 'entities/auth'
 import { authMocks } from 'shared/api/generated'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { useFocusTarget } from 'shared/lib/list-navigation'
+import { ctx as appCtx } from 'shared/lib/reatom-ctx'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { FocusChainProbe } from 'shared/lib/testing/FocusChainProbe'
 import { renderWithProviders } from 'shared/mocks'
@@ -545,26 +546,32 @@ describe('<MoreScreen> web roving menu', () => {
 
 describe('<MoreScreen> Android D-pad menu gate', () => {
   let restorePlatform: ReturnType<typeof jest.replaceProperty>
+  let backSpy: jest.SpyInstance
 
   beforeEach(() => {
     mockFindNodeHandle.mockReset()
     mockFindNodeHandle.mockImplementation(findAndroidTag)
     restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    backSpy = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation(() => ({ remove: jest.fn() }) as never)
   })
 
   afterEach(() => {
+    backSpy.mockRestore()
     restorePlatform.restore()
     mockFindNodeHandle.mockReset()
     mockFindNodeHandle.mockImplementation(() => null)
   })
 
-  const renderMoreWithProbes = async () =>
+  const renderMoreWithProbes = async (options?: { ctx?: ReturnType<typeof createCtx> }) =>
     renderWithProviders(
       <>
         <FocusChainProbe slot='miniPill' node={{ id: MINI_PILL_TAG } as unknown as ViewInstance} />
         <MoreScreen />
         <PageListTargetProbe />
       </>,
+      options,
     )
 
   const findMenuGate = () =>
@@ -586,6 +593,21 @@ describe('<MoreScreen> Android D-pad menu gate', () => {
     if (!gate) throw new Error('menu gate was not rendered')
     await fireEvent(gate as never, 'pressIn')
     await fireEvent(gate as never, 'pressOut')
+  }
+
+  const pressHardwareBack = async () => {
+    const registrations = backSpy.mock.calls.filter(
+      ([event]: [string]) => event === 'hardwareBackPress',
+    )
+    const handler = registrations[registrations.length - 1]?.[1] as (() => boolean) | undefined
+    if (!handler) throw new Error('hardware Back listener was not registered')
+
+    let handled = false
+    await act(async () => {
+      handled = handler()
+    })
+
+    return handled
   }
 
   test('keeps the menu rows unfocusable until the container is entered, then opens them', async () => {
@@ -634,5 +656,40 @@ describe('<MoreScreen> Android D-pad menu gate', () => {
     const { getByTestId } = await renderMoreWithProbes()
 
     expect(getByTestId(PAGE_LIST_PROBE_ID)).toHaveTextContent(String(MENU_CONTAINER_TAG))
+  })
+
+  test('exits the entered menu list on hardware Back and restores the container', async () => {
+    await renderMoreWithProbes({ ctx: appCtx })
+    await enterMenu()
+
+    expect(getMenuRow('Офлайн').props.focusable).toBe(true)
+
+    const handled = await pressHardwareBack()
+
+    expect(handled).toBe(true)
+    expect(findMenuGate()?.props.focusable).toBe(true)
+    expect(findMenuGate()?.props.hasTVPreferredFocus).toBe(true)
+    expect(getMenuRow('Офлайн').props.focusable).toBe(false)
+  })
+
+  test('shows the TV hint chip for the closed and entered menu states', async () => {
+    const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    try {
+      await renderMoreWithProbes()
+      await act(async () => {
+        findMenuGate()?.props.onFocus?.()
+      })
+
+      expect(screen.getByText('Ок')).toBeTruthy()
+      expect(screen.getByText('открыть')).toBeTruthy()
+
+      await enterMenu()
+
+      expect(screen.getByText('Назад')).toBeTruthy()
+      expect(screen.getByText('выйти')).toBeTruthy()
+      expect(screen.queryByText('Ок')).toBeNull()
+    } finally {
+      restoreIsTV.mockRestore()
+    }
   })
 })

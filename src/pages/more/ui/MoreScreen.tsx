@@ -20,6 +20,7 @@ import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { useMoreMenuFocus } from '../lib/useMoreMenuFocus'
 import { AdminPanelButton } from './AdminPanelButton'
+import { MoreMenuHintChip } from './MoreMenuHintChip'
 import { MoreMenuSettingsItem } from './MoreMenuSettingsItem'
 import { styles } from './styles'
 
@@ -35,7 +36,7 @@ export const MoreScreen = () => {
   const [user] = useAtom(authUserAtom)
   const tourScrollableRef = useTourScrollable()
   const scrollThumbRef = useThemedScrollThumbRef(tourScrollableRef)
-  const { containerProps, getRowFocus } = useMoreMenuFocus(MENU_ITEM_COUNT)
+  const { containerProps, getRowFocus, listFocusModel } = useMoreMenuFocus(MENU_ITEM_COUNT)
   const registerPageAction = useFocusTargetRegistration('pageAction')
   const pageActionRef = useCallback(
     (node: null | ViewInstance) => registerPageAction(Platform.OS === 'web' ? node : null),
@@ -112,6 +113,7 @@ export const MoreScreen = () => {
                     onPress={() => router.push('/share')}
                   />
                 </OnboardingTarget>
+                <MoreMenuHintChip model={listFocusModel} />
               </ListFocusContainer>
             </ScrollView>
             <WideTopActions>
