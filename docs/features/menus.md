@@ -1,0 +1,113 @@
+# Меню (dropdown)
+
+**Слой:** `shared/ui/menu`, `shared/lib/arrow-group` (`menuArrowFocus.lib.ts`), потребители в `entities/track-list`, `pages/*`, `widgets/expandable-player`
+**Статус:** готов (веб- и тач-поведение проверено в тестах; визуальная проверка на дев-сервере и ТВ-смоук — в [`debt.md`](../debt.md) → «Меню (dropdown)»)
+
+Единое ядро выпадающих меню приложения: контекстное меню строки трека, меню в шапках (плейлист, офлайн, история, настройки, админка), меню плеера и широкой мини-пилюли. Редизайн в стиле iOS Music: плитки быстрых действий (primary-сетка), секции с подзаголовками и inset-разделителями, пружинное открытие от якоря, схлопывание при закрытии и «желейный» rubber-band drag у меню, помещающихся без внутреннего скролла. На TV анимации и жесты отключены — меню появляется и исчезает мгновенно, фокус ведёт нативный движок.
+
+## Карта ядра
+
+| Файл (`src/shared/ui/menu/`) | Роль |
+| --- | --- |
+| `AnchoredDropdown.tsx` | Примитив-портал: измерение якоря (`measureInWindow`), пересчёт позиции при ресайзе/`tick`, сборка геометрии, presence, анимаций, Escape (web) и TV-фокуса |
+| `AnchoredDropdown.types.ts` | Пропсы примитива (`anchor`, `anchorRef`, `placement`, `gap`, `gridItemCount`, `returnFocusRef`, `menuStyle`) |
+| `AnchoredDropdownContent.tsx` | Хром `Modal`: прозрачный `Modal`, `GestureHandlerRootView` (вне TV), `MenuBackdrop` и анимированная поверхность; на TV без gesture-root и pan-жеста |
+| `AnchoredMenuSurface.tsx` | Абсолютно позиционированная `Animated.View`-поверхность: `onLayout`-замер, arrow-focus пропсы, `GestureDetector` или `MenuFocusTrap`, сброс `FocusRingSurfaceProvider` на тему |
+| `MenuBackdrop.tsx` | Прессуемый фон (закрытие, `hapticLight` на press-in) и анимированный dim-слой затемнения |
+| `MenuDropdown.tsx` | Рендер модели меню поверх примитива (`placement='above'` по умолчанию, `minWidth: 180`, стиль поверхности: радиус 22, тень, `elevation`) |
+| `MenuDropdownContent.tsx` | Раскладка: закреплённая `MenuPrimaryGrid` сверху + `ScrollView` групп строк с `MenuGroupDivider` между группами; плоский `items` — одна ведущая группа |
+| `MenuDropdownItem.tsx` | Строка меню: колонка иконки, заголовок, опциональный `subtitle`; на web `role='menuitem'` |
+| `MenuPrimaryGrid.tsx`, `MenuPrimaryActionTile.tsx` | Сетка до 3 плиток в ряд (лишние отбрасываются) с иконкой над подписью; плитка — `PressableButton` с `role='menuitem'` на web |
+| `MenuGroupDivider.tsx` | Hairline-разделитель со сдвигом 52 (выровнен с заголовками строк) |
+| `menuTypes.ts` | `MenuDropdownModel`, `MenuItem`, `MenuPrimaryAction` (иконки разветвлены по семейству: `ionicons` vs `material-community`) |
+| `computeMenuPosition.ts` | Чистая геометрия: `computeMenuPosition` (выше/ниже, клампы в окно с зазором `gap`) и `getMenuMaxHeight` (`height − 2*gap`) |
+| `computeMenuAnimation.ts` | Чистые формулы worklet'ов: `computeEntranceTransform`, `computeMenuPivot`, `computeJelly`, `rubberBandOffset` |
+| `useMenuPivot.ts` | Пивот входа от центра якоря к центру меню |
+| `useMenuAnimations.ts`, `useMenuAnimatedStyles.ts`, `runMenuClose.ts` | Модель анимаций одной поверхности (вход/выход/затемнение/drag/jelly) и композиция `useAnimatedStyle` |
+| `useMenuPresence.ts` | Фазы жизни `'open' \| 'closing' \| null` и одноразовый запуск выхода с guard'ом от повторного закрытия |
+| `createMenuPanGesture.ts`, `useMenuPanGesture.ts` | Вертикальный pan-жест с rubber-band и jelly (только у меню без внутреннего скролла и не на TV) |
+| `menuViewport.ts`, `useViewportSync.ts` | Web: поправка visual → layout вьюпорта (WebKit) и подписка на `visualViewport`/`resize`, пока меню открыто |
+| `useTvMenuFocus.ts`, `MenuFocusTrap.tsx` | TV: одноразовый `hasTVPreferredFocus` после первого ненулевого layout, `TVFocusGuideView` с `autoFocus` и всеми `trapFocus*`, возврат фокуса на триггер при закрытии |
+| `menuConstants.ts` | Константы: радиус 22, стартовый масштаб 0.2, затемнение 0.25, тайминги, лимит 3 плитки |
+| `anchoredDropdownStyles.ts`, `anchorRect.ts` | Стили хрома портала и тип `AnchorRect` |
+
+Публичный API слайса (`index.ts`): `AnchoredDropdown`, `MenuDropdown`, `computeMenuPosition`, `MENU_CORNER_RADIUS`, `useMenuAnimations`, `useMenuPresence` и типы `AnchorRect`, `MenuItem`, `MenuDropdownModel`, `MenuPrimaryAction`.
+
+## Модель данных
+
+`MenuDropdown` принимает либо `groups` (массив секций), либо легаси-`items` (рендерится как одна ведущая группа), плюс `primaryActions` — до трёх плиток быстрых действий. Иконка выбирается семейством (`iconFamily`): по умолчанию `ionicons`, для `material-community` семейство обязательно — типы не дают перепутать имена глифов.
+
+```ts
+import { MenuDropdown, type MenuDropdownModel } from 'shared/ui/menu'
+
+const menu: MenuDropdownModel = {
+  primaryActions: [
+    { icon: 'heart-outline', label: 'Избранное', onPress: toggleFavorite },
+    { icon: 'share-outline', label: 'Поделиться', onPress: openShare },
+    { icon: 'cloud-download-outline', label: 'В офлайн', onPress: toggleCache },
+  ],
+  groups: [
+    [{ icon: 'add-outline', text: 'Добавить в плейлист', onPress: addToPlaylist }],
+    [
+      {
+        icon: 'time-outline',
+        onPress: openHistory,
+        subtitle: 'Последние прослушивания',
+        text: 'История прослушивания',
+      },
+    ],
+  ],
+}
+
+<MenuDropdown anchor={anchor} visible={visible} onClose={close} {...menu} />
+```
+
+- Плиток в сетке максимум `MENU_MAX_PRIMARY_ACTIONS` (3): лишние `primaryActions` отбрасываются при рендере, а сборщики раскладки (например, `trackMenuLayout.ts`) сами переносят переполнение в строки.
+- `renderItem` / `renderPrimaryAction` — опциональные обёртки строки/плитки (онбординг-таргеты: `OnboardingTarget`). Обёртка не должна ломать `flex: 1` у плитки — см. [`debt.md`](../debt.md) → «Меню (dropdown)».
+- Деструктивные пункты не красятся в красный: все пункты используют общий `theme.text` (см. [`decisions.md`](../decisions.md) → «Other fixed decisions»).
+- `MenuDropdownItem` после `onPress` вызывает `onClose`; disabled-пункты не вызывают действие и получают `opacity: 0.5`.
+
+## Позиционирование и максимальная высота
+
+- Якорь измеряется `measureInWindow` и пересчитывается при ресайзе/`tick`, пока меню открыто (`anchorRef`). Web-специфика (viewport-fixed `Modal`, visual/layout-вьюпорт WebKit, `getMenuViewport`) — в [`web.md`](./web.md) → «Позиционирование меню (дропдауны) на web».
+- `computeMenuPosition(anchor, menuSize, windowSize, gap, placement)` — чистая функция: предпочитает сторону `placement` (`above` по умолчанию, `below` у кнопок верхних шапок), перекидывает на другую, если не помещается, и клампит `top`/`right` так, чтобы меню с зазором `gap` (4 px) не выходило за вьюпорт.
+- `getMenuMaxHeight(viewport, gap)` = `height − 2*gap` ограничивает `maxHeight` поверхности: длинные меню прокручиваются внутренним `ScrollView` (стиль `flexShrink: 1`, не `flex: 1` — контейнер auto-height), а сетка primary-действий остаётся закреплённой сверху и не скроллится.
+- Пока высота не измерена, поверхность имеет `opacity: 0` и `pointerEvents='none'` (`isMeasured`/`isOpen`); на TV в этот момент к `Animated.View` не применяется анимированный стиль, чтобы не перебить гейт.
+
+## Анимации (Reanimated)
+
+Одна поверхность меню = `scale` / `opacity` / `dimOpacity` + drag-значения (`dragY`, `jellyScaleX/Y`, `jellyRadius`). Worklet-формулы живут в `computeMenuAnimation.ts` и покрыты юнит-тестами.
+
+- **Вход:** после первого ненулевого `onLayout` (`menuHeight > 0`, `hasOpened`-guard) — `scale` 0.2 → 1 через `withSpring({ damping: 24, stiffness: 350 })`, `opacity` 0 → 1 за 160 мс, `dimOpacity` 0 → 0.25 за 150 мс. Пивот у якоря реализован сдвигом `translate = (1 − scale) × (anchorCenter − menuCenter)` (`computeEntranceTransform`/`computeMenuPivot`) — без `transformOrigin`, поэтому натив и web дают одинаковый transform.
+- **Выход:** `runMenuClose` схлопывает `scale`/`opacity` к 0.2/0 через `withTiming(220, Easing.in(Easing.ease))`, затемнение гаснет за 150 мс; размонтирование — по `finished`-колбэку анимации `opacity` через `scheduleOnRN` (не синхронный вызов JS из worklet'а). Прерывание (`finished=false`) не вызывает `done`.
+- **Фазы жизни:** `useMenuPresence` держит `'open' | 'closing' | null`; `requestClose` срабатывает только в `'open'`, все close-триггеры (фон, web Escape, аппаратный Back/`Modal.onRequestClose`, повторный `onClose`) во время `'closing'` игнорируются — второй анимации и повторного открытия нет.
+- **Jelly rubber-band:** pan-жест (`Gesture.Pan`, `activeOffsetY ±15`, `failOffsetX ±15`) существует только когда `!isTV && menuHeight < viewportHeight − 2*gap` — меню помещается без внутреннего скролла. Внутри свободного пространства до края (`upLimit`/`downLimit`) палец ведёт меню 1:1; за краем — `rubberBandOffset` (30 % перебора, максимум +60 px), деформация `computeJelly`: прогресс `clamp(overDrag/60, 0, 1)`, `scaleX = 1 − 0.08p`, `scaleY = 1 + 0.08p`, радиус `22 × (1 + 0.5p)`. Отпускание возвращает всё пружиной (`damping: 20, stiffness: 220`).
+- **Длинные меню** (переполнение по `maxHeight`) получают нативный внутренний скролл вместо drag/jelly — pan/scroll-конкуренции нет (долг — [`debt.md`](../debt.md) → «Меню (dropdown)», jelly-over-scroll).
+- **TV:** анимации отключены (значения покоятся на полном масштабе/непрозрачности, затемнение сразу 0.25), закрытие синхронное, pan-жест не монтируется, `GestureHandlerRootView` не оборачивает `Modal`.
+
+## Фокус и навигация
+
+- **Web-клавиатура:** `useMenuArrowFocus` (`shared/lib/arrow-group`) вешает roving-модель на пункты меню; при клавиатурной модальности открытие фокусирует первый `menuitem`, открытие тапом/кликом — нет. `←`/`→` ровят внутри сетки primary-действий с заворотом, `↑`/`↓` мостят сетку ↔ секции (`menuArrowFocus.lib.ts`); `Tab` выходит из меню, `role='menu'`/`role='menuitem'`. Подробности — [`tv-navigation.md`](./tv-navigation.md) → «Группы стрелок и меню».
+- **TV:** `MenuFocusTrap` (`TVFocusGuideView` с `autoFocus` и всеми `trapFocus*`) удерживает фокус внутри меню; одноразовый `hasTVPreferredFocus` взводится после первого ненулевого layout (`useTvMenuFocus`), закрытие возвращает фокус на триггер через `returnFocusRef` (`requestNativeFocus`). Сетка плиток и строки обходятся нативным пространственным `FocusFinder` (явных `nextFocus*`-тегов у пунктов меню нет). Полное описание TV-фокуса меню — [`tv-navigation.md`](./tv-navigation.md) → «Фокус меню на TV»; смоук 2D-сетки на устройстве — [`debt.md`](../debt.md) → «Меню (dropdown)».
+- **Возврат фокуса на web** после закрытия меню, открытого с клавиатуры, не реализован (фокус падает на `body`) — также в [`debt.md`](../debt.md) → «Меню (dropdown)».
+- **Web Escape:** `AnchoredDropdown` регистрирует слой в общем стеке `shared/lib/escape-key` (`useEscapeKey`, только web, пока меню открыто). Backdrop'ы меню `tabIndex={-1}`/`focusable={false}` и в Tab-цикл не входят (см. [`web.md`](./web.md)).
+
+## Потребители
+
+| Потребитель | Что открывает |
+| --- | --- |
+| `src/entities/track-list/ui/TracksListItemContextMenu.tsx` (раскладка — `trackMenuLayout.ts`) | Контекстное меню строки трека (долгий тап / правый клик на десктоп-вебе / `MENU` на TV): сетка «Избранное / Поделиться / В офлайн», секции с подзаголовками, модалка «Поделиться» |
+| `src/pages/playlist/ui/PlaylistHeaderMenuDropdown.tsx` | Меню шапки плейлиста: группы пунктов, строки с `OnboardingTarget` для тура |
+| `src/pages/offline/ui/OfflineHeaderMenu.tsx` | Меню офлайн-библиотеки: «Воспроизвести всё», очистка кэша (с подтверждением) |
+| `src/pages/history/ui/HistoryHeaderMenuDropdown.tsx` | Меню истории: «Очистить историю» (легаси-`items`) |
+| `src/pages/settings/ui/SettingsHeaderMenu.tsx` | Меню шапки настроек: вход/выход администратора (легаси-`items`) |
+| `src/pages/admin-home/ui/AdminHomeUserMenu.tsx` | Меню пользователя админки: «Выйти из аккаунта», `placement='below'` |
+| `src/pages/admin-playlist-detail/ui/PlaylistSermonsMenu.tsx` | Меню проповедей плейлиста в админке: «Установить обложки из плейлиста» |
+| `src/widgets/expandable-player/ui/PlayerMenu/PlayerMenuSheet.tsx` | `PlayerMenu` (полноэкранный плеер и anchored-вариант): переиспользует `useMenuAnimations`/`useMenuPresence`/`computeMenuPosition` без `Modal` (абсолютное позиционирование в контейнере плеера, см. [`web.md`](./web.md)) |
+| `src/widgets/expandable-player/ui/ExpandablePlayer/MiniPlayerMenuAnchor.tsx` | ⋯ широкой мини-пилюли: `PlayerMenu` внутри `AnchoredDropdown` |
+
+## Долги и решения
+
+- Долги меню: [`debt.md`](../debt.md) → «Меню (dropdown)» — jelly только без внутреннего скролла, ТВ-смоук 2D-сетки, возврат фокуса на web, визуальная проверка равной ширины плиток primary-сетки и вёрстки длинных меню на дев-сервере.
+- Решения: [`decisions.md`](../decisions.md) → «Other fixed decisions» — dim-затемнение вместо blur-материала, `GestureHandlerRootView` внутри `Modal`, jelly только для меню без скролла, единый цвет деструктивных пунктов.
+- Связанные документы: [`web.md`](./web.md) («Позиционирование меню (дропдауны) на web»), [`tv-navigation.md`](./tv-navigation.md) («Группы стрелок и меню», «Фокус меню на TV»).

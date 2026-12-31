@@ -42,6 +42,7 @@
 | [`features/audio-cache.md`](./features/audio-cache.md)                 | Кэширование аудио и секций (offline)                                        |
 | [`features/images.md`](./features/images.md)                           | Кэширование и рендеринг изображений (expo-image)                            |
 | [`features/web.md`](./features/web.md)                                 | Web-платформа: PWA, Service Worker, офлайн-кеш аудио, десктопный layout     |
+| [`features/menus.md`](./features/menus.md)                             | Выпадающие меню: ядро, модель, позиционирование, анимации, фокус            |
 | [`features/navigation.md`](./features/navigation.md)                   | Навигация expo-router: табы, стеки, маршруты                                |
 | [`features/preachers.md`](./features/preachers.md)                     | Проповедники: домен, админ-CRUD, поиск, uuid-навигация, агрегаты плейлиста  |
 | [`features/tv-navigation.md`](./features/tv-navigation.md)             | Клавиатура/TV: модель фокуса списков, D-pad, Enter-патч, подсказка клавиш   |
