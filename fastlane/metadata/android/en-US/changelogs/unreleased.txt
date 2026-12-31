@@ -1,6 +1,7 @@
-Keyboard: no IME resize; chrome stays down (login too); inputs scroll.
-Morph: no snap-back/stale frames; search never bare; login hides kbd.
-Pause beats headset/Android Auto: no flicker or self-restart.
-Updates: landing first, mirrors; TV w/o restart; right APK; no Codeberg.
-Tablets/PC: queue right panel, content left; compact.
-Queue: web wheel scrolls history, no flip-back.
+Kbd: no IME resize; chrome down; inputs scroll.
+Morph: no snap-back; search never bare; login hides kbd.
+Pause beats headset/Auto: no flicker/restart.
+Updates: landing, mirrors; TV; right APK; no Codeberg.
+Tablets/PC: queue right, content left.
+Queue: wheel scrolls history.
+Mini player precedes tab bar in web Tab cycle; wide row Back → tab bar; More menu reaches it on TV.
