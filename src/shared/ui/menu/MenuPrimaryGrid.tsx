@@ -1,4 +1,4 @@
-import { Fragment, type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { type ThemeColors } from '../theme/types'
 import { MENU_MAX_PRIMARY_ACTIONS } from './menuConstants'
@@ -31,9 +31,9 @@ export const MenuPrimaryGrid = ({
       actions.slice(0, MENU_MAX_PRIMARY_ACTIONS).map((action, index) => {
         const tile = <MenuPrimaryActionTile theme={theme} action={action} onClose={onClose} />
         return (
-          <Fragment key={`${action.label}-${index}`}>
+          <View style={styles.cell} key={`${action.label}-${index}`}>
             {renderPrimaryAction ? renderPrimaryAction(tile, action) : tile}
-          </Fragment>
+          </View>
         )
       })
     }
@@ -41,5 +41,6 @@ export const MenuPrimaryGrid = ({
 )
 
 const styles = StyleSheet.create({
+  cell: { flex: 1 },
   grid: { flexDirection: 'row', flexShrink: 0 },
 })

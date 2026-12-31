@@ -60,7 +60,6 @@ const styles = StyleSheet.create({
   },
   tile: {
     alignItems: 'center',
-    flex: 1,
     paddingHorizontal: INDENTS.low,
     paddingVertical: INDENTS.middle,
   },

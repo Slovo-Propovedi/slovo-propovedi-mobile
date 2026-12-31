@@ -17,7 +17,7 @@
 | `MenuDropdown.tsx` | Рендер модели меню поверх примитива (`placement='above'` по умолчанию, `minWidth: 180`, стиль поверхности: радиус 22, тень, `elevation`) |
 | `MenuDropdownContent.tsx` | Раскладка: закреплённая `MenuPrimaryGrid` сверху + `ScrollView` групп строк с `MenuGroupDivider` между группами; плоский `items` — одна ведущая группа |
 | `MenuDropdownItem.tsx` | Строка меню: колонка иконки, заголовок, опциональный `subtitle`; на web `role='menuitem'` |
-| `MenuPrimaryGrid.tsx`, `MenuPrimaryActionTile.tsx` | Сетка до 3 плиток в ряд (лишние отбрасываются) с иконкой над подписью; плитка — `PressableButton` с `role='menuitem'` на web |
+| `MenuPrimaryGrid.tsx`, `MenuPrimaryActionTile.tsx` | Сетка до 3 плиток в ряд (лишние отбрасываются) с иконкой над подписью; каждая плитка рендерится в uniform-ячейке `flex: 1` (плитка сама без `flex`), поэтому любая обёртка `renderPrimaryAction` сохраняет равную ширину; плитка — `PressableButton` с `role='menuitem'` на web |
 | `MenuGroupDivider.tsx` | Hairline-разделитель со сдвигом 52 (выровнен с заголовками строк) |
 | `menuTypes.ts` | `MenuDropdownModel`, `MenuItem`, `MenuPrimaryAction` (иконки разветвлены по семейству: `ionicons` vs `material-community`) |
 | `computeMenuPosition.ts` | Чистая геометрия: `computeMenuPosition` (выше/ниже, клампы в окно с зазором `gap`) и `getMenuMaxHeight` (`height − 2*gap`) |
@@ -63,7 +63,7 @@ const menu: MenuDropdownModel = {
 ```
 
 - Плиток в сетке максимум `MENU_MAX_PRIMARY_ACTIONS` (3): лишние `primaryActions` отбрасываются при рендере, а сборщики раскладки (например, `trackMenuLayout.ts`) сами переносят переполнение в строки.
-- `renderItem` / `renderPrimaryAction` — опциональные обёртки строки/плитки (онбординг-таргеты: `OnboardingTarget`). Обёртка не должна ломать `flex: 1` у плитки — см. [`debt.md`](../debt.md) → «Меню (dropdown)».
+- `renderItem` / `renderPrimaryAction` — опциональные обёртки строки/плитки (онбординг-таргеты: `OnboardingTarget`). `renderPrimaryAction` получает плитку уже внутри ячейки `flex: 1` от `MenuPrimaryGrid`, поэтому обёртка без собственного flex (например, измерительный `View` онбординга) не ломает равную ширину плиток.
 - Деструктивные пункты не красятся в красный: все пункты используют общий `theme.text` (см. [`decisions.md`](../decisions.md) → «Other fixed decisions»).
 - `MenuDropdownItem` после `onPress` вызывает `onClose`; disabled-пункты не вызывают действие и получают `opacity: 0.5`.
 
@@ -108,6 +108,6 @@ const menu: MenuDropdownModel = {
 
 ## Долги и решения
 
-- Долги меню: [`debt.md`](../debt.md) → «Меню (dropdown)» — jelly только без внутреннего скролла, ТВ-смоук 2D-сетки, возврат фокуса на web, визуальная проверка равной ширины плиток primary-сетки и вёрстки длинных меню на дев-сервере.
+- Долги меню: [`debt.md`](../debt.md) → «Меню (dropdown)» — jelly только без внутреннего скролла, ТВ-смоук 2D-сетки, возврат фокуса на web, визуальная проверка вёрстки длинных меню на дев-сервере.
 - Решения: [`decisions.md`](../decisions.md) → «Other fixed decisions» — dim-затемнение вместо blur-материала, `GestureHandlerRootView` внутри `Modal`, jelly только для меню без скролла, единый цвет деструктивных пунктов.
 - Связанные документы: [`web.md`](./web.md) («Позиционирование меню (дропдауны) на web»), [`tv-navigation.md`](./tv-navigation.md) («Группы стрелок и меню», «Фокус меню на TV»).

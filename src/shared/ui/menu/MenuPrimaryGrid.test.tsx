@@ -1,0 +1,52 @@
+import { screen } from '@testing-library/react-native'
+import { type ReactElement } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { type TestInstance } from 'test-renderer'
+import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { LightTheme } from '../theme/constants'
+import { MenuPrimaryGrid } from './MenuPrimaryGrid'
+
+const WRAPPED_LABEL = 'Избранное'
+const BARE_LABEL = 'Поделиться'
+
+const actions = [
+  { icon: 'heart-outline' as const, label: WRAPPED_LABEL, onPress: jest.fn() },
+  { icon: 'share-outline' as const, label: BARE_LABEL, onPress: jest.fn() },
+]
+
+const findFlexAncestor = (node: TestInstance) => {
+  let current = node.parent
+  while (current !== null) {
+    const style = current.props.style ? StyleSheet.flatten(current.props.style) : {}
+    if (style?.flex === 1) return current
+    current = current.parent
+  }
+  return undefined
+}
+
+const findTileByLabel = (label: string) => {
+  let current: null | TestInstance = screen.getByText(label)
+  while (current !== null && current.props.accessibilityRole !== 'button') current = current.parent
+
+  return current
+}
+
+const renderGrid = async (props?: { renderPrimaryAction?: (tile: ReactElement) => ReactElement }) =>
+  renderWithProviders(
+    <MenuPrimaryGrid actions={actions} theme={LightTheme} onClose={jest.fn()} {...props} />,
+  )
+
+describe('<MenuPrimaryGrid>', () => {
+  test('gives wrapped and bare tiles the same flex cell and a non-flex tile', async () => {
+    await renderGrid({ renderPrimaryAction: tile => <View>{tile}</View> })
+
+    for (const label of [WRAPPED_LABEL, BARE_LABEL]) {
+      const tile = findTileByLabel(label)
+
+      expect(tile).not.toBeNull()
+      if (tile === null) continue
+      expect(StyleSheet.flatten(tile.props.style)).not.toHaveProperty('flex')
+      expect(findFlexAncestor(tile)).toBeDefined()
+    }
+  })
+})
