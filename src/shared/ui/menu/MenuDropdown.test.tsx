@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { type ReactElement } from 'react'
 import { Dimensions, Platform, StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
@@ -20,6 +21,8 @@ jest.mock('@expo/vector-icons', () => {
 })
 
 const ANCHOR = { height: 36, width: 44, x: 300, y: 500 }
+const SHARE_ICON = 'share-outline' as const
+const SHARE_LABEL = 'Поделиться'
 
 const defaultProps = {
   anchor: ANCHOR,
@@ -83,7 +86,7 @@ describe('<MenuDropdown>', () => {
     await renderMenu({
       groups: [[{ onPress: jest.fn(), subtitle: 'Подпись', text: 'Группа' }]],
       items: [{ onPress: jest.fn(), text: 'Пункт' }],
-      primaryActions: [{ icon: 'share-outline', label: 'Поделиться', onPress: jest.fn() }],
+      primaryActions: [{ icon: SHARE_ICON, label: SHARE_LABEL, onPress: jest.fn() }],
     })
 
     expect(screen.getByText('Пункт')).toBeTruthy()
@@ -133,6 +136,100 @@ describe('<MenuDropdown>', () => {
     } finally {
       jest.restoreAllMocks()
     }
+  })
+})
+
+describe('<MenuDropdown> primary actions, groups and subtitles', () => {
+  const primaryAction = (label: string) => ({
+    icon: 'share-outline' as const,
+    label,
+    onPress: jest.fn(),
+  })
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('renders primary action labels in the grid', async () => {
+    await renderMenu({ primaryActions: [primaryAction(SHARE_LABEL)] })
+
+    expect(screen.getByText(SHARE_LABEL)).toBeTruthy()
+  })
+
+  test('truncates primary actions to three', async () => {
+    await renderMenu({
+      primaryActions: ['Первый', 'Второй', 'Третий', 'Четвёртый'].map(primaryAction),
+    })
+
+    expect(screen.getByText('Первый')).toBeTruthy()
+    expect(screen.getByText('Третий')).toBeTruthy()
+    expect(screen.queryByText('Четвёртый')).toBeNull()
+  })
+
+  test('primary action press fires onPress and closes the menu', async () => {
+    const action = primaryAction(SHARE_LABEL)
+    const onClose = jest.fn()
+    const { container } = await renderMenu({ onClose, primaryActions: [action] })
+
+    await measureMenu(container)
+    await fireEvent.press(screen.getByText(SHARE_LABEL))
+
+    expect(action.onPress).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  test('renders dividers between groups but not within one group', async () => {
+    await renderMenu({
+      groups: [
+        [
+          { onPress: jest.fn(), text: 'Первый' },
+          { onPress: jest.fn(), text: 'Второй' },
+        ],
+        [{ onPress: jest.fn(), text: 'Третий' }],
+      ],
+      items: [],
+    })
+
+    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(1)
+  })
+
+  test('renders flat items as one group without dividers', async () => {
+    await renderMenu({
+      items: [
+        { onPress: jest.fn(), text: 'Первый' },
+        { onPress: jest.fn(), text: 'Второй' },
+      ],
+    })
+
+    expect(screen.queryByTestId('menu-group-divider')).toBeNull()
+  })
+
+  test('renders the item subtitle under the title', async () => {
+    await renderMenu({
+      items: [{ onPress: jest.fn(), subtitle: 'Подпись', text: 'Пункт' }],
+    })
+
+    expect(screen.getByText('Пункт')).toBeTruthy()
+    expect(screen.getByText('Подпись')).toBeTruthy()
+  })
+
+  test('wraps grouped rows and primary tiles through their render wrappers', async () => {
+    const renderItem = jest.fn((row: ReactElement) => row)
+    const renderPrimaryAction = jest.fn((tile: ReactElement) => tile)
+    const action = primaryAction(SHARE_LABEL)
+
+    await renderMenu({
+      groups: [[{ onPress: jest.fn(), text: 'Группа' }]],
+      primaryActions: [action],
+      renderItem,
+      renderPrimaryAction,
+    })
+
+    expect(renderItem).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ text: 'Группа' }),
+    )
+    expect(renderPrimaryAction).toHaveBeenCalledWith(expect.anything(), action)
   })
 })
 

@@ -1,21 +1,24 @@
-import { Fragment, type ReactElement, type RefObject } from 'react'
+import { type ReactElement, type RefObject } from 'react'
 import { StyleSheet, type ViewInstance } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
-import { RADIUSES } from '../theme/themed'
 import { AnchoredDropdown } from './AnchoredDropdown'
 import { type AnchorRect } from './anchorRect'
-import { MenuDropdownItem } from './MenuDropdownItem'
-import { type MenuDropdownModel, type MenuItem } from './menuTypes'
+import { MENU_CORNER_RADIUS } from './menuConstants'
+import { MenuDropdownContent } from './MenuDropdownContent'
+import { type MenuDropdownModel, type MenuItem, type MenuPrimaryAction } from './menuTypes'
 
 const MENU_MIN_WIDTH = 180
 
 export const MenuDropdown = ({
   anchor,
   anchorRef,
+  groups,
   items,
   onClose,
   placement = 'above',
+  primaryActions,
   renderItem,
+  renderPrimaryAction,
   returnFocusRef,
   visible,
 }: MenuDropdownModel & {
@@ -27,6 +30,8 @@ export const MenuDropdown = ({
   placement?: 'above' | 'below'
   /** Wraps each rendered row; falls back to the bare row when omitted. */
   renderItem?: (row: ReactElement, item: MenuItem) => ReactElement
+  /** Wraps each rendered primary action tile; falls back to the bare tile. */
+  renderPrimaryAction?: (tile: ReactElement, action: MenuPrimaryAction) => ReactElement
   /** TV: menu trigger to refocus after the menu closes. */
   returnFocusRef?: RefObject<null | ViewInstance>
   visible: boolean
@@ -44,21 +49,22 @@ export const MenuDropdown = ({
       returnFocusRef={returnFocusRef}
       menuStyle={[styles.menu, { backgroundColor: currentTheme.surface }]}
     >
-      {(items ?? []).map((item, index) => {
-        const row = <MenuDropdownItem item={item} onClose={onClose} theme={currentTheme} />
-        return (
-          <Fragment key={`${item.text}-${index}`}>
-            {renderItem ? renderItem(row, item) : row}
-          </Fragment>
-        )
-      })}
+      <MenuDropdownContent
+        items={items}
+        groups={groups}
+        onClose={onClose}
+        renderItem={renderItem}
+        currentTheme={currentTheme}
+        primaryActions={primaryActions}
+        renderPrimaryAction={renderPrimaryAction}
+      />
     </AnchoredDropdown>
   )
 }
 
 const styles = StyleSheet.create({
   menu: {
-    borderRadius: RADIUSES.middle,
+    borderRadius: MENU_CORNER_RADIUS,
     boxShadow: '0px 0px 8px rgba(0,0,0,0.25)',
     elevation: 101,
     minWidth: MENU_MIN_WIDTH,
