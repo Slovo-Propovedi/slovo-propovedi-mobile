@@ -1,5 +1,5 @@
 import { createCtx } from '@reatom/framework'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { Dimensions, Platform, StyleSheet } from 'react-native'
 import { Easing, withSpring, withTiming } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
@@ -8,7 +8,7 @@ import {
   onboardingTargetRectsAtom,
   onboardingTourAtom,
 } from 'features/onboarding'
-import { type TrackCacheVisualState } from 'entities/offline-cache'
+import { sermonCachingEnabledAtom, type TrackCacheVisualState } from 'entities/offline-cache'
 import { type PlaybackRate } from 'entities/player'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
@@ -16,7 +16,7 @@ import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithPr
 import { isOnlineAtom } from 'shared/model'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { MENU_FOCUS_RING_INSET } from 'shared/ui/menu'
-import { FONT_SIZES } from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 import { PlayerMenu } from './PlayerMenu'
 import { PlayerMenuItems } from './PlayerMenuItems'
 import { PlayerSpeedMenu } from './PlayerSpeedMenu'
@@ -81,6 +81,9 @@ const REMOVE_FROM_PLAYLIST_LABEL = 'Удалить из текущего пле�
 const DETAILS_TARGET_ID = 'player-fullscreen.menu-details'
 const BACKDROP_TEST_ID = 'player-menu-backdrop'
 const WRAPPER_TEST_ID = 'player-menu-wrapper'
+const DIVIDER_TEST_ID = 'menu-group-divider'
+const COMPACT_ROW_PADDING_VERTICAL = 10
+const MIN_TOUCH_TARGET = 44
 const RECT = { height: 4, width: 3, x: 1, y: 2 }
 
 const mockedWithSpring = withSpring as jest.Mock
@@ -699,6 +702,108 @@ describe('<PlayerMenuItems>', () => {
       { ctx },
     )
 
+  describe('compact rows and per-item dividers', () => {
+    const renderItems = (onRemoveFromPlaylist?: () => void) =>
+      renderWithProviders(
+        <PlayerMenuItems
+          rate={1}
+          onShare={mockOnShare}
+          visualState={CLOUD_STATE}
+          onDetails={mockOnShowDetails}
+          onShowSpeed={mockOnShowSpeed}
+          onToggleCache={mockOnToggleCache}
+          onRemoveFromPlaylist={onRemoveFromPlaylist}
+          onOpenSoundSettings={mockOnOpenSoundSettings}
+        />,
+      )
+
+    const rowStyle = (title: string) => {
+      const row = screen
+        .getAllByRole('button')
+        .find(button => within(button).queryByText(title) !== null)
+      if (!row) throw new Error(`No player menu row titled ${title}`)
+
+      return StyleSheet.flatten(row.props.style)
+    }
+
+    test('renders N-1 dividers between the default rows', async () => {
+      await renderItems()
+
+      expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(4)
+    })
+
+    test('adds a divider when the removable row renders', async () => {
+      await renderItems(jest.fn())
+
+      expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(5)
+    })
+
+    test('keeps dividers between rows when the cache row is hidden', async () => {
+      const ctx = createCtx()
+      sermonCachingEnabledAtom(ctx, false)
+
+      await renderWithProviders(
+        <PlayerMenuItems
+          rate={1}
+          onShare={mockOnShare}
+          visualState={CLOUD_STATE}
+          onDetails={mockOnShowDetails}
+          onShowSpeed={mockOnShowSpeed}
+          onToggleCache={mockOnToggleCache}
+          onOpenSoundSettings={mockOnOpenSoundSettings}
+        />,
+        { ctx },
+      )
+
+      expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(3)
+    })
+
+    test('draws dividers as left-inset hairlines in the theme text colour', async () => {
+      await renderItems()
+
+      const [divider] = screen.getAllByTestId(DIVIDER_TEST_ID)
+
+      expect(divider).toHaveStyle({ marginLeft: 52, opacity: 0.15 })
+    })
+
+    test('keeps dividers outside the onboarding target wrappers', async () => {
+      const { container } = await renderItems()
+
+      const wrappers = container.queryAll(
+        node => node.props.collapsable === false && node.props.accessibilityRole === undefined,
+        { includeSelf: true },
+      )
+
+      expect(wrappers).toHaveLength(4)
+      for (const wrapper of wrappers) {
+        expect(wrapper.queryAll(node => node.props.accessibilityRole === 'button')).toHaveLength(1)
+        expect(wrapper.queryAll(node => node.props.testID === DIVIDER_TEST_ID)).toHaveLength(0)
+      }
+    })
+
+    test('gives rows without secondary text the compact single-line padding', async () => {
+      await renderItems()
+
+      expect(rowStyle('Подробнее')).toMatchObject({
+        minHeight: MIN_TOUCH_TARGET,
+        paddingHorizontal: INDENTS.medium,
+        paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
+      })
+    })
+
+    test('keeps two-line padding on the row with secondary text', async () => {
+      await renderItems()
+
+      const style = rowStyle(SPEED_LABEL)
+
+      expect(style).toMatchObject({
+        paddingHorizontal: INDENTS.medium,
+        paddingVertical: INDENTS.medium,
+      })
+      expect(style.minHeight).toBeUndefined()
+    })
+  })
+
   test('registers the details target rect while its tour step is active', async () => {
     mockMeasureInWindow(RECT)
     const ctx = createCtx()
@@ -796,6 +901,27 @@ describe('<PlayerSpeedMenu>', () => {
 
     const inactiveRow = getByLabelText('Скорость 1.5x')
     expect(inactiveRow).not.toBeSelected()
+  })
+
+  test('renders N-1 dividers between the speed rows', async () => {
+    await renderWithProviders(
+      <PlayerSpeedMenu currentRate={1} onBack={mockOnBack} onSelect={mockOnSelect} />,
+    )
+
+    expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(5)
+  })
+
+  test('gives speed rows the compact single-line padding', async () => {
+    await renderWithProviders(
+      <PlayerSpeedMenu currentRate={1} onBack={mockOnBack} onSelect={mockOnSelect} />,
+    )
+
+    const style = StyleSheet.flatten(screen.getByLabelText('Скорость 1x').props.style)
+
+    expect(style).toMatchObject({
+      minHeight: MIN_TOUCH_TARGET,
+      paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
+    })
   })
 
   test('marks the active rate with the shared leading check icon', async () => {

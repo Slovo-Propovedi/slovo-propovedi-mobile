@@ -38,9 +38,13 @@ export const PlayerMenuRow = ({
       disabled={disabled}
       accessibilityLabel={accessibilityLabel}
       onPress={disabled ? undefined : onPress}
-      style={[styles.menuRow, disabled && styles.menuRowDisabled]}
       accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
       accessibilityState={accessibilityState ?? (disabled ? { disabled: true } : undefined)}
+      style={[
+        styles.menuRow,
+        secondary ? undefined : styles.menuRowCompact,
+        disabled && styles.menuRowDisabled,
+      ]}
     >
       <View style={styles.iconColumn}>
         {icon &&

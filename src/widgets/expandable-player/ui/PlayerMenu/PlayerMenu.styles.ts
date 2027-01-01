@@ -4,6 +4,11 @@ import { COLORS, FONT_SIZES, INDENTS } from 'shared/ui/theme'
 const ICON_SIZE = 24
 const ICON_MARGIN_RIGHT = 12
 const SECONDARY_MARGIN_TOP = 2
+// Compact single-line row + touch target mirror MenuDropdownItem (24px icon +
+// 10px vertical padding = 44px): the player menu keeps its own accessibility
+// labels and selected state, which MenuDropdownItem does not accept.
+const COMPACT_ROW_PADDING_VERTICAL = 10
+const MIN_TOUCH_TARGET = 44
 
 // Row metrics mirror the shared MenuDropdownItem (24px icon column, 16px row
 // padding, 12/16px titles): the player menu keeps its own accessibility labels
@@ -38,7 +43,12 @@ export const styles = StyleSheet.create({
   menuRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    padding: INDENTS.medium,
+    paddingHorizontal: INDENTS.medium,
+    paddingVertical: INDENTS.medium,
+  },
+  menuRowCompact: {
+    minHeight: MIN_TOUCH_TARGET,
+    paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
   },
   menuRowDisabled: { opacity: 0.5 },
   menuRowSecondary: {

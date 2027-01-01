@@ -1,6 +1,9 @@
+import { Fragment } from 'react'
 import { OnboardingTarget } from 'features/onboarding'
 import { PLAYBACK_RATES, type PlaybackRate } from 'entities/player'
 import { formatPlaybackRate } from 'shared/lib/player'
+import { MenuGroupDivider } from 'shared/ui/menu'
+import { useTheme } from 'shared/ui/theme'
 import { PlayerMenuRow } from './PlayerMenuRow'
 
 const BACK_LABEL = 'Назад'
@@ -14,9 +17,11 @@ export const PlayerSpeedMenu = ({
   currentRate: PlaybackRate
   onBack: () => void
   onSelect: (rate: PlaybackRate) => void
-}) => (
-  <OnboardingTarget id='player-fullscreen.speed-menu'>
-    <>
+}) => {
+  const { currentTheme } = useTheme()
+
+  return (
+    <OnboardingTarget id='player-fullscreen.speed-menu'>
       <PlayerMenuRow
         onPress={onBack}
         title={SPEED_TEXT}
@@ -26,17 +31,19 @@ export const PlayerSpeedMenu = ({
       {PLAYBACK_RATES.map(rate => {
         const isActive = rate === currentRate
         return (
-          <PlayerMenuRow
-            key={rate}
-            highlighted={isActive}
-            onPress={() => onSelect(rate)}
-            title={formatPlaybackRate(rate)}
-            accessibilityState={{ selected: isActive }}
-            icon={isActive ? { name: 'checkmark' } : undefined}
-            accessibilityLabel={`Скорость ${formatPlaybackRate(rate)}`}
-          />
+          <Fragment key={rate}>
+            <MenuGroupDivider color={currentTheme.text} />
+            <PlayerMenuRow
+              highlighted={isActive}
+              onPress={() => onSelect(rate)}
+              title={formatPlaybackRate(rate)}
+              accessibilityState={{ selected: isActive }}
+              icon={isActive ? { name: 'checkmark' } : undefined}
+              accessibilityLabel={`Скорость ${formatPlaybackRate(rate)}`}
+            />
+          </Fragment>
         )
       })}
-    </>
-  </OnboardingTarget>
-)
+    </OnboardingTarget>
+  )
+}

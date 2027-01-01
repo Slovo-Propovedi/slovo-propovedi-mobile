@@ -1,9 +1,12 @@
 import { useAtom } from '@reatom/npm-react'
+import { Fragment, type ReactNode } from 'react'
 import { OnboardingTarget } from 'features/onboarding'
 import { sermonCachingEnabledAtom, type TrackCacheVisualState } from 'entities/offline-cache'
 import { type PlaybackRate } from 'entities/player'
 import { formatPlaybackRate } from 'shared/lib/player'
 import { isOnlineAtom } from 'shared/model'
+import { MenuGroupDivider } from 'shared/ui/menu'
+import { useTheme } from 'shared/ui/theme'
 import { getCacheActionIcon, getCacheActionLabel } from '../../lib/getCacheActionLabel'
 import { PlayerMenuRow } from './PlayerMenuRow'
 
@@ -32,58 +35,76 @@ export const PlayerMenuItems = ({
   rate: PlaybackRate
   visualState: TrackCacheVisualState
 }) => {
+  const { currentTheme } = useTheme()
   const [isOnline] = useAtom(isOnlineAtom)
   const [isSermonCachingEnabled] = useAtom(sermonCachingEnabledAtom)
   // Stop/remove-from-queue actions must stay enabled; only the cloud branch
   // (starting a download) is disabled while offline.
   const isCacheDisabled = !isOnline && !isCached && visualState === 'cloud'
 
+  const rows: ReactNode[] = [
+    <OnboardingTarget key='details' id='player-fullscreen.menu-details'>
+      <PlayerMenuRow
+        title='Подробнее'
+        onPress={onDetails}
+        icon={{ name: 'information-circle-outline' }}
+      />
+    </OnboardingTarget>,
+  ]
+  // Caching off in settings: the offline action is meaningless, so the row
+  // is not rendered at all.
+  if (isSermonCachingEnabled)
+    rows.push(
+      <PlayerMenuRow
+        key='cache'
+        onPress={onToggleCache}
+        disabled={isCacheDisabled}
+        title={getCacheActionLabel(visualState, isCached ?? false)}
+        icon={{ name: getCacheActionIcon(visualState, isCached ?? false) }}
+      />,
+    )
+  rows.push(
+    <OnboardingTarget key='speed' id='player-fullscreen.menu-speed'>
+      <PlayerMenuRow
+        title={SPEED_TEXT}
+        onPress={onShowSpeed}
+        accessibilityLabel={SPEED_TEXT}
+        secondary={formatPlaybackRate(rate)}
+        icon={{ name: 'speedometer-outline' }}
+      />
+    </OnboardingTarget>,
+  )
+  if (onRemoveFromPlaylist)
+    rows.push(
+      <PlayerMenuRow
+        key='remove'
+        onPress={onRemoveFromPlaylist}
+        title='Удалить из текущего плейлиста и открыть в другом'
+        icon={{ family: 'material-community', name: 'playlist-remove' }}
+      />,
+    )
+  rows.push(
+    <OnboardingTarget key='sound' id='player-fullscreen.menu-sound'>
+      <PlayerMenuRow
+        title={SOUND_SETTINGS_TEXT}
+        onPress={onOpenSoundSettings}
+        icon={{ name: 'volume-high-outline' }}
+        accessibilityLabel={SOUND_SETTINGS_TEXT}
+      />
+    </OnboardingTarget>,
+    <OnboardingTarget key='share' id='player-fullscreen.menu-share'>
+      <PlayerMenuRow onPress={onShare} title={SHARE_TEXT} icon={{ name: 'share-outline' }} />
+    </OnboardingTarget>,
+  )
+
   return (
     <>
-      <OnboardingTarget id='player-fullscreen.menu-details'>
-        <PlayerMenuRow
-          title='Подробнее'
-          onPress={onDetails}
-          icon={{ name: 'information-circle-outline' }}
-        />
-      </OnboardingTarget>
-      {/* Caching off in settings: the offline action is meaningless, so the
-          row is not rendered at all. */}
-      {isSermonCachingEnabled && (
-        <PlayerMenuRow
-          onPress={onToggleCache}
-          disabled={isCacheDisabled}
-          title={getCacheActionLabel(visualState, isCached ?? false)}
-          icon={{ name: getCacheActionIcon(visualState, isCached ?? false) }}
-        />
-      )}
-      <OnboardingTarget id='player-fullscreen.menu-speed'>
-        <PlayerMenuRow
-          title={SPEED_TEXT}
-          onPress={onShowSpeed}
-          accessibilityLabel={SPEED_TEXT}
-          secondary={formatPlaybackRate(rate)}
-          icon={{ name: 'speedometer-outline' }}
-        />
-      </OnboardingTarget>
-      {onRemoveFromPlaylist && (
-        <PlayerMenuRow
-          onPress={onRemoveFromPlaylist}
-          title='Удалить из текущего плейлиста и открыть в другом'
-          icon={{ family: 'material-community', name: 'playlist-remove' }}
-        />
-      )}
-      <OnboardingTarget id='player-fullscreen.menu-sound'>
-        <PlayerMenuRow
-          title={SOUND_SETTINGS_TEXT}
-          onPress={onOpenSoundSettings}
-          icon={{ name: 'volume-high-outline' }}
-          accessibilityLabel={SOUND_SETTINGS_TEXT}
-        />
-      </OnboardingTarget>
-      <OnboardingTarget id='player-fullscreen.menu-share'>
-        <PlayerMenuRow onPress={onShare} title={SHARE_TEXT} icon={{ name: 'share-outline' }} />
-      </OnboardingTarget>
+      {rows.map((row, index) => (
+        <Fragment key={index}>
+          {index > 0 ? <MenuGroupDivider color={currentTheme.text} /> : null}
+          {row}
+        </Fragment>
+      ))}
     </>
   )
 }

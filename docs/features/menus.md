@@ -34,7 +34,7 @@
 | `menuConstants.ts` | Константы: радиус 28, стартовый масштаб 0.2, затемнение 0.25, тайминги входа/выхода (scale 220 мс, corner morph 340 мс, ease `inOut(quad)`) и touch glow (размер 120, fade 100/150), bulge-амплитуды 26/10 px и кэп круга 60, кэпы rubber-band (контейнер 10 px, контент 30 px), детерминированный settle (без пружин): коэффициент овершута 0.35 (offset, кэпы 8/20 px) и 0.4 (deform), фазы 140/160 мс, лимит 3 плитки |
 | `anchoredDropdownStyles.ts`, `anchorRect.ts` | Стили хрома портала и тип `AnchorRect` |
 
-Публичный API слайса (`index.ts`): `AnchoredDropdown`, `MenuDropdown`, `MenuGlassBody`, `MenuTouchGlow`, `computeMenuPosition`, `getMenuViewport`, `useMenuAnimations`, `useMenuPresence`, `useMenuTriggerFade` и типы `AnchorRect`, `MenuItem`, `MenuDropdownModel`, `MenuPrimaryAction`.
+Публичный API слайса (`index.ts`): `AnchoredDropdown`, `MenuDropdown`, `MenuGlassBody`, `MenuGroupDivider`, `MenuTouchGlow`, `computeMenuPosition`, `getMenuViewport`, `useMenuAnimations`, `useMenuPresence`, `useMenuTriggerFade` и типы `AnchorRect`, `MenuItem`, `MenuDropdownModel`, `MenuPrimaryAction`.
 
 ## Модель данных
 
@@ -102,7 +102,7 @@ const menu: MenuDropdownModel = {
 
 ### Паритет PlayerMenuSheet
 
-`PlayerMenuSheet` (меню полноэкранного плеера / anchored-вариант, без `Modal`) использует тот же kernel (`useMenuAnimations`/`useMenuPresence`/`computeMenuPosition`), тот же контракт вьюпорта (`getMenuViewport` + `useWindowDimensions` fallback) и рендерит полный набор эффектов: `MenuTouchGlow` + `contentAnimatedStyle` на обёртке контента + анимированный радиус (`menuRadiusStyle`, long-form corners) на узле, который реально рисует фон (`PlayerMenuContent`, `overflow: hidden`), а не на прозрачном wrapper; покойный радиус (28) приходит из того же kernel-стиля `menuRadiusStyle`. Поэтому droplet-вход, pinned rubber-band, glow и морф радиуса видны и здесь.
+`PlayerMenuSheet` (меню полноэкранного плеера / anchored-вариант, без `Modal`) использует тот же kernel (`useMenuAnimations`/`useMenuPresence`/`computeMenuPosition`), тот же контракт вьюпорта (`getMenuViewport` + `useWindowDimensions` fallback) и рендерит полный набор эффектов: `MenuTouchGlow` + `contentAnimatedStyle` на обёртке контента + анимированный радиус (`menuRadiusStyle`, long-form corners) на узле, который реально рисует фон (`PlayerMenuContent`, `overflow: hidden`), а не на прозрачном wrapper; покойный радиус (28) приходит из того же kernel-стиля `menuRadiusStyle`. Поэтому droplet-вход, pinned rubber-band, glow и морф радиуса видны и здесь. Строки меню плеера (`PlayerMenuRow` в `PlayerMenuItems`/`PlayerSpeedMenu`) следуют тому же компактному виду и per-item разделителям, что и `MenuDropdownItem`/`MenuDropdownContent`: без вторичного текста — компактная однострочная строка (padding 10, `minHeight` 44), с вторичным — двухстрочный padding 16, между соседними строками — inset hairline `MenuGroupDivider` (в основном списке — соседями между обёртками `OnboardingTarget`, не внутри них).
 
 ## Фокус и навигация
 
