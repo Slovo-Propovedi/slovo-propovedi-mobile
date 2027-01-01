@@ -57,6 +57,7 @@ export const AnchoredDropdown = ({
     contentAnimatedStyle,
     glowAnimatedStyle,
     menuAnimatedStyle,
+    menuRadiusStyle,
     panGesture,
     startClose,
   } = useMenuAnimations({
@@ -107,6 +108,7 @@ export const AnchoredDropdown = ({
       onLayout={handleLayout}
       panGesture={panGesture}
       isFocusReady={isFocusReady}
+      radiusStyle={menuRadiusStyle}
       glowStyle={glowAnimatedStyle}
       isMeasured={menuSize.height > 0}
       animatedStyle={menuAnimatedStyle}

@@ -10,6 +10,7 @@ import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { FocusRingSurfaceProvider } from '../focus-ring/focusRingSurface'
 import { anchoredDropdownStyles } from './anchoredDropdownStyles'
+import { MENU_FOCUS_RING_INSET } from './menuConstants'
 import { MenuFocusTrap } from './MenuFocusTrap'
 import { MenuGlassBody } from './MenuGlassBody'
 import { MenuTouchGlow } from './MenuTouchGlow'
@@ -32,6 +33,7 @@ const CONTENT_TEST_ID = 'anchored-dropdown-content'
  * @param props.menuProps.ref - Ref callback wiring the arrow-focus container.
  * @param props.onLayout - Reports the measured menu size (first onLayout node).
  * @param props.panGesture - Drag gesture, null when drag is not attached.
+ * @param props.radiusStyle - Animated corner-radius style for the glass rim.
  * @param props.surfaceStyle - Static style (consumer menuStyle + placement).
  * @param props.testID - Test id of the container node.
  */
@@ -45,6 +47,7 @@ export const AnchoredMenuSurface = ({
   menuProps,
   onLayout,
   panGesture,
+  radiusStyle,
   surfaceStyle,
   testID,
 }: {
@@ -57,6 +60,7 @@ export const AnchoredMenuSurface = ({
   menuProps: { onKeyDown: (event: unknown) => void; ref: (node: null | ViewInstance) => void }
   onLayout: (event: LayoutChangeEvent) => void
   panGesture: GestureType | null
+  radiusStyle: StyleProp<AnimatedStyle<ViewStyle>>
   surfaceStyle: StyleProp<ViewStyle>
   testID?: string
 }) => {
@@ -68,8 +72,8 @@ export const AnchoredMenuSurface = ({
       style={[surfaceStyle, animatedStyle]}
       accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
     >
-      <MenuGlassBody />
-      <FocusRingSurfaceProvider>
+      <MenuGlassBody radiusStyle={radiusStyle} />
+      <FocusRingSurfaceProvider ringInset={MENU_FOCUS_RING_INSET}>
         {isTV ? (
           <MenuFocusTrap hasTVPreferredFocus={isFocusReady}>{children}</MenuFocusTrap>
         ) : (

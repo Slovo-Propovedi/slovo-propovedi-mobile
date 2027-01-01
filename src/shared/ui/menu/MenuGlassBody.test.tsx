@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { GLASS } from '../glass/glass'
+import { MENU_CORNER_RADIUS } from './menuConstants'
 import { MenuGlassBody } from './MenuGlassBody'
 
 const WEB_GLASS_TEST_ID = 'menu-glass-web'
@@ -32,6 +33,27 @@ describe('<MenuGlassBody>', () => {
     })
     expect(screen.queryByTestId(TINT_TEST_ID)).toBeNull()
     expect(screen.queryByTestId(SOLID_TEST_ID)).toBeNull()
+  })
+
+  test('web glass rim follows the animated corner radius so the clip never cuts it', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' })
+    ;(globalThis as { CSS?: unknown }).CSS = {
+      supports: (prop: string) => prop === 'backdrop-filter' || prop === '-webkit-backdrop-filter',
+    }
+    const radiusStyle = {
+      borderBottomLeftRadius: MENU_CORNER_RADIUS,
+      borderBottomRightRadius: MENU_CORNER_RADIUS,
+      borderTopLeftRadius: MENU_CORNER_RADIUS,
+      borderTopRightRadius: MENU_CORNER_RADIUS,
+    }
+    await renderWithProviders(<MenuGlassBody radiusStyle={radiusStyle} />)
+
+    const glass = screen.getByTestId(WEB_GLASS_TEST_ID)
+    expect(StyleSheet.flatten(glass.props.style)).toMatchObject({
+      borderRadius: MENU_CORNER_RADIUS,
+      borderWidth: 1,
+      ...radiusStyle,
+    })
   })
 
   test('falls back to translucent tint on web when backdrop-filter is unsupported', async () => {

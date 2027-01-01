@@ -1,7 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
+import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { getSharedTestCtx, renderWithProviders } from '../../mocks/renderWithProviders'
+import { MENU_FOCUS_RING_INSET } from '../menu/menuConstants'
+import { MenuDropdown } from '../menu/MenuDropdown'
 import { MenuDropdownItem } from '../menu/MenuDropdownItem'
 import { PressableButton } from '../pressable-button/PressableButton'
 import { SLIDER_FOCUS_RING_TEST_ID } from '../slider/slider-focus-ring'
@@ -10,6 +13,7 @@ import { LightTheme } from '../theme/constants'
 import { themeModeAtom } from '../theme/model'
 import { RADIUSES } from '../theme/themed'
 import { FOCUS_RING_TEST_ID } from './FocusRing'
+import { FocusRingSurfaceProvider } from './focusRingSurface'
 
 const ringStyle = (testID = FOCUS_RING_TEST_ID) =>
   StyleSheet.flatten(screen.getByTestId(testID).props.style)
@@ -70,6 +74,51 @@ describe('web focus ring parity with TV', () => {
 
     expect(ringStyle()).toMatchObject({ borderWidth: 2 })
     expectInsideBounds()
+  })
+
+  test('insets the menu item ring through the surface provider (never clipped)', async () => {
+    await renderWithProviders(
+      <FocusRingSurfaceProvider ringInset={MENU_FOCUS_RING_INSET}>
+        <MenuDropdownItem
+          theme={LightTheme}
+          onClose={jest.fn()}
+          item={{ onPress: jest.fn(), text: 'Пункт' }}
+        />
+      </FocusRingSurfaceProvider>,
+    )
+    await fireEvent(screen.getByRole('menuitem'), 'focus')
+
+    expect(ringStyle()).toMatchObject({
+      borderWidth: 2,
+      bottom: MENU_FOCUS_RING_INSET,
+      left: MENU_FOCUS_RING_INSET,
+      right: MENU_FOCUS_RING_INSET,
+      top: MENU_FOCUS_RING_INSET,
+    })
+  })
+
+  test('MenuDropdown wraps its rows in the inset focus-ring surface', async () => {
+    const { restore } = installFakeDom()
+    try {
+      await renderWithProviders(
+        <MenuDropdown
+          visible
+          onClose={jest.fn()}
+          items={[{ onPress: jest.fn(), text: 'Пункт' }]}
+          anchor={{ height: 36, width: 44, x: 300, y: 500 }}
+        />,
+      )
+      await fireEvent(screen.getByRole('menuitem'), 'focus')
+
+      expect(ringStyle()).toMatchObject({
+        bottom: MENU_FOCUS_RING_INSET,
+        left: MENU_FOCUS_RING_INSET,
+        right: MENU_FOCUS_RING_INSET,
+        top: MENU_FOCUS_RING_INSET,
+      })
+    } finally {
+      restore()
+    }
   })
 
   test('SliderItem draws its primary ring inside the card bounds', async () => {

@@ -14,11 +14,9 @@ import { type MenuPosition } from './computeMenuPosition'
 import { MenuBackdrop } from './MenuBackdrop'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
-const GESTURE_ROOT_TEST_ID = 'anchored-dropdown-gesture-root'
 
 /**
- * Modal chrome of one dropdown: transparent Modal, gesture root off TV, the
- * dim backdrop and the animated menu surface carrying the measured content.
+ * Modal chrome of one dropdown: transparent Modal, dim backdrop, animated menu surface.
  * @param props - Render wiring assembled by AnchoredDropdown.
  * @param props.animatedStyle - Animated entrance/drag/jelly style of the surface.
  * @param props.backdropDimStyle - Animated opacity style of the dim layer.
@@ -38,6 +36,7 @@ const GESTURE_ROOT_TEST_ID = 'anchored-dropdown-gesture-root'
  * @param props.onLayout - Reports measured menu size to AnchoredDropdown.
  * @param props.panGesture - Vertical drag gesture; null on TV / long menus.
  * @param props.position - Computed menu top/right placement.
+ * @param props.radiusStyle - Animated corner-radius style for the glass rim.
  * @param props.testID - Test id of the menu container node.
  */
 export const AnchoredDropdownContent = ({
@@ -57,6 +56,7 @@ export const AnchoredDropdownContent = ({
   onLayout,
   panGesture,
   position,
+  radiusStyle,
   testID,
 }: {
   animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
@@ -75,6 +75,7 @@ export const AnchoredDropdownContent = ({
   onLayout: (event: LayoutChangeEvent) => void
   panGesture: GestureType | null
   position: MenuPosition
+  radiusStyle: StyleProp<AnimatedStyle<ViewStyle>>
   testID?: string
 }) => {
   const surface = (
@@ -84,6 +85,7 @@ export const AnchoredDropdownContent = ({
       onLayout={onLayout}
       menuProps={menuProps}
       glowStyle={glowStyle}
+      radiusStyle={radiusStyle}
       isFocusReady={isFocusReady}
       panGesture={isTV ? null : panGesture}
       contentAnimatedStyle={contentAnimatedStyle}
@@ -116,7 +118,7 @@ export const AnchoredDropdownContent = ({
         content
       ) : (
         <GestureHandlerRootView
-          testID={GESTURE_ROOT_TEST_ID}
+          testID='anchored-dropdown-gesture-root'
           style={anchoredDropdownStyles.gestureRoot}
         >
           {content}

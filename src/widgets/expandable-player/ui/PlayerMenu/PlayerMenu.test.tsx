@@ -1,5 +1,5 @@
 import { createCtx } from '@reatom/framework'
-import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Dimensions, Platform, StyleSheet } from 'react-native'
 import { Easing, withSpring, withTiming } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
@@ -10,9 +10,12 @@ import {
 } from 'features/onboarding'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { type PlaybackRate } from 'entities/player'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
-import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
+import { FOCUS_RING_TEST_ID } from 'shared/ui'
+import { MENU_FOCUS_RING_INSET } from 'shared/ui/menu'
 import { FONT_SIZES } from 'shared/ui/theme'
 import { PlayerMenu } from './PlayerMenu'
 import { PlayerMenuItems } from './PlayerMenuItems'
@@ -383,6 +386,39 @@ describe('<PlayerMenu> anchored variant', () => {
     const { getByText } = await renderAnchoredMenu()
 
     expect(getByText(SHARE_LABEL)).toBeTruthy()
+  })
+})
+
+describe('<PlayerMenu> focus ring on web', () => {
+  test('insets the row focus ring so the rounded clip never cuts it', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+    try {
+      await renderWithProviders(
+        <PlayerMenu
+          onClose={mockOnClose}
+          onShare={mockOnShare}
+          visualState={CLOUD_STATE}
+          canRemoveFromPlaylist={false}
+          onShowDetails={mockOnShowDetails}
+          onToggleCache={mockOnToggleCache}
+          onOpenSoundSettings={mockOnOpenSoundSettings}
+          anchor={{ height: 36, width: 44, x: 300, y: 500 }}
+        />,
+      )
+      await fireEvent(screen.getByRole('menuitem', { name: SOUND_SETTINGS_LABEL }), 'focus')
+
+      const ringStyle = StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style)
+
+      expect(ringStyle).toMatchObject({
+        bottom: MENU_FOCUS_RING_INSET,
+        left: MENU_FOCUS_RING_INSET,
+        right: MENU_FOCUS_RING_INSET,
+        top: MENU_FOCUS_RING_INSET,
+      })
+    } finally {
+      restorePlatform.restore()
+    }
   })
 })
 

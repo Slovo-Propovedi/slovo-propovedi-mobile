@@ -6,13 +6,16 @@ import {
   type ViewStyle,
 } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
-import { MenuGlassBody } from 'shared/ui/menu'
+import { FocusRingSurfaceProvider } from 'shared/ui'
+import { MENU_FOCUS_RING_INSET, MenuGlassBody } from 'shared/ui/menu'
 import { styles } from './PlayerMenu.styles'
 
 /**
  * Painted menu surface for the player sheet. Owns the background + animated
  * corner radius (the droplet/jelly morph) so the shape is visible on the node
- * that actually draws the menu, not on a transparent wrapper.
+ * that actually draws the menu, not on a transparent wrapper. The glass rim
+ * follows the same animated radius and rows inset their focus rings so the
+ * rounded clip never cuts either.
  * @param props - Painted surface props.
  * @param props.accessibilityRole - Web role forwarded to the menu container.
  * @param props.children - Menu rows/content.
@@ -45,7 +48,9 @@ export const PlayerMenuContent = ({
     accessibilityRole={accessibilityRole}
     style={[styles.menuContainer, radiusStyle]}
   >
-    <MenuGlassBody />
-    {children}
+    <MenuGlassBody radiusStyle={radiusStyle} />
+    <FocusRingSurfaceProvider ringInset={MENU_FOCUS_RING_INSET}>
+      {children}
+    </FocusRingSurfaceProvider>
   </Animated.View>
 )

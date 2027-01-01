@@ -3,7 +3,7 @@ import { isBrandColor } from '../../brand'
 import { useIsKeyboardFocus } from '../../lib/focus-visibility/useIsKeyboardFocus'
 import { COLORS } from '../theme/colors'
 import { useTheme } from '../theme/ThemeContext/useTheme'
-import { useFocusRingSurface } from './focusRingSurfaceContext'
+import { useFocusRingInset, useFocusRingSurface } from './focusRingSurfaceContext'
 
 const FOCUS_RING_WIDTH = 2
 
@@ -47,11 +47,12 @@ export const FocusRing = ({
 }) => {
   const { currentTheme } = useTheme()
   const surface = useFocusRingSurface()
+  const inset = useFocusRingInset()
   const isKeyboardFocus = useIsKeyboardFocus()
   if (!isKeyboardFocus) return null
   const boundsStyle =
     frame === undefined
-      ? styles.fill
+      ? { bottom: inset, left: inset, right: inset, top: inset }
       : { height: frame.height, left: frame.left, top: frame.top, width: frame.width }
   const borderColor =
     variant === 'contrast'
@@ -70,12 +71,6 @@ export const FocusRing = ({
 }
 
 const styles = StyleSheet.create({
-  fill: {
-    bottom: 0,
-    left: 0,
-    right: 0,
-    top: 0,
-  },
   ring: {
     borderWidth: FOCUS_RING_WIDTH,
     position: 'absolute',

@@ -30,6 +30,11 @@ export const MENU_ENTRANCE_WOBBLE_SCALE = 0.04
 // Circle start radius cap: tall menus stop at a rounded square, not a pill.
 export const MENU_ENTRANCE_CIRCLE_CAP = 60
 
+// Focus ring inset inside menu rows: the surface clips with overflow: hidden
+// and a 28px corner, so a flush ring would lose its corners; an 8px inset
+// (with the row's 8px ring radius) stays fully inside the clipped corner curve.
+export const MENU_FOCUS_RING_INSET = 8
+
 // Touch glow under the finger while dragging: a soft white radial haze
 // roughly a full fingertip wide, faded in on gesture start and out on release.
 export const MENU_TOUCH_GLOW_SIZE = 120
