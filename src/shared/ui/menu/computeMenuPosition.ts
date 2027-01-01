@@ -1,3 +1,5 @@
+import { MENU_CONTENT_INSET } from './menuConstants'
+
 export type MenuPlacement = 'above' | 'below'
 
 export interface MenuPosition {
@@ -36,7 +38,9 @@ export const computeMenuPosition = (
   const preferredTop = opensAbove
     ? anchor.y - menuSize.height - gap
     : anchor.y + anchor.height + gap
-  const preferredRight = windowSize.width - anchor.x - anchor.width
+  // Menu right edge sits MENU_CONTENT_INSET past the anchor right edge, so the
+  // divider right end (inset inside the surface) lands on the anchor right edge.
+  const preferredRight = windowSize.width - anchor.x - anchor.width - MENU_CONTENT_INSET
 
   const top = clamp(preferredTop, gap, windowSize.height - menuSize.height - gap)
   const right = clamp(preferredRight, gap, windowSize.width - menuSize.width - gap)

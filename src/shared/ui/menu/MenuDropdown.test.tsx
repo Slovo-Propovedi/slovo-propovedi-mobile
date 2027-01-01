@@ -177,7 +177,7 @@ describe('<MenuDropdown>', () => {
 
       await measureMenu(container)
 
-      expect(getMenuStyle(container)).toMatchObject({ right: 46, top: 540 })
+      expect(getMenuStyle(container)).toMatchObject({ right: 22, top: 540 })
     } finally {
       jest.restoreAllMocks()
     }
