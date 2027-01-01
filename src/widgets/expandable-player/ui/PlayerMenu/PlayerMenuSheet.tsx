@@ -7,6 +7,8 @@ import { hapticLight } from 'shared/lib/haptics'
 import {
   type AnchorRect,
   computeMenuPosition,
+  getMenuViewport,
+  MenuTouchGlow,
   useMenuAnimations,
   useMenuPresence,
 } from 'shared/ui/menu'
@@ -28,15 +30,33 @@ export const PlayerMenuSheet = ({
   onClose: () => void
   visible: boolean
 }) => {
-  const { height: viewportHeight, width: viewportWidth } = useWindowDimensions()
+  // Use the same layout/visual viewport contract as AnchoredDropdown so drag
+  // limits and clamps agree (web visual viewport differs from window dims).
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions()
+  const webViewport = Platform.OS === 'web' ? getMenuViewport() : null
+  const viewportHeight = webViewport?.height || windowHeight
+  const viewportWidth = webViewport?.width || windowWidth
+  const dx = webViewport?.dx ?? 0
+  const dy = webViewport?.dy ?? 0
   const [menuSize, setMenuSize] = useState({ height: 0, width: 0 })
   const anchorRect = anchor ?? null
-  const viewport = { height: viewportHeight, width: viewportWidth }
-  const position = anchorRect
-    ? computeMenuPosition(anchorRect, menuSize, viewport, MENU_GAP, 'above')
+  const adjustedAnchor = anchorRect
+    ? { ...anchorRect, x: anchorRect.x + dx, y: anchorRect.y + dy }
     : null
-  const { backdropDimStyle, menuAnimatedStyle, panGesture, startClose } = useMenuAnimations({
-    anchorRect,
+  const viewport = { dx, dy, height: viewportHeight, width: viewportWidth }
+  const position = adjustedAnchor
+    ? computeMenuPosition(adjustedAnchor, menuSize, viewport, MENU_GAP, 'above')
+    : null
+  const {
+    backdropDimStyle,
+    contentAnimatedStyle,
+    glowAnimatedStyle,
+    menuAnimatedStyle,
+    menuRadiusStyle,
+    panGesture,
+    startClose,
+  } = useMenuAnimations({
+    anchorRect: adjustedAnchor,
     gap: MENU_GAP,
     menuHeight: menuSize.height,
     menuWidth: menuSize.width,
@@ -55,12 +75,12 @@ export const PlayerMenuSheet = ({
   // sits near the right edge. Derive the insets from the measured anchor and the
   // window so the dim always spans the whole viewport; before the first measure
   // keep the old wide fallback span.
-  const backdropInset = anchorRect
+  const backdropInset = adjustedAnchor
     ? {
-        bottom: anchorRect.y + anchorRect.height - viewportHeight,
-        left: -anchorRect.x,
-        right: anchorRect.x + anchorRect.width - viewportWidth,
-        top: -anchorRect.y,
+        bottom: adjustedAnchor.y + adjustedAnchor.height - viewportHeight,
+        left: -adjustedAnchor.x,
+        right: adjustedAnchor.x + adjustedAnchor.width - viewportWidth,
+        top: -adjustedAnchor.y,
       }
     : styles.backdropFallbackInset
 
@@ -90,12 +110,16 @@ export const PlayerMenuSheet = ({
           pointerEvents={isOpen ? 'auto' : 'none'}
           style={[styles.menuWrapper, menuAnimatedStyle]}
         >
+          {/* Radius lands on the painted content node (static borderRadius on the
+              wrapper would never morph; the wrapper has no background). */}
           <PlayerMenuContent
             menuProps={menuProps}
             onLayout={handleLayout}
+            radiusStyle={menuRadiusStyle}
             accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
           >
-            {children}
+            <Animated.View style={contentAnimatedStyle}>{children}</Animated.View>
+            <MenuTouchGlow style={glowAnimatedStyle} />
           </PlayerMenuContent>
         </Animated.View>
       </GestureDetector>

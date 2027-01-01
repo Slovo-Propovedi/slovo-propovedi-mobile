@@ -129,7 +129,8 @@ describe('<PlayerMenu>', () => {
       duration: 220,
       easing: Easing.out(Easing.cubic),
     })
-    expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 160 })
+    // Opacity fades faster than scale so the growth is visible (droplet entrance).
+    expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 100 })
   })
 
   test('renders without crashing', async () => {
@@ -365,14 +366,17 @@ describe('<PlayerMenu> anchored variant', () => {
   })
 
   test('keeps the kernel-animated wrapper in the sheet variant', async () => {
-    const { container, getByTestId } = await renderMenu()
+    const { container, getByTestId, queryByTestId } = await renderMenu()
 
     await triggerOnLayout(container)
 
     const wrapperStyle = StyleSheet.flatten(getByTestId(WRAPPER_TEST_ID).props.style)
 
     expect(wrapperStyle.position).toBe('absolute')
-    expect(wrapperStyle.borderRadius).toBe(22)
+    // Radius morph lives on the painted content node, not the transparent wrapper.
+    expect(wrapperStyle.borderRadius).toBeUndefined()
+    // Glow is rendered (opacity-driven) for drag feedback parity with AnchoredDropdown.
+    expect(queryByTestId('anchored-dropdown-touch-glow')).toBeTruthy()
   })
 
   test('shows the share item, so the mini pill can share too', async () => {

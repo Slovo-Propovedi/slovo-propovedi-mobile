@@ -1,5 +1,4 @@
 import { StyleSheet } from 'react-native'
-import { MENU_CORNER_RADIUS } from 'shared/ui/menu'
 import { COLORS, FONT_SIZES, INDENTS } from 'shared/ui/theme'
 
 const ICON_SIZE = 24
@@ -31,8 +30,10 @@ export const styles = StyleSheet.create({
     width: ICON_SIZE,
   },
   menuContainer: {
-    borderRadius: MENU_CORNER_RADIUS,
     minWidth: 180,
+    // Clips content (and the touch glow) to the animated corner radius; the
+    // radius itself is applied by the animated style (droplet/jelly morph).
+    overflow: 'hidden',
   },
   menuRow: {
     alignItems: 'center',
