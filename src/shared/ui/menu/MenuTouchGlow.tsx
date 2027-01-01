@@ -2,10 +2,10 @@ import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 
 const TEST_ID = 'anchored-dropdown-touch-glow'
-// Uniform soft haze, no hot center (user ref: iOS): a low plateau that falls
-// off gradually to the rim instead of a bright core.
+// Uniform soft haze, no hot center (user ref: iOS): a low plateau with a long,
+// gentle tail stretched to the very edge so no rim ring is perceivable.
 const GLOW_GRADIENT =
-  'radial-gradient(circle at center, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.16) 30%, rgba(255, 255, 255, 0.10) 55%, rgba(255, 255, 255, 0.04) 80%, rgba(255, 255, 255, 0) 100%)'
+  'radial-gradient(circle at center, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.13) 40%, rgba(255, 255, 255, 0.09) 65%, rgba(255, 255, 255, 0.04) 85%, rgba(255, 255, 255, 0) 100%)'
 
 export interface MenuTouchGlowProps {
   /** Glow diameter in px (menu width × ratio). */

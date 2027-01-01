@@ -55,9 +55,9 @@ export const MENU_ENTRANCE_CIRCLE_CAP = 60
 export const MENU_FOCUS_RING_INSET = 8
 
 // Touch glow under the finger while dragging: a soft white haze spanning the
-// full menu width and beyond (menu width × ratio), faded in on gesture start
-// and out on release.
-export const MENU_TOUCH_GLOW_SIZE_RATIO = 1.3
+// full menu width and well beyond (menu width × ratio) so its rim never reads
+// as a circle edge, faded in on gesture start and out on release.
+export const MENU_TOUCH_GLOW_SIZE_RATIO = 1.6
 export const MENU_TOUCH_GLOW_FADE_IN_MS = 100
 export const MENU_TOUCH_GLOW_FADE_OUT_MS = 150
 

@@ -276,7 +276,7 @@ describe('<AnchoredDropdown>', () => {
 
     await measureMenu(100)
 
-    // Measured menu width 160 → glow diameter 160 × 1.3.
+    // Measured menu width 160 → glow diameter 160 × 1.6.
     const glow = within(screen.getByTestId(MENU_TEST_ID)).getByTestId(TOUCH_GLOW_TEST_ID)
     expect(StyleSheet.flatten(glow.props.style)).toMatchObject({
       aspectRatio: 1,
