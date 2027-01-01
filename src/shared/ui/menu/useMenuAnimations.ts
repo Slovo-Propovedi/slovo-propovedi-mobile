@@ -103,6 +103,7 @@ export const useMenuAnimations = ({
     dimOpacity,
     drag,
     menuHeight,
+    menuWidth,
     opacity,
     pivotX,
     pivotY,

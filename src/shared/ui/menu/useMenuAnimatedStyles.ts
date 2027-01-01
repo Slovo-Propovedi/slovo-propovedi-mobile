@@ -1,11 +1,11 @@
 import { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import {
+  getMenuTouchGlowSize,
   MENU_CORNER_RADIUS,
   MENU_ENTRANCE_CIRCLE_CAP,
   MENU_ENTRANCE_CORNER_BIG_PX,
   MENU_ENTRANCE_CORNER_SMALL_PX,
   MENU_ENTRANCE_WOBBLE_SCALE,
-  MENU_TOUCH_GLOW_SIZE,
 } from './menuConstants'
 import { type MenuDragValues } from './useMenuDragValues'
 
@@ -25,6 +25,7 @@ import { type MenuDragValues } from './useMenuDragValues'
  * @param values.dimOpacity - Backdrop dim opacity.
  * @param values.drag - Drag shared values (offset, content slide, jelly and glow).
  * @param values.menuHeight - Measured menu height (circle start radius).
+ * @param values.menuWidth - Measured menu width (glow diameter = width × ratio).
  * @param values.opacity - Menu container opacity.
  * @param values.pivotX - Anchor-to-menu-center delta on X.
  * @param values.pivotY - Anchor-to-menu-center delta on Y.
@@ -37,6 +38,7 @@ export const useMenuAnimatedStyles = ({
   dimOpacity,
   drag,
   menuHeight,
+  menuWidth,
   opacity,
   pivotX,
   pivotY,
@@ -47,6 +49,7 @@ export const useMenuAnimatedStyles = ({
   dimOpacity: SharedValue<number>
   drag: MenuDragValues
   menuHeight: number
+  menuWidth: number
   opacity: SharedValue<number>
   pivotX: SharedValue<number>
   pivotY: SharedValue<number>
@@ -107,11 +110,12 @@ export const useMenuAnimatedStyles = ({
       transform: [{ translateY: drag.contentY.value }],
     }
   })
+  const glowHalf = getMenuTouchGlowSize(menuWidth) / 2
   const glowAnimatedStyle = useAnimatedStyle(() => ({
     opacity: drag.glowOpacity.value,
     transform: [
-      { translateX: drag.glowX.value - MENU_TOUCH_GLOW_SIZE / 2 },
-      { translateY: drag.glowY.value - MENU_TOUCH_GLOW_SIZE / 2 },
+      { translateX: drag.glowX.value - glowHalf },
+      { translateY: drag.glowY.value - glowHalf },
     ],
   }))
   const backdropDimStyle = useAnimatedStyle(() => ({ opacity: dimOpacity.value }))

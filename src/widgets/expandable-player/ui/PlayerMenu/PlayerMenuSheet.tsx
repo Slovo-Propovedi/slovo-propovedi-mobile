@@ -7,6 +7,7 @@ import { hapticLight } from 'shared/lib/haptics'
 import {
   type AnchorRect,
   computeMenuPosition,
+  getMenuTouchGlowSize,
   getMenuViewport,
   MenuTouchGlow,
   useMenuAnimations,
@@ -119,7 +120,7 @@ export const PlayerMenuSheet = ({
             accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
           >
             <Animated.View style={contentAnimatedStyle}>{children}</Animated.View>
-            <MenuTouchGlow style={glowAnimatedStyle} />
+            <MenuTouchGlow style={glowAnimatedStyle} size={getMenuTouchGlowSize(menuSize.width)} />
           </PlayerMenuContent>
         </Animated.View>
       </GestureDetector>

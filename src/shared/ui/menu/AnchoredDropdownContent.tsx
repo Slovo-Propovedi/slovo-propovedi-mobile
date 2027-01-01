@@ -12,6 +12,7 @@ import { anchoredDropdownStyles, getAnchoredSurfaceStyle } from './anchoredDropd
 import { AnchoredMenuSurface } from './AnchoredMenuSurface'
 import { type MenuPosition } from './computeMenuPosition'
 import { MenuBackdrop } from './MenuBackdrop'
+import { type MenuTouchGlowProps } from './MenuTouchGlow'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
 
@@ -22,7 +23,7 @@ const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
  * @param props.backdropDimStyle - Animated opacity style of the dim layer.
  * @param props.children - Menu content rows.
  * @param props.contentAnimatedStyle - Animated over-drag content slide style.
- * @param props.glowStyle - Animated opacity/touch-position style of the touch glow.
+ * @param props.glow - Touch glow diameter and animated style (MenuTouchGlowProps).
  * @param props.isFocusReady - TV: one-shot preferred focus armed after layout.
  * @param props.isMeasured - Menu height measured; gates visibility/pointer events.
  * @param props.isOpen - Presence phase is open; gates interactivity.
@@ -44,7 +45,7 @@ export const AnchoredDropdownContent = ({
   backdropDimStyle,
   children,
   contentAnimatedStyle,
-  glowStyle,
+  glow,
   isFocusReady,
   isMeasured,
   isOpen,
@@ -63,7 +64,7 @@ export const AnchoredDropdownContent = ({
   backdropDimStyle: StyleProp<AnimatedStyle<ViewStyle>>
   children: ReactNode
   contentAnimatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
-  glowStyle: StyleProp<AnimatedStyle<ViewStyle>>
+  glow: MenuTouchGlowProps
   isFocusReady: boolean
   isMeasured: boolean
   isOpen: boolean
@@ -81,10 +82,10 @@ export const AnchoredDropdownContent = ({
   const surface = (
     <AnchoredMenuSurface
       isTV={isTV}
+      glow={glow}
       testID={testID}
       onLayout={onLayout}
       menuProps={menuProps}
-      glowStyle={glowStyle}
       radiusStyle={radiusStyle}
       isFocusReady={isFocusReady}
       panGesture={isTV ? null : panGesture}

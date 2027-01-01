@@ -7,7 +7,7 @@ import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { spyOnMeasureInWindow } from '../../mocks/measure'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { AnchoredDropdown } from './AnchoredDropdown'
-import { MENU_MAX_WIDTH } from './menuConstants'
+import { MENU_MAX_WIDTH, MENU_TOUCH_GLOW_SIZE_RATIO } from './menuConstants'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
 const CONTENT_TEST_ID = 'anchored-dropdown-content'
@@ -260,17 +260,27 @@ describe('<AnchoredDropdown>', () => {
     expect(screen.getByTestId(GESTURE_ROOT_TEST_ID)).toBeTruthy()
   })
 
-  test('renders a non-interactive touch glow clipped inside the menu surface', async () => {
+  test('renders a non-interactive full-width touch glow clipped inside the menu surface', async () => {
     await renderMenu()
     const menu = screen.getByTestId(MENU_TEST_ID)
-    const glow = within(menu).getByTestId(TOUCH_GLOW_TEST_ID)
+    const fallbackGlow = within(menu).getByTestId(TOUCH_GLOW_TEST_ID)
 
-    expect(glow.props.pointerEvents).toBe('none')
-    expect(StyleSheet.flatten(glow.props.style)).toMatchObject({
+    expect(fallbackGlow.props.pointerEvents).toBe('none')
+    // Before the first layout the glow uses the max menu width × ratio.
+    expect(StyleSheet.flatten(fallbackGlow.props.style)).toMatchObject({
+      aspectRatio: 1,
       borderRadius: 999,
-      height: 120,
-      width: 120,
+      width: MENU_MAX_WIDTH * MENU_TOUCH_GLOW_SIZE_RATIO,
       zIndex: 1,
+    })
+
+    await measureMenu(100)
+
+    // Measured menu width 160 → glow diameter 160 × 1.3.
+    const glow = within(screen.getByTestId(MENU_TEST_ID)).getByTestId(TOUCH_GLOW_TEST_ID)
+    expect(StyleSheet.flatten(glow.props.style)).toMatchObject({
+      aspectRatio: 1,
+      width: 160 * MENU_TOUCH_GLOW_SIZE_RATIO,
     })
     expect(getMenuStyle()).toMatchObject({ overflow: 'hidden' })
   })

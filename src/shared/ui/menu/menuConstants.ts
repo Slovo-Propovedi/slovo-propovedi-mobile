@@ -54,11 +54,21 @@ export const MENU_ENTRANCE_CIRCLE_CAP = 60
 // (with the row's 8px ring radius) stays fully inside the clipped corner curve.
 export const MENU_FOCUS_RING_INSET = 8
 
-// Touch glow under the finger while dragging: a soft white radial haze
-// roughly a full fingertip wide, faded in on gesture start and out on release.
-export const MENU_TOUCH_GLOW_SIZE = 120
+// Touch glow under the finger while dragging: a soft white haze spanning the
+// full menu width and beyond (menu width × ratio), faded in on gesture start
+// and out on release.
+export const MENU_TOUCH_GLOW_SIZE_RATIO = 1.3
 export const MENU_TOUCH_GLOW_FADE_IN_MS = 100
 export const MENU_TOUCH_GLOW_FADE_OUT_MS = 150
+
+/**
+ * Glow diameter for a measured menu width. Before the first layout the width
+ * is unknown, so it falls back to the max menu width × ratio.
+ * @param menuWidth - Measured menu width in px (0 before layout).
+ * @returns Glow diameter in px.
+ */
+export const getMenuTouchGlowSize = (menuWidth: number): number =>
+  (menuWidth > 0 ? menuWidth : MENU_MAX_WIDTH) * MENU_TOUCH_GLOW_SIZE_RATIO
 
 // Two-layer rubber-band caps (pinned menu, no 1:1 free travel): the container
 // follows the finger by at most 10px, while the content layer slides inside it

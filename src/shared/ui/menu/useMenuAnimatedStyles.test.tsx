@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue } from 'react-native-reanimated'
+import { MENU_MAX_WIDTH, MENU_TOUCH_GLOW_SIZE_RATIO } from './menuConstants'
 import { useMenuAnimatedStyles } from './useMenuAnimatedStyles'
 
 type StyleWorklet = () => {
@@ -18,7 +19,7 @@ const worklets: StyleWorklet[] = []
 
 const useStyles = (
   scaleValue = 1,
-  opts?: { cornerS?: number; menuHeight?: number; startScale?: number },
+  opts?: { cornerS?: number; menuHeight?: number; menuWidth?: number; startScale?: number },
 ) => {
   const drag = {
     contentY: shared(0),
@@ -39,6 +40,7 @@ const useStyles = (
       dimOpacity: shared(0),
       drag,
       menuHeight: opts?.menuHeight ?? 200,
+      menuWidth: opts?.menuWidth ?? 160,
       opacity: shared(1),
       pivotX: shared(0),
       pivotY: shared(0),
@@ -76,8 +78,8 @@ describe('useMenuAnimatedStyles', () => {
     expect(contentWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 24 }] })
   })
 
-  test('drives the touch glow opacity and centres it on the touched point', async () => {
-    const { result } = await renderHook(useStyles)
+  test('drives the touch glow opacity and centres a menu-width haze on the touched point', async () => {
+    const { result } = await renderHook(() => useStyles(1, { menuWidth: 200 }))
     const { drag, glowAnimatedStyle } = result.current
 
     expect(glowAnimatedStyle).toBeDefined()
@@ -85,13 +87,30 @@ describe('useMenuAnimatedStyles', () => {
     const glowWorklet = worklets[3]
     expect(glowWorklet()).toMatchObject({ opacity: 0 })
 
+    // Glow diameter is menu width × 1.3, so the touch point sits at its centre.
+    const half = (200 * MENU_TOUCH_GLOW_SIZE_RATIO) / 2
     drag.glowOpacity.value = 1
     drag.glowX.value = 200
     drag.glowY.value = 100
 
     expect(glowWorklet()).toEqual({
       opacity: 1,
-      transform: [{ translateX: 140 }, { translateY: 40 }],
+      transform: [{ translateX: 200 - half }, { translateY: 100 - half }],
+    })
+  })
+
+  test('falls back to the max menu width for the glow before the menu is measured', async () => {
+    const { result } = await renderHook(() => useStyles(1, { menuWidth: 0 }))
+    const { drag } = result.current
+
+    const glowWorklet = worklets[3]
+    const half = (MENU_MAX_WIDTH * MENU_TOUCH_GLOW_SIZE_RATIO) / 2
+    drag.glowX.value = 100
+    drag.glowY.value = 50
+
+    expect(glowWorklet()).toEqual({
+      opacity: 0,
+      transform: [{ translateX: 100 - half }, { translateY: 50 - half }],
     })
   })
 

@@ -15,7 +15,7 @@ import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
-import { MENU_FOCUS_RING_INSET } from 'shared/ui/menu'
+import { MENU_FOCUS_RING_INSET, MENU_TOUCH_GLOW_SIZE_RATIO } from 'shared/ui/menu'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 import { PlayerMenu } from './PlayerMenu'
 import { PlayerMenuItems } from './PlayerMenuItems'
@@ -439,8 +439,14 @@ describe('<PlayerMenu> anchored variant', () => {
     expect(wrapperStyle.position).toBe('absolute')
     // Radius morph lives on the painted content node, not the transparent wrapper.
     expect(wrapperStyle.borderRadius).toBeUndefined()
-    // Glow is rendered (opacity-driven) for drag feedback parity with AnchoredDropdown.
-    expect(queryByTestId('anchored-dropdown-touch-glow')).toBeTruthy()
+    // Glow is rendered (opacity-driven) for drag feedback parity with AnchoredDropdown,
+    // sized from the painted container width (layout was 200 wide).
+    const glow = queryByTestId('anchored-dropdown-touch-glow')
+    expect(glow).toBeTruthy()
+    expect(StyleSheet.flatten(glow?.props.style)).toMatchObject({
+      aspectRatio: 1,
+      width: 200 * MENU_TOUCH_GLOW_SIZE_RATIO,
+    })
   })
 
   test('shows the share item, so the mini pill can share too', async () => {

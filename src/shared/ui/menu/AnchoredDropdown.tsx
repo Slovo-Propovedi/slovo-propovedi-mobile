@@ -6,6 +6,7 @@ import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
 import { AnchoredDropdownContent } from './AnchoredDropdownContent'
 import { type AnchorRect, measureAnchorRect } from './anchorRect'
 import { computeMenuPosition, getMenuMaxHeight } from './computeMenuPosition'
+import { getMenuTouchGlowSize } from './menuConstants'
 import { useMenuAnimations } from './useMenuAnimations'
 import { useMenuPresence } from './useMenuPresence'
 import { useTvMenuFocus } from './useTvMenuFocus'
@@ -94,9 +95,12 @@ export const AnchoredDropdown = ({
     markMenuLaidOut(height)
   }
 
+  const glow = { size: getMenuTouchGlowSize(menuSize.width), style: glowAnimatedStyle }
+
   return (
     <AnchoredDropdownContent
       isTV={isTV}
+      glow={glow}
       isOpen={isOpen}
       testID={testID}
       position={position}
@@ -107,7 +111,6 @@ export const AnchoredDropdown = ({
       panGesture={panGesture}
       isFocusReady={isFocusReady}
       radiusStyle={menuRadiusStyle}
-      glowStyle={glowAnimatedStyle}
       isMeasured={menuSize.height > 0}
       animatedStyle={menuAnimatedStyle}
       backdropDimStyle={backdropDimStyle}

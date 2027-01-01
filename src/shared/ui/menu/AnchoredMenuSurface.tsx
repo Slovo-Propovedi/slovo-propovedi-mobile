@@ -13,7 +13,7 @@ import { anchoredDropdownStyles } from './anchoredDropdownStyles'
 import { MENU_FOCUS_RING_INSET } from './menuConstants'
 import { MenuFocusTrap } from './MenuFocusTrap'
 import { MenuGlassBody } from './MenuGlassBody'
-import { MenuTouchGlow } from './MenuTouchGlow'
+import { MenuTouchGlow, type MenuTouchGlowProps } from './MenuTouchGlow'
 
 const CONTENT_TEST_ID = 'anchored-dropdown-content'
 
@@ -25,7 +25,7 @@ const CONTENT_TEST_ID = 'anchored-dropdown-content'
  * @param props.animatedStyle - Animated entrance/drag/jelly style.
  * @param props.children - Menu content rows.
  * @param props.contentAnimatedStyle - Animated over-drag content slide style.
- * @param props.glowStyle - Animated touch glow style (non-TV only).
+ * @param props.glow - Touch glow diameter and animated style (MenuTouchGlowProps).
  * @param props.isFocusReady - TV: one-shot preferred focus armed after layout.
  * @param props.isTV - TV wraps content in the focus trap; no pan gesture there.
  * @param props.menuProps - Arrow-focus container props (ref + key handler).
@@ -41,7 +41,7 @@ export const AnchoredMenuSurface = ({
   animatedStyle,
   children,
   contentAnimatedStyle,
-  glowStyle,
+  glow,
   isFocusReady,
   isTV,
   menuProps,
@@ -54,7 +54,7 @@ export const AnchoredMenuSurface = ({
   animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
   children: ReactNode
   contentAnimatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
-  glowStyle: StyleProp<AnimatedStyle<ViewStyle>>
+  glow: MenuTouchGlowProps
   isFocusReady: boolean
   isTV: boolean
   menuProps: { onKeyDown: (event: unknown) => void; ref: (node: null | ViewInstance) => void }
@@ -85,7 +85,7 @@ export const AnchoredMenuSurface = ({
           </Animated.View>
         )}
       </FocusRingSurfaceProvider>
-      {isTV ? null : <MenuTouchGlow style={glowStyle} />}
+      {isTV ? null : <MenuTouchGlow size={glow.size} style={glow.style} />}
     </Animated.View>
   )
 
