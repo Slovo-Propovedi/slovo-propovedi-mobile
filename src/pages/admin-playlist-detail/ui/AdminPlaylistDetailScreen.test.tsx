@@ -74,6 +74,7 @@ jest.mock('shared/ui/menu', () => {
   const { Pressable, Text } = jest.requireActual('react-native')
 
   return {
+    ...jest.requireActual('shared/ui/menu'),
     MenuDropdown: ({
       items,
       visible,

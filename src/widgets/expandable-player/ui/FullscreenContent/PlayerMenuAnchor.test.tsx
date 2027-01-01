@@ -65,6 +65,7 @@ const mockPlayNewSermon = jest.fn()
 const mockResetPlaybackAction = jest.fn()
 const mockFlushHistoryProgress = jest.fn()
 const mockPlayerMenuProps = jest.fn()
+let mockContextMenuAnchorContentInset: number | undefined = undefined
 
 jest.mock('entities/player', () => {
   const { atom } = jest.requireActual('@reatom/framework')
@@ -95,19 +96,24 @@ jest.mock('entities/track-list', () => {
 
   return {
     TracksListItemContextMenu: ({
+      anchorContentInset,
       isMenuOpen,
       menuActions,
     }: {
+      anchorContentInset?: number
       isMenuOpen: boolean
       menuActions?: Array<{ text: string }>
-    }) =>
-      isMenuOpen ? (
+    }) => {
+      mockContextMenuAnchorContentInset = anchorContentInset
+
+      return isMenuOpen ? (
         <>
           {menuActions?.map(action => (
             <RNText key={action.text}>{action.text}</RNText>
           ))}
         </>
-      ) : null,
+      ) : null
+    },
   }
 })
 
@@ -288,6 +294,16 @@ describe('<PlayerMenuAnchor>', () => {
       expect.objectContaining({ visible: false }),
     )
     expect(queryByText(REMOVE_MENU_TEXT)).toBeNull()
+  })
+
+  test('threads the trigger dots glyph inset into the sheet menu and context menu', async () => {
+    await renderAnchor()
+
+    // 21px Entypo dots in the 48px touch target + 20/512 em right bearing.
+    expect(mockPlayerMenuProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ anchorContentInset: 14.3203125 }),
+    )
+    expect(mockContextMenuAnchorContentInset).toBeCloseTo(14.3203125, 6)
   })
 
   test('hides the remove item when the current playlist is not local', async () => {

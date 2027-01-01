@@ -11,6 +11,7 @@ const MENU_MIN_WIDTH = 180
 
 export const MenuDropdown = ({
   anchor,
+  anchorContentInset,
   anchorRef,
   groups,
   items,
@@ -23,6 +24,11 @@ export const MenuDropdown = ({
   visible,
 }: MenuDropdownModel & {
   anchor: AnchorRect | null
+  /**
+   * Distance in px from the anchor button's right edge to its trigger glyph's
+   * right edge; aligns the grid right edge with that glyph edge (default 0).
+   */
+  anchorContentInset?: number
   anchorRef?: RefObject<null | ViewInstance>
   items?: ReadonlyArray<MenuItem>
   onClose: () => void
@@ -52,6 +58,7 @@ export const MenuDropdown = ({
       menuStyle={styles.menu}
       gridItemCount={gridItemCount}
       returnFocusRef={returnFocusRef}
+      anchorContentInset={anchorContentInset}
     >
       <MenuDropdownContent
         items={items}

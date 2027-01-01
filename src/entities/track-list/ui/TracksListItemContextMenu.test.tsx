@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
+import { Dimensions, StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { type TrackCacheVisualState } from './trackCacheState'
@@ -12,13 +13,13 @@ const CACHE_REMOVE_TARGET_ID = 'row.cache-remove'
 const FAVORITE_TARGET_ID = 'row.favorite'
 
 const ADD_TO_PLAYLIST_ROW_TEXT = 'Добавить в плейлист'
-const ADD_TILE_LABEL = 'Добавить'
+const ADD_TILE_LABEL = 'До\u00ADба\u00ADвить'
 const ADD_TO_OFFLINE_ROW_TEXT = 'Добавить в офлайн'
 const REMOVE_CACHE_ROW_TEXT = 'Удалить из офлайн'
 const STOP_CACHING_TEXT = 'Остановить добавление в офлайн'
 const REMOVE_FROM_QUEUE_TEXT = 'Убрать из очереди'
-const FAVORITE_TILE_LABEL = 'Избранное'
-const SHARE_TILE_LABEL = 'Поделиться'
+const FAVORITE_TILE_LABEL = 'Из\u00ADбран\u00ADное'
+const SHARE_TILE_LABEL = 'По\u00ADде\u00ADлить\u00ADся'
 const OFFLINE_ADD_TILE_LABEL = 'В офлайн'
 const OFFLINE_REMOVE_TILE_LABEL = 'Из офлайна'
 const SHARE_ACTION_TEXT = 'Поделиться проповедью'
@@ -93,11 +94,19 @@ const measureMenu = async (container: TestInstance) => {
   })
 }
 
+const getMenuStyle = (container: TestInstance) => {
+  const layoutView = container.queryAll(node => node.props.onLayout !== undefined, {
+    includeSelf: true,
+  })[0]
+
+  return StyleSheet.flatten(layoutView.props.style)
+}
+
 const favoriteAction = (onPress = jest.fn(), onboardingTargetId?: string): MenuActionItem => ({
   icon: 'heart-outline',
   onboardingTargetId,
   onPress,
-  primaryLabel: FAVORITE_TILE_LABEL,
+  primaryLabel: 'Избранное',
   text: 'Добавить в избранное',
 })
 
@@ -105,7 +114,7 @@ const addToPlaylistAction = (onPress = jest.fn(), onboardingTargetId?: string): 
   icon: 'add-circle',
   onboardingTargetId,
   onPress,
-  primaryLabel: ADD_TILE_LABEL,
+  primaryLabel: 'Добавить',
   section: 'playlist',
   text: ADD_TO_PLAYLIST_ROW_TEXT,
 })
@@ -120,6 +129,19 @@ describe('<TracksListItemContextMenu>', () => {
 
     expect(screen.queryByText(OFFLINE_ADD_TILE_LABEL)).toBeNull()
     expect(screen.queryByText(ADD_TO_OFFLINE_ROW_TEXT)).toBeNull()
+  })
+
+  test('shifts the menu left by the trigger dots glyph inset', async () => {
+    const anchor = { height: 44, width: 44, x: 300, y: 100 }
+    const { container } = await renderWithProviders(
+      <TracksListItemContextMenu {...baseProps} anchor={anchor} anchorContentInset={16} />,
+    )
+
+    await measureMenu(container)
+
+    // Window right - anchor right + glyph inset - grid padding (12).
+    const expectedRight = Dimensions.get('window').width - anchor.x - anchor.width + 16 - 12
+    expect(getMenuStyle(container)).toMatchObject({ right: expectedRight })
   })
 
   test('renders the offline add row when visualState is cloud', async () => {

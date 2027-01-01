@@ -1,7 +1,8 @@
 import { type ReactElement } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { type ThemeColors } from '../theme/types'
-import { MENU_CONTENT_INSET, MENU_MAX_PRIMARY_ACTIONS } from './menuConstants'
+import { MENU_GRID_GAP, MENU_MAX_PRIMARY_ACTIONS } from './menuConstants'
+import { MENU_GRID_HORIZONTAL_PADDING } from './menuGeometry'
 import { MenuPrimaryActionTile } from './MenuPrimaryActionTile'
 import { type MenuPrimaryAction } from './menuTypes'
 
@@ -47,7 +48,12 @@ export const MenuPrimaryGrid = ({
 
 const styles = StyleSheet.create({
   cell: { flex: 1 },
-  // Horizontal inset equals the divider inset, so the grid edges coincide with
-  // the divider span below it; tile content spans this span (no extra inset).
-  grid: { flexDirection: 'row', flexShrink: 0, paddingHorizontal: MENU_CONTENT_INSET },
+  // Inset is the divider inset minus MENU_GRID_OUTSET, so the grid content
+  // extends 8px past both divider ends; tiles add no horizontal inset.
+  grid: {
+    columnGap: MENU_GRID_GAP,
+    flexDirection: 'row',
+    flexShrink: 0,
+    paddingHorizontal: MENU_GRID_HORIZONTAL_PADDING,
+  },
 })

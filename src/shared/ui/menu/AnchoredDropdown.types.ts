@@ -36,6 +36,11 @@ export interface AnchoredDropdownContentProps {
 
 export interface AnchoredDropdownProps {
   anchor: AnchorRect | null
+  /**
+   * Distance in px from the anchor button's right edge to its trigger glyph's
+   * right edge; aligns the grid right edge with that glyph edge (default 0).
+   */
+  anchorContentInset?: number
   anchorRef?: RefObject<null | ViewInstance>
   children: ReactNode
   gap?: number

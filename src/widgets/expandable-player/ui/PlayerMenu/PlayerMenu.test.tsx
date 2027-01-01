@@ -86,9 +86,9 @@ jest.mock('@expo/vector-icons', () => {
 })
 
 const SPEED_LABEL = 'Скорость воспроизведения'
-const ADD_TILE_LABEL = 'Добавить'
-const FAVORITE_TILE_LABEL = 'Избранное'
-const SHARE_TILE_LABEL = 'Поделиться'
+const ADD_TILE_LABEL = 'До\u00ADба\u00ADвить'
+const FAVORITE_TILE_LABEL = 'Из\u00ADбран\u00ADное'
+const SHARE_TILE_LABEL = 'По\u00ADде\u00ADлить\u00ADся'
 const SHARE_ROW_TEXT = 'Поделиться проповедью'
 const SOUND_SETTINGS_LABEL = 'Настройки звука'
 const REMOVE_FROM_PLAYLIST_LABEL = 'Удалить из текущего плейлиста и открыть в другом'
@@ -140,6 +140,28 @@ describe('<PlayerMenu>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockSetPlaybackRate.mockResolvedValue(undefined)
+  })
+
+  test('aligns the sheet menu box by the trigger glyph inset and grid padding', async () => {
+    const { getByTestId } = await renderWithProviders(
+      <PlayerMenu
+        isFavorite={false}
+        onClose={mockOnClose}
+        onShare={mockOnShare}
+        anchorContentInset={16}
+        visualState={CLOUD_STATE}
+        canRemoveFromPlaylist={false}
+        onShowDetails={mockOnShowDetails}
+        onToggleCache={mockOnToggleCache}
+        onOpenSoundSettings={mockOnOpenSoundSettings}
+        anchor={{ height: 36, width: 44, x: 300, y: 500 }}
+      />,
+    )
+
+    // right offset = glyph inset (16) - grid horizontal padding (12).
+    expect(StyleSheet.flatten(getByTestId(WRAPPER_TEST_ID).props.style)).toMatchObject({
+      right: 4,
+    })
   })
 
   test('reveals the sheet through the shared menu entrance animation', async () => {

@@ -14,6 +14,11 @@ const DETAILS_ACTION_TEXT = 'Подробнее'
 interface TracksListItemContextMenuProps {
   anchor: AnchorRect | null
   /**
+   * Distance in px from the anchor trigger button's right edge to its glyph's
+   * right edge; aligns the grid right edge with that glyph edge.
+   */
+  anchorContentInset?: number
+  /**
    * Onboarding target ids for the cache action, keyed by toggle direction: the
    * `add` id wraps it while the row is not cached, `remove` while it is.
    */
@@ -41,6 +46,7 @@ interface TracksListItemContextMenuProps {
 
 export const TracksListItemContextMenu = ({
   anchor,
+  anchorContentInset,
   cacheActionOnboardingTargetIds,
   isCached,
   isCacheDisabled = false,
@@ -96,6 +102,7 @@ export const TracksListItemContextMenu = ({
         renderItem={renderMenuItem}
         primaryActions={primaryActions}
         returnFocusRef={returnFocusRef}
+        anchorContentInset={anchorContentInset}
         renderPrimaryAction={renderPrimaryAction}
       />
       {shareSermon && (

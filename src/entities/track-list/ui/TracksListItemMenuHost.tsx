@@ -7,6 +7,7 @@ import { type TrackListItemMenu } from './useTrackListItemMenu.types'
  * Context-menu host of one track row: binds the row's menu state and cache
  * snapshot to the shared dropdown.
  * @param props - Menu state, cache snapshot and row-level wrappers/actions.
+ * @param props.anchorContentInset - Trigger glyph right inset in px.
  * @param props.cacheActionOnboardingTargetIds - Onboarding targets of the cache action.
  * @param props.cacheState - Cache status snapshot of the row.
  * @param props.leadingMenuActions - Actions rendered above the cache item.
@@ -17,6 +18,7 @@ import { type TrackListItemMenu } from './useTrackListItemMenu.types'
  * @param props.sermon - Sermon snapshot enabling the share action.
  */
 export const TracksListItemMenuHost = ({
+  anchorContentInset,
   cacheActionOnboardingTargetIds,
   cacheState,
   leadingMenuActions,
@@ -26,6 +28,8 @@ export const TracksListItemMenuHost = ({
   renderPrimaryAction,
   sermon,
 }: {
+  /** Distance from the row trigger button's right edge to its dots glyph edge. */
+  anchorContentInset: number
   cacheActionOnboardingTargetIds?: TracksListItemProps['cacheActionOnboardingTargetIds']
   cacheState: TrackCacheState
   leadingMenuActions?: MenuActionItem[]
@@ -46,6 +50,7 @@ export const TracksListItemMenuHost = ({
     returnFocusRef={menu.menuButtonRef}
     visualState={cacheState.visualState}
     onToggleCache={menu.handleToggleCache}
+    anchorContentInset={anchorContentInset}
     leadingMenuActions={leadingMenuActions}
     renderPrimaryAction={renderPrimaryAction}
     isCacheDisabled={cacheState.isCacheDisabled}

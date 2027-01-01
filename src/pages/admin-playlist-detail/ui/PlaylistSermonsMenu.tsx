@@ -5,7 +5,12 @@ import Animated from 'react-native-reanimated'
 import { type APITypes } from 'shared/api'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect, MenuDropdown, useMenuTriggerFade } from 'shared/ui/menu'
+import {
+  type AnchorRect,
+  getDotsGlyphInset,
+  MenuDropdown,
+  useMenuTriggerFade,
+} from 'shared/ui/menu'
 import { useTheme } from 'shared/ui/theme'
 import { useSetArtworkFromPlaylist } from '../lib/useSetArtworkFromPlaylist'
 
@@ -65,6 +70,7 @@ export const PlaylistSermonsMenu = ({
         anchorRef={buttonRef}
         visible={isMenuVisible}
         onClose={() => setMenuVisible(false)}
+        anchorContentInset={getDotsGlyphInset(ICON_SIZE)}
         items={[
           {
             icon: 'image-multiple-outline',

@@ -5,7 +5,13 @@ import { type ColorValue, StyleSheet, type ViewInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { authStatusAtom, authUserAtom, signOut, useAdminEntry } from 'entities/auth'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect, MenuDropdown, type MenuItem, useMenuTriggerFade } from 'shared/ui/menu'
+import {
+  type AnchorRect,
+  getDotsGlyphInset,
+  MenuDropdown,
+  type MenuItem,
+  useMenuTriggerFade,
+} from 'shared/ui/menu'
 import { resolveColor, useTheme } from 'shared/ui/theme'
 
 const ICON_SIZE = 24
@@ -80,6 +86,7 @@ export const SettingsHeaderMenu = ({ tintColor }: { tintColor?: ColorValue }) =>
         anchorRef={buttonRef}
         visible={menuVisible}
         onClose={() => setMenuVisible(false)}
+        anchorContentInset={getDotsGlyphInset(ICON_SIZE)}
       />
     </>
   )

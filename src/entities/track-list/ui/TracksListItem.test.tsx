@@ -56,6 +56,7 @@ jest.mock('@expo/vector-icons', () => ({
 }))
 
 let mockLastMenuAnchor: { height: number; width: number; x: number; y: number } | null = null
+let mockLastAnchorContentInset: number | undefined = undefined
 let mockLastCacheDisabled: boolean | undefined = undefined
 let mockLastSermonCachingEnabled: boolean | undefined = undefined
 let mockLastReturnFocusRef: { current: unknown } | undefined = undefined
@@ -82,12 +83,14 @@ jest.mock('shared/ui/cover-image', () => {
 jest.mock('./TracksListItemContextMenu', () => ({
   TracksListItemContextMenu: (props: {
     anchor: { height: number; width: number; x: number; y: number } | null
+    anchorContentInset?: number
     isCacheDisabled?: boolean
     isMenuOpen: boolean
     isSermonCachingEnabled: boolean
     returnFocusRef?: { current: unknown }
   }) => {
     mockLastMenuAnchor = props.anchor
+    mockLastAnchorContentInset = props.anchorContentInset
     mockLastCacheDisabled = props.isCacheDisabled
     mockLastSermonCachingEnabled = props.isSermonCachingEnabled
     mockLastReturnFocusRef = props.returnFocusRef
@@ -249,6 +252,28 @@ describe('<TracksListItem>', () => {
         x: MOCK_MEASURE_WINDOW_X,
         y: MOCK_MEASURE_WINDOW_Y,
       })
+    })
+  })
+
+  test('passes the default row dots glyph inset to the context menu', async () => {
+    await renderItem({ audioUrl: AUDIO_URL })
+
+    fireEvent.press(screen.getByRole('button', { name: DOTS_BUTTON_LABEL }))
+
+    await waitFor(() => {
+      // 20px MCI dots centred in the 48px touch target + 85/512 em right bearing.
+      expect(mockLastAnchorContentInset).toBeCloseTo(17.3203125, 6)
+    })
+  })
+
+  test('passes the playlist row dots glyph inset to the context menu', async () => {
+    await renderItem({ audioUrl: AUDIO_URL, textColor: '#ffffff', variant: 'playlist' })
+
+    fireEvent.press(screen.getByRole('button', { name: DOTS_BUTTON_LABEL }))
+
+    await waitFor(() => {
+      // 26px playlist dots centred in the 48px touch target + right bearing.
+      expect(mockLastAnchorContentInset).toBeCloseTo(15.31640625, 6)
     })
   })
 

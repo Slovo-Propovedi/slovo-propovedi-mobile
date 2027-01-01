@@ -5,6 +5,7 @@ jest.mock('shared/ui/menu', () => {
   const { Fragment } = jest.requireActual('react')
   const { Pressable, Text, View } = jest.requireActual('react-native')
   return {
+    ...jest.requireActual('shared/ui/menu'),
     MenuDropdown: ({
       groups = [],
       onClose,

@@ -5,11 +5,9 @@ import Animated from 'react-native-reanimated'
 import { IconButton } from 'shared/ui/icon-button'
 import { useMenuTriggerFade } from 'shared/ui/menu'
 import { type ThemeColors } from 'shared/ui/theme'
-import { PLAYLIST_DOTS_ICON_SIZE } from './playlistVariantStyles'
 import { createTracksListStyles } from './styles'
+import { getTracksListMenuDotsIconSize } from './tracksListMenuGlyphInset'
 import { type TracksListItemVariant } from './types'
-
-const DEFAULT_DOTS_ICON_SIZE = 20
 
 export const TracksListMenuTrigger = forwardRef<
   ViewInstance,
@@ -62,7 +60,7 @@ export const TracksListMenuTrigger = forwardRef<
     // An open menu tints the trigger primary in both variants; the playlist row
     // itself stays flat (no fill), so the dots are the only open-state cue.
     const color = isMenuOpen ? theme.primary : closedColor
-    const size = isPlaylist ? PLAYLIST_DOTS_ICON_SIZE : DEFAULT_DOTS_ICON_SIZE
+    const size = getTracksListMenuDotsIconSize(variant)
     const fadeStyle = useMenuTriggerFade(isMenuOpen)
 
     return (

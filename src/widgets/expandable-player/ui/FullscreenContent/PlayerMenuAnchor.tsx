@@ -10,6 +10,7 @@ import { SermonShareModal } from 'shared/ui'
 import { type AnchorRect, measureAnchorRect, MenuTrigger } from 'shared/ui/menu'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenu } from '../PlayerMenu/PlayerMenu'
+import { PLAYER_MENU_GLYPH_INSET } from './playerMenuGlyphInset'
 import { PlayingSermonContextMenu } from './PlayingSermonContextMenu'
 import { usePlaylistRemoval } from './usePlaylistRemoval'
 
@@ -87,6 +88,7 @@ export const PlayerMenuAnchor = ({
         onShare={() => setShareVisible(true)}
         onOpenSoundSettings={onOpenSoundSettings}
         onRequestRemoveFromPlaylist={requestRemove}
+        anchorContentInset={PLAYER_MENU_GLYPH_INSET}
         canRemoveFromPlaylist={canRemoveFromPlaylist}
         onAddToPlaylist={onAddToPlaylist ? () => onAddToPlaylist(audio) : undefined}
       />

@@ -4,6 +4,8 @@ import { type AnchorRect, MenuDropdown } from 'shared/ui/menu'
 
 export interface HistoryHeaderMenuDropdownProps {
   anchor: AnchorRect | null
+  /** Distance from the header trigger button's right edge to its dots glyph edge. */
+  anchorContentInset?: number
   anchorRef?: RefObject<null | ViewInstance>
   onClear: () => void
   onClose: () => void
@@ -12,6 +14,7 @@ export interface HistoryHeaderMenuDropdownProps {
 
 export const HistoryHeaderMenuDropdown = ({
   anchor,
+  anchorContentInset,
   anchorRef,
   onClear,
   onClose,
@@ -22,6 +25,7 @@ export const HistoryHeaderMenuDropdown = ({
     visible={visible}
     onClose={onClose}
     anchorRef={anchorRef}
+    anchorContentInset={anchorContentInset}
     items={[{ icon: 'time-outline', onPress: onClear, text: 'Очистить историю' }]}
   />
 )

@@ -1,6 +1,7 @@
 import { type StyleProp, type ViewStyle } from 'react-native'
 import { PLAYLIST_DOTS_ICON_SIZE } from 'entities/track-list'
 import { PLAYER_TRANSPORT_SLOTS } from 'shared/ui/layout'
+import { ENTYPO_DOTS_RIGHT_BEARING_EM, MCI_DOTS_RIGHT_BEARING_EM } from 'shared/ui/menu'
 import { PLAYER_CONTROL_CHIP_SIZE } from 'shared/ui/player-control-chip/playerControlChipSize'
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { MENU_ICON_OPTICAL_SIZE } from './expandedControlsStyles'
@@ -32,13 +33,6 @@ export const playerLateralGutter = (insets: { left: number; right: number }) => 
   left: playerLateralGutterEdge(insets.left),
   right: playerLateralGutterEdge(insets.right),
 })
-
-// Right side-bearings of the two ⋮ glyphs in their icon fonts (em fractions).
-// Both glyphs are centred in their advance box, so the visible ink edge sits
-// this much further in than the box edge: Entypo dots-three-horizontal ends
-// 20/512 em early, MaterialCommunityIcons dots-horizontal 85/512 em early.
-const ENTYPO_DOTS_RIGHT_BEARING_EM = 20 / 512
-const MCI_DOTS_RIGHT_BEARING_EM = 85 / 512
 
 // Cluster ⋮: a side slot (margin INDENTS.high, width side slot) centres an
 // IconButton (padding INDENTS.low) around the control chip, which centres the

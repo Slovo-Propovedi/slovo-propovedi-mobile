@@ -7,7 +7,13 @@ import Animated from 'react-native-reanimated'
 import { signOut } from 'entities/auth'
 import { type APITypes } from 'shared/api'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect, MenuDropdown, type MenuItem, useMenuTriggerFade } from 'shared/ui/menu'
+import {
+  type AnchorRect,
+  getTouchTargetGlyphInset,
+  MenuDropdown,
+  type MenuItem,
+  useMenuTriggerFade,
+} from 'shared/ui/menu'
 import { useTheme } from 'shared/ui/theme'
 import { styles } from './styles'
 
@@ -62,6 +68,7 @@ export const AdminHomeUserMenu = ({ user }: { user: APITypes.UserResponse | null
         anchorRef={buttonRef}
         visible={menuVisible}
         onClose={() => setMenuVisible(false)}
+        anchorContentInset={getTouchTargetGlyphInset(ICON_SIZE)}
       />
     </View>
   )

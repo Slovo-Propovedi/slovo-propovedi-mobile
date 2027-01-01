@@ -3,6 +3,7 @@ import { INDENTS } from 'shared/ui/theme'
 import { ROW_ACCESSIBILITY_ROLE } from './rowSemantics'
 import { TracksListItemContent } from './TracksListItemContent'
 import { TracksListItemMenuHost } from './TracksListItemMenuHost'
+import { getTracksListMenuGlyphInset } from './tracksListMenuGlyphInset'
 import { type TracksListItemProps } from './types'
 import { useTracksListItemBaseState } from './useTracksListItemBaseState'
 
@@ -112,6 +113,7 @@ export const TracksListItemBase = ({
         renderMenuItem={renderMenuItem}
         leadingMenuActions={leadingMenuActions}
         renderPrimaryAction={renderPrimaryAction}
+        anchorContentInset={getTracksListMenuGlyphInset(variant)}
         cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}
       />
     </ListRowItem>

@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { Dimensions, StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { authStatusAtom, authUserAtom, signOut, useAdminEntry } from 'entities/auth'
 import { authMocks } from 'shared/api/generated'
@@ -39,6 +40,14 @@ const measureMenu = async (container: TestInstance) => {
       nativeEvent: { layout: { height: 100, width: 180, x: 0, y: 0 } },
     })
   })
+}
+
+const getMenuStyle = (container: TestInstance) => {
+  const layoutView = container.queryAll(node => node.props.onLayout !== undefined, {
+    includeSelf: true,
+  })[0]
+
+  return StyleSheet.flatten(layoutView.props.style)
 }
 
 describe('<SettingsHeaderMenu>', () => {
@@ -90,6 +99,22 @@ describe('<SettingsHeaderMenu>', () => {
     fireEvent.press(item)
 
     expect(mockOpenAdminInterface).toHaveBeenCalledTimes(1)
+  })
+
+  test('aligns the menu by the header dots glyph inset', async () => {
+    const ctx = createCtx()
+    authStatusAtom(ctx, 'unauthenticated')
+    const { container, getByRole } = await renderWithProviders(<SettingsHeaderMenu />, { ctx })
+
+    await act(async () => {
+      fireEvent.press(getByRole('button', { name: MENU_LABEL }))
+    })
+    await measureMenu(container)
+
+    // Measured anchor: 44px wide at x=300. 24px MCI dots in the 48px touch
+    // target + right bearing = 15.984375; menu right = window - 344 + inset - 12.
+    const expectedRight = Dimensions.get('window').width - 300 - 44 + 15.984375 - 12
+    expect(getMenuStyle(container)).toMatchObject({ right: expectedRight })
   })
 
   test('shows the sign-out item when authenticated', async () => {

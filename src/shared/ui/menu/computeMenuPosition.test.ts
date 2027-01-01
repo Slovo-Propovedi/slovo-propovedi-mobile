@@ -4,13 +4,16 @@ import {
   MENU_MAX_HEIGHT_ABSOLUTE,
 } from './computeMenuPosition'
 import { MENU_CONTENT_INSET } from './menuConstants'
+import { MENU_GRID_HORIZONTAL_PADDING, MENU_GRID_OUTSET } from './menuGeometry'
 
 const WINDOW = { height: 844, width: 390 }
 const GAP = 4
-// Anchor at x=300, width=44 (right edge 344): the menu right edge sits
-// MENU_CONTENT_INSET past the anchor's right edge, so its divider right end
-// aligns with the anchor's right edge: 390 - 344 - 20 = 26.
-const ANCHOR_RIGHT = 26
+// Anchor at x=300, width=44 (right edge 344): the menu right edge sits 12px
+// past the anchor's right edge (grid padding), so the grid right edge lands on
+// the anchor's right edge: 390 - 344 + 0 - 12 = 34.
+const ANCHOR_RIGHT = 34
+const GRID_PADDING = MENU_GRID_HORIZONTAL_PADDING
+const GRID_OUTSET = MENU_GRID_OUTSET
 
 describe('computeMenuPosition', () => {
   test('places the menu above the anchor when there is room', () => {
@@ -68,7 +71,7 @@ describe('computeMenuPosition', () => {
     expect(position.right).toBe(226)
   })
 
-  test('offsets the menu right edge past the anchor right edge by the content inset', () => {
+  test('clamps right to the gap when the anchor is flush with the viewport right edge', () => {
     const position = computeMenuPosition(
       { height: 36, width: 44, x: 346, y: 500 },
       { height: 100, width: 160 },
@@ -76,11 +79,61 @@ describe('computeMenuPosition', () => {
       GAP,
     )
 
-    // Anchor flush at the viewport right edge (346 + 44 = 390): preferred = 390 - 390 - 20.
+    // Anchor flush at the viewport right edge (346 + 44 = 390): preferred = 390 - 390 - 12.
     expect(position.right).toBe(GAP)
   })
 
-  test('keeps the divider right end on the anchor right edge', () => {
+  test('clamps right to the gap when the glyph-anchored menu would leave the window', () => {
+    const position = computeMenuPosition(
+      { height: 36, width: 44, x: 346, y: 500 },
+      { height: 100, width: 160 },
+      WINDOW,
+      GAP,
+      'above',
+      10,
+    )
+
+    // Flush-right anchor, 10px glyph inset: preferred = 390 - 390 + 10 - 12 = -2.
+    expect(position.right).toBe(GAP)
+  })
+
+  test('aligns the grid right edge with the trigger glyph edge', () => {
+    const anchor = { height: 36, width: 44, x: 300, y: 500 }
+    const anchorContentInset = 16
+    const glyphRightX = anchor.x + anchor.width - anchorContentInset
+    const position = computeMenuPosition(
+      anchor,
+      { height: 100, width: 160 },
+      WINDOW,
+      GAP,
+      'above',
+      anchorContentInset,
+    )
+
+    const gridRightX = WINDOW.width - position.right - GRID_PADDING
+
+    expect(gridRightX).toBe(glyphRightX)
+  })
+
+  test('keeps the divider right end GRID_OUTSET left of the glyph edge', () => {
+    const anchor = { height: 36, width: 44, x: 300, y: 500 }
+    const anchorContentInset = 16
+    const glyphRightX = anchor.x + anchor.width - anchorContentInset
+    const position = computeMenuPosition(
+      anchor,
+      { height: 100, width: 160 },
+      WINDOW,
+      GAP,
+      'above',
+      anchorContentInset,
+    )
+
+    const dividerRightX = WINDOW.width - position.right - MENU_CONTENT_INSET
+
+    expect(glyphRightX - dividerRightX).toBe(GRID_OUTSET)
+  })
+
+  test('keeps the divider right end GRID_OUTSET left of the anchor right edge by default', () => {
     const anchorRight = 300 + 44
     const position = computeMenuPosition(
       { height: 36, width: 44, x: 300, y: 500 },
@@ -89,9 +142,7 @@ describe('computeMenuPosition', () => {
       GAP,
     )
 
-    // Menu right edge sits MENU_CONTENT_INSET past the anchor; the divider inset
-    // inside the menu brings the divider right end back to the anchor right edge.
-    expect(WINDOW.width - position.right - MENU_CONTENT_INSET).toBe(anchorRight)
+    expect(WINDOW.width - position.right - MENU_CONTENT_INSET).toBe(anchorRight - GRID_OUTSET)
   })
 })
 

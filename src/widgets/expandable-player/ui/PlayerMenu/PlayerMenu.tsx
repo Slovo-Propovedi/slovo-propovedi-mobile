@@ -11,6 +11,7 @@ import { PlayerSpeedMenu } from './PlayerSpeedMenu'
 
 export const PlayerMenu = ({
   anchor,
+  anchorContentInset = 0,
   canRemoveFromPlaylist,
   isCached,
   isFavorite,
@@ -88,7 +89,12 @@ export const PlayerMenu = ({
   if (variant === 'anchored') return <PlayerMenuContent>{content}</PlayerMenuContent>
 
   return (
-    <PlayerMenuSheet anchor={anchor} onClose={onClose} visible={visible}>
+    <PlayerMenuSheet
+      anchor={anchor}
+      onClose={onClose}
+      visible={visible}
+      anchorContentInset={anchorContentInset}
+    >
       {content}
     </PlayerMenuSheet>
   )

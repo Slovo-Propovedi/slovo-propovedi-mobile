@@ -5,20 +5,21 @@ import { StyleSheet, type ViewInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { activeCacheUrlAtom, cacheQueueAtom, clearAudioCacheAction } from 'entities/offline-cache'
-import { ConfirmDialog } from 'shared/ui/confirm-dialog'
-import { ErrorDialog, useErrorDialog } from 'shared/ui/error-dialog'
+import { useErrorDialog } from 'shared/ui/error-dialog'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect, MenuDropdown, useMenuTriggerFade } from 'shared/ui/menu'
+import {
+  type AnchorRect,
+  getDotsGlyphInset,
+  MenuDropdown,
+  useMenuTriggerFade,
+} from 'shared/ui/menu'
 import { useTheme } from 'shared/ui/theme'
 import { buildOfflineHeaderMenuGroups } from '../lib/buildOfflineHeaderMenuGroups'
+import { OfflineHeaderDialogs } from './OfflineHeaderDialogs'
 
 const ICON_SIZE = 24
 const BUTTON_SIZE = 44
 
-const CLEAR_TITLE = 'Очистить офлайн?'
-const CLEAR_MESSAGE =
-  'Все офлайн-проповеди будут удалены. Для офлайн-прослушивания их нужно добавить заново.'
-const CLEAR_CONFIRM_TEXT = 'Очистить'
 const CLEAR_FAILED_MESSAGE = 'Не удалось очистить офлайн. Попробуйте снова.'
 const CLEAR_ERROR_MESSAGE = 'Ошибка при очистке офлайна'
 
@@ -93,6 +94,7 @@ export const OfflineHeaderMenu = ({
         anchorRef={buttonRef}
         visible={menuVisible}
         onClose={() => setMenuVisible(false)}
+        anchorContentInset={getDotsGlyphInset(ICON_SIZE)}
         groups={buildOfflineHeaderMenuGroups({
           isClearCacheBusy,
           isPlayAllDisabled,
@@ -101,20 +103,13 @@ export const OfflineHeaderMenu = ({
         })}
       />
 
-      <ConfirmDialog
-        title={CLEAR_TITLE}
-        message={CLEAR_MESSAGE}
-        visible={dialogVisible}
-        onConfirm={handleClearConfirm}
-        confirmText={CLEAR_CONFIRM_TEXT}
-        onCancel={() => setDialogVisible(false)}
-      />
-
-      <ErrorDialog
+      <OfflineHeaderDialogs
         detail={errorDetail}
-        onDismiss={dismissError}
-        message={errorMessage || ''}
-        visible={errorMessage !== null}
+        dismissError={dismissError}
+        errorMessage={errorMessage}
+        isClearVisible={dialogVisible}
+        onConfirmClear={handleClearConfirm}
+        onCancelClear={() => setDialogVisible(false)}
       />
     </OnboardingTarget>
   )

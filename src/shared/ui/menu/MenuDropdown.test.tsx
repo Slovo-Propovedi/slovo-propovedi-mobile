@@ -249,7 +249,27 @@ describe('<MenuDropdown>', () => {
 
       await measureMenu(container)
 
-      expect(getMenuStyle(container)).toMatchObject({ right: 26, top: 540 })
+      expect(getMenuStyle(container)).toMatchObject({ right: 34, top: 540 })
+    } finally {
+      jest.restoreAllMocks()
+    }
+  })
+
+  test('threads anchorContentInset into the menu horizontal position', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 1,
+      height: 844,
+      scale: 1,
+      width: 390,
+    })
+
+    try {
+      const { container } = await renderMenu({ anchorContentInset: 16 })
+
+      await measureMenu(container)
+
+      // Base right on a 390px viewport is 34; the 16px glyph inset shifts it to 50.
+      expect(getMenuStyle(container)).toMatchObject({ right: 50 })
     } finally {
       jest.restoreAllMocks()
     }

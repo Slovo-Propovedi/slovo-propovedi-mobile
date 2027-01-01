@@ -5,6 +5,7 @@ import { type TestInstance } from 'test-renderer'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { LightTheme } from '../theme/constants'
 import { FONT_SIZES } from '../theme/themed'
+import { MENU_GRID_GAP } from './menuConstants'
 import { MenuPrimaryGrid } from './MenuPrimaryGrid'
 
 const WRAPPED_LABEL = 'Избранное'
@@ -42,13 +43,13 @@ const renderGrid = async (props?: {
   )
 
 describe('<MenuPrimaryGrid>', () => {
-  test('insets the grid from the menu surface edges', async () => {
+  test('insets the grid 8px past the divider edges', async () => {
     await renderGrid()
 
-    expect(screen.getByTestId(GRID_TEST_ID)).toHaveStyle({ paddingHorizontal: 20 })
+    expect(screen.getByTestId(GRID_TEST_ID)).toHaveStyle({ paddingHorizontal: 12 })
   })
 
-  test('spans tile content the full divider width and insets it vertically', async () => {
+  test('spans tile content past the divider width and insets it vertically', async () => {
     await renderGrid()
 
     const tile = findTileByLabel(BARE_LABEL)
@@ -58,11 +59,12 @@ describe('<MenuPrimaryGrid>', () => {
     const gridStyle = StyleSheet.flatten(screen.getByTestId(GRID_TEST_ID).props.style)
     const tileStyle = StyleSheet.flatten(tile.props.style)
 
-    // The grid carries the divider inset (20); the tile adds no extra
-    // horizontal inset, so its content spans the full divider width. Top has
-    // no padding (the container inset is the menu's top gap — grid is the
-    // first element); bottom keeps 20+12 above the grid's bottom divider.
-    expect(gridStyle).toMatchObject({ paddingHorizontal: 20 })
+    // The grid carries 12 (divider inset 20 minus the 8px outset) and the tile
+    // adds no extra horizontal inset, so its content extends 8px past both
+    // divider ends. Top has no padding (the container inset is the menu's top
+    // gap — grid is the first element); bottom keeps 20+12 above the grid's
+    // bottom divider.
+    expect(gridStyle).toMatchObject({ paddingHorizontal: 12 })
     expect(tileStyle.paddingHorizontal).toBeUndefined()
     expect(tileStyle).toMatchObject({ paddingBottom: 32, paddingTop: 0 })
   })
@@ -103,5 +105,37 @@ describe('<MenuPrimaryGrid>', () => {
       expect(StyleSheet.flatten(tile.props.style)).not.toHaveProperty('flex')
       expect(findFlexAncestor(tile)).toBeDefined()
     }
+  })
+
+  test('separates the tiles with a 10px column gap', async () => {
+    await renderGrid()
+
+    expect(StyleSheet.flatten(screen.getByTestId(GRID_TEST_ID).props.style)).toMatchObject({
+      columnGap: MENU_GRID_GAP,
+    })
+    expect(MENU_GRID_GAP).toBe(10)
+  })
+
+  test('renders soft-hyphenated labels and strips the hyphens from the accessible name', async () => {
+    await renderWithProviders(
+      <MenuPrimaryGrid
+        theme={LightTheme}
+        onClose={jest.fn()}
+        actions={[
+          { icon: 'add-circle', label: 'До\u00ADба\u00ADвить', onPress: jest.fn() },
+          { icon: 'heart-outline', label: 'Из\u00ADбран\u00ADное', onPress: jest.fn() },
+          { icon: 'share-outline', label: 'По\u00ADде\u00ADлить\u00ADся', onPress: jest.fn() },
+        ]}
+      />,
+    )
+
+    // The visible label carries the soft hyphens (break opportunities)...
+    expect(screen.getByText('До\u00ADба\u00ADвить')).toBeTruthy()
+    expect(screen.getByText('Из\u00ADбран\u00ADное')).toBeTruthy()
+    expect(screen.getByText('По\u00ADде\u00ADлить\u00ADся')).toBeTruthy()
+    // ...while screen readers get the plain label.
+    expect(screen.getByLabelText('Добавить')).toBeTruthy()
+    expect(screen.getByLabelText('Избранное')).toBeTruthy()
+    expect(screen.getByLabelText('Поделиться')).toBeTruthy()
   })
 })

@@ -16,6 +16,7 @@ const DEFAULT_GAP = 4
 
 export const AnchoredDropdown = ({
   anchor,
+  anchorContentInset = 0,
   anchorRef,
   children,
   gap = DEFAULT_GAP,
@@ -49,7 +50,7 @@ export const AnchoredDropdown = ({
     ? { ...anchorRect, x: anchorRect.x + viewport.dx, y: anchorRect.y + viewport.dy }
     : null
   const position = adjustedAnchor
-    ? computeMenuPosition(adjustedAnchor, menuSize, viewport, gap, placement)
+    ? computeMenuPosition(adjustedAnchor, menuSize, viewport, gap, placement, anchorContentInset)
     : null
   const {
     contentAnimatedStyle,

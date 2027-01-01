@@ -6,7 +6,7 @@ import Animated from 'react-native-reanimated'
 import { clearHistoryAction } from 'entities/listening-history'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect, useMenuTriggerFade } from 'shared/ui/menu'
+import { type AnchorRect, getDotsGlyphInset, useMenuTriggerFade } from 'shared/ui/menu'
 import { useTheme } from 'shared/ui/theme'
 import { HistoryHeaderMenuDropdown } from './HistoryHeaderMenuDropdown'
 
@@ -68,6 +68,7 @@ export const HistoryHeaderMenu = () => {
         visible={menuVisible}
         onClear={handleClearOption}
         onClose={() => setMenuVisible(false)}
+        anchorContentInset={getDotsGlyphInset(ICON_SIZE)}
       />
 
       <ConfirmDialog

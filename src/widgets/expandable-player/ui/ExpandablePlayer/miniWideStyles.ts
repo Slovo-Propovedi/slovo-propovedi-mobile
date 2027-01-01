@@ -1,10 +1,16 @@
 import { StyleSheet } from 'react-native'
+import { getDotsGlyphInset } from 'shared/ui/menu'
 import { COLORS, FONT_SIZES, MIN_TOUCH_TARGET, type ThemeColors } from 'shared/ui/theme'
 import { MINI_WIDE_ARTWORK_SIZE, MINI_WIDE_CONTROL_GAP } from './miniStyles'
 
 // Shared glyph size of the right cluster (menu, text, burger): one size keeps
 // the toolbar visually even.
 export const MINI_WIDE_ICON_SIZE = FONT_SIZES.xl
+
+// Distance from the wide mini menu button's right edge to its visible dots ink:
+// the MCI glyph is centred in the button's touch-target box plus its right
+// side-bearing.
+export const MINI_PLAYER_MENU_GLYPH_INSET = getDotsGlyphInset(MINI_WIDE_ICON_SIZE)
 
 // Prev/next glyphs sit between the base 20 and the 40 play/pause: ~70% of play
 // keeps the three transport icons one family without the skip triangles

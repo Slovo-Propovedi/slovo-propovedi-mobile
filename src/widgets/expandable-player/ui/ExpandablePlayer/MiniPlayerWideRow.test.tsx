@@ -430,7 +430,12 @@ describe('<MiniPlayerWideRow>', () => {
 
     expect(mockSnapshotMembership).toHaveBeenCalledTimes(1)
     expect(mockDropdownProps).toHaveBeenLastCalledWith(
-      expect.objectContaining({ anchor: RECT, placement: 'above', visible: true }),
+      expect.objectContaining({
+        anchor: RECT,
+        anchorContentInset: 17.3203125,
+        placement: 'above',
+        visible: true,
+      }),
     )
     expect(mockPlayerMenuProps).toHaveBeenLastCalledWith(
       expect.objectContaining({ variant: 'anchored' }),

@@ -10,7 +10,11 @@ import { useAudioCacheState } from '../FullscreenContent/useAudioCacheState'
 import { usePlaylistRemoval } from '../FullscreenContent/usePlaylistRemoval'
 import { PlayerMenu } from '../PlayerMenu/PlayerMenu'
 import { MINI_PLAY_HIT_SLOP } from './miniStyles'
-import { type createWideMiniStyles, MINI_WIDE_ICON_SIZE } from './miniWideStyles'
+import {
+  type createWideMiniStyles,
+  MINI_PLAYER_MENU_GLYPH_INSET,
+  MINI_WIDE_ICON_SIZE,
+} from './miniWideStyles'
 import { useMiniPlayerMenuShowActions } from './useMiniPlayerMenuShowActions'
 
 const MENU_LABEL = 'Меню плеера'
@@ -81,6 +85,7 @@ export const MiniPlayerMenuAnchor = ({
         visible={isMenuOpen}
         anchorRef={menuButtonRef}
         onClose={handleCloseMenu}
+        anchorContentInset={MINI_PLAYER_MENU_GLYPH_INSET}
       >
         <PlayerMenu
           variant='anchored'

@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { Dimensions, StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { activeCacheUrlAtom, cacheQueueAtom, clearAudioCacheAction } from 'entities/offline-cache'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
@@ -58,6 +59,14 @@ const measureMenu = async (container: TestInstance) => {
   })
 }
 
+const getMenuStyle = (container: TestInstance) => {
+  const layoutView = container.queryAll(node => node.props.onLayout !== undefined, {
+    includeSelf: true,
+  })[0]
+
+  return StyleSheet.flatten(layoutView.props.style)
+}
+
 describe('<OfflineHeaderMenu>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -91,6 +100,20 @@ describe('<OfflineHeaderMenu>', () => {
     })
 
     expect(getAllByTestId('menu-group-divider')).toHaveLength(1)
+  })
+
+  test('aligns the menu by the header dots glyph inset', async () => {
+    const { container, getByRole } = await renderMenu()
+
+    await act(async () => {
+      fireEvent.press(getByRole('button', { name: HEADER_MENU_LABEL }))
+    })
+    await measureMenu(container)
+
+    // Measured anchor: 44px wide at x=300. 24px MCI dots in the 48px touch
+    // target + right bearing = 15.984375; menu right = window - 344 + inset - 12.
+    const expectedRight = Dimensions.get('window').width - 300 - 44 + 15.984375 - 12
+    expect(getMenuStyle(container)).toMatchObject({ right: expectedRight })
   })
 
   test('plays the whole offline collection from the menu', async () => {

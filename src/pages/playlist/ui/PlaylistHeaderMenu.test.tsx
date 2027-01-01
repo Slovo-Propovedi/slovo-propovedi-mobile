@@ -35,24 +35,29 @@ const fireTVMenuKey = async () => {
 }
 
 let mockReturnFocusRef: unknown = undefined
+let mockAnchorContentInset: number | undefined = undefined
 
 jest.mock('shared/ui/menu', () => {
   const { Fragment } = jest.requireActual('react')
   const { Pressable, Text, View: RNView } = jest.requireActual('react-native')
   return {
+    ...jest.requireActual('shared/ui/menu'),
     MenuDropdown: ({
+      anchorContentInset,
       groups = [],
       onClose,
       renderItem,
       returnFocusRef,
       visible,
     }: {
+      anchorContentInset?: number
       groups?: Array<Array<{ disabled?: boolean; onPress: () => void; text: string }>>
       onClose: () => void
       renderItem?: (row: React.ReactElement, item: object) => React.ReactElement
       returnFocusRef?: unknown
       visible: boolean
     }) => {
+      mockAnchorContentInset = anchorContentInset
       mockReturnFocusRef = returnFocusRef
       if (!visible) return null
       return (
@@ -214,6 +219,7 @@ const openMenu = async () => {
 describe('<Menu>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockAnchorContentInset = undefined
     mockReturnFocusRef = undefined
     mockUseHistoryProgressMap.mockReturnValue(new Map<string, number>())
     mockUseHistorySermonIds.mockReturnValue(new Set<string>())
@@ -224,6 +230,13 @@ describe('<Menu>', () => {
 
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  test('aligns the menu by the header dots glyph inset', async () => {
+    await openMenu()
+
+    // 26px playlist dots centred in the 48px header button + MCI right bearing.
+    expect(mockAnchorContentInset).toBeCloseTo(15.31640625, 6)
   })
 
   test('header menu button never disables during caching', async () => {

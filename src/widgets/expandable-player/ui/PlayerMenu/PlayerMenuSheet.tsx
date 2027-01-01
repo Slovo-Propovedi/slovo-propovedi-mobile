@@ -8,6 +8,7 @@ import {
   getMenuMaxWidth,
   getMenuTouchGlowSize,
   getMenuViewport,
+  MENU_GRID_HORIZONTAL_PADDING,
   MenuTouchGlow,
   useMenuAnimations,
   useMenuPresence,
@@ -21,11 +22,13 @@ const WRAPPER_TEST_ID = 'player-menu-wrapper'
 
 export const PlayerMenuSheet = ({
   anchor,
+  anchorContentInset = 0,
   children,
   onClose,
   visible,
 }: {
   anchor?: AnchorRect | null
+  anchorContentInset?: number
   children: ReactNode
   onClose: () => void
   visible: boolean
@@ -44,11 +47,12 @@ export const PlayerMenuSheet = ({
     ? { ...anchorRect, x: anchorRect.x + dx, y: anchorRect.y + dy }
     : null
   const viewport = { dx, dy, height: viewportHeight, width: viewportWidth }
-  // The sheet menu sits above the anchor container: its right edge is the
-  // anchor right edge and its bottom edge is the anchor top (pinned bottom).
+  // Sheet sits above the anchor (pinned bottom), shifted by glyph inset minus
+  // grid padding so the grid right edge lands on the trigger glyph edge.
+  const rightOffset = anchorContentInset - MENU_GRID_HORIZONTAL_PADDING
   const position = adjustedAnchor
     ? {
-        right: viewportWidth - adjustedAnchor.x - adjustedAnchor.width,
+        right: viewportWidth - adjustedAnchor.x - adjustedAnchor.width + rightOffset,
         top: adjustedAnchor.y - menuSize.height,
       }
     : null
@@ -103,7 +107,7 @@ export const PlayerMenuSheet = ({
         <Animated.View
           testID={WRAPPER_TEST_ID}
           pointerEvents={isOpen ? 'auto' : 'none'}
-          style={[styles.menuWrapper, menuAnimatedStyle]}
+          style={[styles.menuWrapper, { right: rightOffset }, menuAnimatedStyle]}
         >
           {/* Radius lands on the painted content node (static borderRadius on the
               wrapper would never morph; the wrapper has no background). */}

@@ -3,6 +3,7 @@ import { type ViewInstance } from 'react-native'
 import { type AudioPlayerData } from 'entities/sermon'
 import { TracksListItemContextMenu } from 'entities/track-list'
 import { type AnchorRect } from 'shared/ui/menu'
+import { PLAYER_MENU_GLYPH_INSET } from './playerMenuGlyphInset'
 import { usePlayingSermonContextMenu } from './usePlayingSermonContextMenu'
 
 /**
@@ -40,6 +41,7 @@ export const PlayingSermonContextMenu = ({
       isCached={menu.cacheState.isCached}
       onToggleCache={menu.handleToggleCache}
       visualState={menu.cacheState.visualState}
+      anchorContentInset={PLAYER_MENU_GLYPH_INSET}
       isCacheDisabled={menu.cacheState.isCacheDisabled}
       isSermonCachingEnabled={menu.cacheState.isSermonCachingEnabled}
     />

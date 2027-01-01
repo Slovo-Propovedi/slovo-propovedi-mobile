@@ -4,6 +4,11 @@ import { type AnchorRect } from 'shared/ui/menu'
 export interface PlayerMenuProps {
   /** Trigger rect in window coordinates; pivots the sheet entrance from it. */
   anchor?: AnchorRect | null
+  /**
+   * Distance in px from the trigger button's right edge to its glyph's right
+   * edge; aligns the sheet grid right edge with that glyph edge (default 0).
+   */
+  anchorContentInset?: number
   canRemoveFromPlaylist: boolean
   isCached?: boolean
   /** Whether the current sermon already sits in «Избранное» (filled tile icon). */

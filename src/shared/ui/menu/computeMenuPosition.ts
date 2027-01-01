@@ -1,4 +1,4 @@
-import { MENU_CONTENT_INSET } from './menuConstants'
+import { MENU_GRID_HORIZONTAL_PADDING } from './menuGeometry'
 
 export type MenuPlacement = 'above' | 'below'
 
@@ -25,12 +25,17 @@ export const getMenuEffectiveMaxHeight = (viewport: { height: number }, gap: num
 // prefers to open above the anchor and flips below when there is not enough
 // room; `placement: 'below'` (e.g. a top-bar profile button) prefers opening
 // below and only flips above when the menu cannot fit below.
+// `anchorContentInset` is the distance from the anchor button's right edge to
+// its trigger glyph's right edge; the grid right edge (menu right edge minus
+// the grid horizontal padding) lands on that glyph edge, so the divider right
+// end (inset MENU_CONTENT_INSET) sits MENU_GRID_OUTSET left of it.
 export const computeMenuPosition = (
   anchor: { height: number; width: number; x: number; y: number },
   menuSize: { height: number; width: number },
   windowSize: { height: number; width: number },
   gap: number,
   placement: MenuPlacement = 'above',
+  anchorContentInset = 0,
 ): MenuPosition => {
   const fitsAbove = anchor.y >= menuSize.height + gap
   const fitsBelow = windowSize.height - anchor.y - anchor.height >= menuSize.height + gap
@@ -38,9 +43,8 @@ export const computeMenuPosition = (
   const preferredTop = opensAbove
     ? anchor.y - menuSize.height - gap
     : anchor.y + anchor.height + gap
-  // Menu right edge sits MENU_CONTENT_INSET past the anchor right edge, so the
-  // divider right end (inset inside the surface) lands on the anchor right edge.
-  const preferredRight = windowSize.width - anchor.x - anchor.width - MENU_CONTENT_INSET
+  const preferredRight =
+    windowSize.width - anchor.x - anchor.width + anchorContentInset - MENU_GRID_HORIZONTAL_PADDING
 
   const top = clamp(preferredTop, gap, windowSize.height - menuSize.height - gap)
   const right = clamp(preferredRight, gap, windowSize.width - menuSize.width - gap)
