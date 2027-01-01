@@ -90,6 +90,7 @@ jest.mock('shared/ui/menu', () => {
           ))}
         </>
       ) : null,
+    useMenuTriggerFade: () => ({}),
   }
 })
 
