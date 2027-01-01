@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { type ComponentRef, type RefObject } from 'react'
-import { Platform, StyleSheet, View, type ViewStyle } from 'react-native'
+import { Platform, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { useGlassBlurTarget } from './blurTargetContext'
 import { supportsAndroidBackdropBlur } from './blurTargets'
@@ -57,7 +57,7 @@ export const GlassSurface = ({
   blurTarget?: null | RefObject<ComponentRef<typeof View> | null>
   isLight: boolean
   radius: number
-  radiusStyle?: AnimatedStyle<ViewStyle>
+  radiusStyle?: StyleProp<AnimatedStyle<ViewStyle>>
 }) => {
   const glass = createGlassStyles(isLight, radius)
   const isWeb = Platform.OS === 'web'
