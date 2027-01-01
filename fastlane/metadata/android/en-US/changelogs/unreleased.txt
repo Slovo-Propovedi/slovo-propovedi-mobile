@@ -3,5 +3,5 @@ Morph: no snap-back; search bare-free; login no kbd.
 Pause beats headset/Auto: no flicker.
 Updates: landing+mirrors; right TV APK; no Codeberg.
 Tablets/PC: queue right; wheel = history.
-Web Tab: pill before bar; wide Back→bar; TV More reaches pill.
-Menus: tiles, rows+dividers, gooey morph; web dim full.
+Web Tab: pill before bar; wide Back→bar; TV More→pill.
+Menus: tiles, dividers, gooey morph (wheel/keys/TV); web dim full.
