@@ -1,6 +1,18 @@
-import { type SharedValue, withSpring, withTiming } from 'react-native-reanimated'
+import {
+  Easing,
+  type SharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated'
 import { createMenuPanGesture } from './createMenuPanGesture'
-import { MENU_SETTLE_DEFORM_SPRING, MENU_SETTLE_OFFSETS_SPRING } from './menuConstants'
+
+const mockedWithSequence = withSequence as jest.Mock
+const mockedWithTiming = withTiming as jest.Mock
+
+// Spec-pinned settle timings: phase 1 ease-out to the overshoot, phase 2 return.
+const OVERSHOOT_PHASE = { duration: 140, easing: Easing.out(Easing.cubic) }
+const RETURN_PHASE = { duration: 160, easing: Easing.inOut(Easing.quad) }
 
 const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
   __gestureMock: {
@@ -111,11 +123,13 @@ describe('createMenuPanGesture', () => {
     expect(gesture).toBeDefined()
   })
 
-  test('springs offsets fast and deform with a softer compensation spring on release', () => {
+  test('settles a down-drag release through one opposite overshoot, then rest', () => {
     const { contentY, dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true)
     const pan = __gestureMock.pan()
     pan.onStart?.({})
     pan.onChange?.({ translationY: 500 })
+    mockedWithTiming.mockClear()
+    mockedWithSequence.mockClear()
 
     pan.onFinalize?.({})
 
@@ -124,25 +138,69 @@ describe('createMenuPanGesture', () => {
     expect(jellyScaleX.value).toBe(1)
     expect(jellyScaleY.value).toBe(1)
     expect(jellyRadius.value).toBe(22)
+    expect(withSpring).not.toHaveBeenCalled()
 
-    // Offsets: near-critically damped (no visible wobble), fast attack.
-    expect(withSpring).toHaveBeenCalledWith(0, MENU_SETTLE_OFFSETS_SPRING)
-    // Deform: softer single overshoot past rest (size compensation), no second swing.
-    expect(withSpring).toHaveBeenCalledWith(1, MENU_SETTLE_DEFORM_SPRING)
-    expect(withSpring).toHaveBeenCalledWith(22, MENU_SETTLE_DEFORM_SPRING)
+    expect(mockedWithSequence).toHaveBeenCalledTimes(5)
+    // Offsets overshoot opposite to the pull (down +, so up −), capped 8/20 px.
+    expectSettle(0, -0.35 * 10, 0)
+    expectSettle(1, -0.35 * 30, 0)
+    // Deform crosses rest by 40% of its displaced delta, then returns.
+    expectSettle(2, 1 - 0.4 * (0.92 - 1), 1)
+    expectSettle(3, 1 - 0.4 * (1.08 - 1), 1)
+    expectSettle(4, 22 - 0.4 * (33 - 22), 22)
+  })
 
-    const ratio = (spring: { damping: number; stiffness: number }) =>
-      spring.damping / (2 * Math.sqrt(spring.stiffness))
-    const offsetsRatio = ratio(MENU_SETTLE_OFFSETS_SPRING)
-    const deformRatio = ratio(MENU_SETTLE_DEFORM_SPRING)
+  test('mirrors the single overshoot for an upward pull', () => {
+    const { contentY, dragY, jellyRadius, jellyScaleX, jellyScaleY } = createGesture(true)
+    const pan = __gestureMock.pan()
+    pan.onStart?.({})
+    pan.onChange?.({ translationY: -500 })
+    mockedWithTiming.mockClear()
+    mockedWithSequence.mockClear()
 
-    // Offsets return immediately with only a tiny follow-through.
-    expect(offsetsRatio).toBeGreaterThanOrEqual(0.85)
-    expect(offsetsRatio).toBeLessThanOrEqual(1.0)
-    // Deform crosses rest once (compensation arc), then settles.
-    expect(deformRatio).toBeGreaterThanOrEqual(0.7)
-    expect(deformRatio).toBeLessThanOrEqual(0.8)
-    // Compensation requires the softer spring.
-    expect(deformRatio).toBeLessThan(offsetsRatio)
+    pan.onFinalize?.({})
+
+    expect(dragY.value).toBe(0)
+    expect(contentY.value).toBe(0)
+    expect(jellyScaleX.value).toBe(1)
+    expect(jellyScaleY.value).toBe(1)
+    expect(jellyRadius.value).toBe(22)
+    expect(withSpring).not.toHaveBeenCalled()
+
+    expect(mockedWithSequence).toHaveBeenCalledTimes(5)
+    expectSettle(0, 0.35 * 10, 0)
+    expectSettle(1, 0.35 * 30, 0)
+    expectSettle(2, 1 - 0.4 * (1.08 - 1), 1)
+    expectSettle(3, 1 - 0.4 * (1.08 - 1), 1)
+    expectSettle(4, 22 - 0.4 * (33 - 22), 22)
+  })
+
+  test('caps the offset overshoot at 8px container and 20px content', () => {
+    const { contentY, dragY } = createGesture(true)
+    const pan = __gestureMock.pan()
+    dragY.value = -100
+    contentY.value = -100
+    mockedWithTiming.mockClear()
+    mockedWithSequence.mockClear()
+
+    pan.onFinalize?.({})
+
+    expectSettle(0, 8, 0)
+    expectSettle(1, 20, 0)
   })
 })
+
+const expectSettle = (index: number, overshoot: number, rest: number) => {
+  const [sequenceOvershoot, sequenceRest] = mockedWithSequence.mock.calls[index]
+
+  expect(sequenceOvershoot).toBeCloseTo(overshoot)
+  expect(sequenceRest).toBe(rest)
+
+  const [phase1, phase1Config] = mockedWithTiming.mock.calls[index * 2]
+  const [phase2, phase2Config] = mockedWithTiming.mock.calls[index * 2 + 1]
+
+  expect(phase1).toBeCloseTo(overshoot)
+  expect(phase1Config).toEqual(OVERSHOOT_PHASE)
+  expect(phase2).toBe(rest)
+  expect(phase2Config).toEqual(RETURN_PHASE)
+}

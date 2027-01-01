@@ -34,10 +34,12 @@ jest.mock('react-native-reanimated', () => {
     cancelAnimation: () => {},
     createAnimatedComponent,
     Easing: {
+      cubic: () => 'cubic',
       in: fn => fn,
       inOut: fn => fn,
       linear: () => 'linear',
       out: fn => fn,
+      quad: () => 'quad',
       sin: () => 'sin',
     },
     interpolate: p => p,
@@ -106,7 +108,7 @@ jest.mock('react-native-reanimated', () => {
     makeMutable: createMutable,
     withDelay: (_delay, value) => value,
     withRepeat: value => value,
-    withSequence: (...values) => values[values.length - 1],
+    withSequence: jest.fn((...values) => values[values.length - 1]),
     withSpring: jest.fn(toValue => toValue),
     withTiming: jest.fn((toValue, _config, callback) => {
       // Animations complete synchronously in tests; invoke the completion

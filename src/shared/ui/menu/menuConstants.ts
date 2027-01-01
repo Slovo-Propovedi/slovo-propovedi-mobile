@@ -1,3 +1,5 @@
+import { Easing } from 'react-native-reanimated'
+
 // iOS-style menu corner radius from the redesign reference. RADIUSES has no
 // ~22 step (16 jumps straight to round), so the menu kernel owns its value.
 export const MENU_CORNER_RADIUS = 22
@@ -35,13 +37,24 @@ export const MENU_TOUCH_GLOW_FADE_OUT_MS = 150
 export const MENU_RUBBER_BAND_CONTAINER_PX = 10
 export const MENU_RUBBER_BAND_CONTENT_PX = 30
 
-// Settle springs after a rubber-band drag (stiffness kept fast; two ratios):
-// offsets return immediately with a tiny follow-through, no visible wobble.
-// user request: halve oscillation count — one small overshoot (ratio ≈ 0.92).
-export const MENU_SETTLE_OFFSETS_SPRING = { damping: 36, stiffness: 380 }
-// deform crosses rest once (size-compensation arc) then settles, no second swing.
-// user request: halve oscillation count — one small overshoot (ratio ≈ 0.72).
-export const MENU_SETTLE_DEFORM_SPRING = { damping: 28, stiffness: 380 }
+// Deterministic release settle after a rubber-band drag (no spring): every
+// value animates through rest to one opposite overshoot, then back to rest.
+// Overshoot magnitude as a ratio of the displaced offset.
+export const MENU_SETTLE_OVERSHOOT_RATIO = 0.35
+// Container offset overshoot cap in px.
+export const MENU_SETTLE_OVERSHOOT_CONTAINER_MAX_PX = 8
+// Content offset overshoot cap in px.
+export const MENU_SETTLE_OVERSHOOT_CONTENT_MAX_PX = 20
+// Deform overshoot as a fraction of the displaced delta past rest.
+export const MENU_SETTLE_OVERSHOOT_DEFORM_RATIO = 0.4
+// Phase 1 duration: fast ease-out to the overshoot point.
+export const MENU_SETTLE_OVERSHOOT_MS = 140
+// Phase 1 easing.
+export const MENU_SETTLE_OVERSHOOT_EASING = Easing.out(Easing.cubic)
+// Phase 2 duration: smooth return to rest.
+export const MENU_SETTLE_RETURN_MS = 160
+// Phase 2 easing.
+export const MENU_SETTLE_RETURN_EASING = Easing.inOut(Easing.quad)
 
 // iOS-style primary action grid shows at most three tiles in a row.
 export const MENU_MAX_PRIMARY_ACTIONS = 3

@@ -8,7 +8,7 @@ import { type MenuDragValues } from './useMenuDragValues'
  * menu fits without internal scrolling; a scrolling long menu keeps the native
  * scroll instead (no pan/scroll competition). Drag is pinned iOS-style: every
  * movement is rubber-band from rest (no free 1:1 travel), capped and settled by
- * the shared spring in createMenuPanGesture.
+ * the deterministic single-overshoot settle in createMenuPanGesture.
  * @param params - Drag shared values, menu geometry and platform flags.
  * @param params.drag - Shared values driven by the drag.
  * @param params.gap - Margin kept from the window edges.
