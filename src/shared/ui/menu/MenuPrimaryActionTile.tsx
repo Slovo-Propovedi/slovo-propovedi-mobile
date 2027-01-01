@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Text } from 'react-native'
 import { PressableButton } from '../pressable-button/PressableButton'
 import { FONT_SIZES, INDENTS } from '../theme/themed'
 import { type ThemeColors } from '../theme/types'
+import { MENU_CONTENT_INSET, MENU_ITEM_CONTENT_EXTRA_INSET } from './menuConstants'
 import { type MenuPrimaryAction } from './menuTypes'
 
 const ICON_SIZE = 24
@@ -64,10 +65,15 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.sm,
     textAlign: 'center',
   },
+  // User ref: grid tiles are the exception to the row extra inset — the grid
+  // carries MENU_CONTENT_INSET horizontally and the tile adds none, so tile
+  // content spans the full divider width (the bottom divider sits flush with
+  // its edges). Being the first element, the grid takes no extra top inset;
+  // the extra stays below as space above the grid's bottom divider.
   tile: {
     alignItems: 'center',
-    paddingHorizontal: INDENTS.low,
-    paddingVertical: INDENTS.middle,
+    paddingBottom: MENU_CONTENT_INSET + MENU_ITEM_CONTENT_EXTRA_INSET,
+    paddingTop: MENU_CONTENT_INSET,
   },
   tileDisabled: { opacity: 0.5 },
 })

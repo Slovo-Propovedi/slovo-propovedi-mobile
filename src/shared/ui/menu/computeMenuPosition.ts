@@ -7,10 +7,15 @@ export interface MenuPosition {
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
 
+// Absolute height ceiling in px regardless of how tall the viewport is: on
+// tablets/desktop a menu should not stretch down the whole screen.
+export const MENU_MAX_HEIGHT_ABSOLUTE = 700
+
 // Both gap margins (top + bottom) are reserved so the capped menu keeps the
-// same inset the position clamp already guarantees.
-export const getMenuMaxHeight = (windowSize: { height: number }, gap: number): number =>
-  windowSize.height - 2 * gap
+// same inset the position clamp already guarantees; never taller than the
+// absolute ceiling (user ref: capped height with inner scroll beyond it).
+export const getMenuEffectiveMaxHeight = (viewport: { height: number }, gap: number): number =>
+  Math.min(viewport.height - 2 * gap, MENU_MAX_HEIGHT_ABSOLUTE)
 
 // Pure geometry: given the anchor rect (viewport coords), the measured menu
 // size and the window size, returns the absolute top/right that keeps the menu

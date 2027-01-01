@@ -5,6 +5,8 @@ import Animated from 'react-native-reanimated'
 import {
   type AnchorRect,
   computeMenuPosition,
+  getMenuEffectiveMaxHeight,
+  getMenuMaxWidth,
   getMenuTouchGlowSize,
   getMenuViewport,
   MenuTouchGlow,
@@ -12,12 +14,11 @@ import {
   useMenuPresence,
   useMenuSurfaceInputs,
 } from 'shared/ui/menu'
-import { styles } from './PlayerMenu.styles'
+import { MENU_GAP, styles } from './PlayerMenu.styles'
 import { PlayerMenuBackdrop } from './PlayerMenuBackdrop'
 import { PlayerMenuContent } from './PlayerMenuContent'
 
 const WRAPPER_TEST_ID = 'player-menu-wrapper'
-const MENU_GAP = 4
 
 export const PlayerMenuSheet = ({
   anchor,
@@ -103,6 +104,8 @@ export const PlayerMenuSheet = ({
             menuProps={menuProps}
             onLayout={handleLayout}
             radiusStyle={menuRadiusStyle}
+            maxWidth={getMenuMaxWidth(viewport)}
+            maxHeight={getMenuEffectiveMaxHeight(viewport, MENU_GAP)}
             accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
           >
             <Animated.View style={contentAnimatedStyle}>{children}</Animated.View>

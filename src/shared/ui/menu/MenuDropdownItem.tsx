@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native'
 import { PressableButton } from '../pressable-button/PressableButton'
 import { FONT_SIZES, INDENTS } from '../theme/themed'
 import { type ThemeColors } from '../theme/types'
+import { MENU_CONTENT_INSET, MENU_ITEM_CONTENT_EXTRA_INSET } from './menuConstants'
 import { type MenuItem } from './menuTypes'
 
 const ICON_SIZE = 24
@@ -71,15 +72,17 @@ const styles = StyleSheet.create({
     marginRight: ICON_MARGIN_RIGHT,
     width: ICON_SIZE,
   },
+  // User ref: the extra inset applies on all four sides of each item, so the
+  // content stays narrower than the divider span.
   item: {
     alignItems: 'center',
     flexDirection: 'row',
-    paddingHorizontal: INDENTS.medium,
-    paddingVertical: INDENTS.medium,
+    paddingHorizontal: MENU_CONTENT_INSET + MENU_ITEM_CONTENT_EXTRA_INSET,
+    paddingVertical: INDENTS.medium + MENU_ITEM_CONTENT_EXTRA_INSET,
   },
   itemCompact: {
     minHeight: MIN_TOUCH_TARGET,
-    paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
+    paddingVertical: COMPACT_ROW_PADDING_VERTICAL + MENU_ITEM_CONTENT_EXTRA_INSET,
   },
   itemDisabled: { opacity: 0.5 },
   itemSubtitle: {

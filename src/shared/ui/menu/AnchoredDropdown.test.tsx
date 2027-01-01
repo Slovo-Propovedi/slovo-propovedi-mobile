@@ -7,7 +7,8 @@ import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { spyOnMeasureInWindow } from '../../mocks/measure'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { AnchoredDropdown } from './AnchoredDropdown'
-import { MENU_MAX_WIDTH, MENU_TOUCH_GLOW_SIZE_RATIO } from './menuConstants'
+import { MENU_MAX_HEIGHT_ABSOLUTE } from './computeMenuPosition'
+import { MENU_MAX_WIDTH, MENU_MAX_WIDTH_RATIO, MENU_TOUCH_GLOW_SIZE_RATIO } from './menuConstants'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
 const CONTENT_TEST_ID = 'anchored-dropdown-content'
@@ -159,13 +160,38 @@ describe('<AnchoredDropdown>', () => {
     expect(getMenuStyle()).toMatchObject({ top: 40 })
   })
 
-  test('caps the menu height to the window minus both gap margins', async () => {
+  test('caps the menu height to the window minus both gap margins on a short viewport', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 1,
+      height: 500,
+      scale: 1,
+      width: 390,
+    })
     await renderMenu()
 
-    expect(getMenuStyle()).toMatchObject({ maxHeight: WINDOW_HEIGHT - 2 * 4 })
+    expect(getMenuStyle()).toMatchObject({ maxHeight: 492 })
   })
 
-  test('caps the menu width at the shared kernel maximum', async () => {
+  test('caps the menu height at the absolute ceiling even when the menu is taller', async () => {
+    await renderMenu()
+    await measureMenu(800)
+
+    expect(getMenuStyle()).toMatchObject({ maxHeight: MENU_MAX_HEIGHT_ABSOLUTE })
+  })
+
+  test('caps the menu width at 55% of the narrow viewport side', async () => {
+    await renderMenu()
+
+    expect(getMenuStyle()).toMatchObject({ maxWidth: WINDOW_WIDTH * MENU_MAX_WIDTH_RATIO })
+  })
+
+  test('uses the absolute width ceiling on a desktop viewport', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 1,
+      height: 900,
+      scale: 1,
+      width: 1440,
+    })
     await renderMenu()
 
     expect(getMenuStyle()).toMatchObject({ maxWidth: MENU_MAX_WIDTH })

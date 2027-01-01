@@ -4,9 +4,26 @@ import { Easing } from 'react-native-reanimated'
 // ~28 step (16 jumps straight to round), so the menu kernel owns its value.
 export const MENU_CORNER_RADIUS = 28
 
-// Apple Music-style width cap: menus stop growing past this width so long
-// labels wrap inside the surface instead of widening it without bound.
+// Apple Music-style absolute width ceiling: on large screens menus stop
+// growing past this width so long labels wrap inside the surface.
 export const MENU_MAX_WIDTH = 320
+
+// User ref (Apple Music): width cap relative to the screen's narrow side — at
+// most ~55% of the smaller viewport dimension (1440×900 → 320, 390×844 → 214.5).
+export const MENU_MAX_WIDTH_RATIO = 0.55
+
+// Dynamic width cap for a viewport: 55% of the narrow side, ceiling 320.
+export const getMenuMaxWidth = (viewport: { height: number; width: number }): number =>
+  Math.min(MENU_MAX_WIDTH, MENU_MAX_WIDTH_RATIO * Math.min(viewport.width, viewport.height))
+
+// Inset between the menu surface and the divider span (vertical content
+// wrapper padding, grid horizontal padding, both divider margins).
+export const MENU_CONTENT_INSET = 24
+
+// Extra inset inside the divider span for item content (user ref, iOS Music):
+// content is narrower than the dividers on all four sides — a divider extends
+// past the icon edge on the left and past the text on the right.
+export const MENU_ITEM_CONTENT_EXTRA_INSET = 12
 
 // Entrance starts scaled down around the anchor; exit collapses back to it.
 // Fallback when anchor/menu width is unknown (ratio = anchorWidth/menuWidth).

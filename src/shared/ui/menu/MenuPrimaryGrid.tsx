@@ -1,7 +1,7 @@
 import { type ReactElement } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { type ThemeColors } from '../theme/types'
-import { MENU_MAX_PRIMARY_ACTIONS } from './menuConstants'
+import { MENU_CONTENT_INSET, MENU_MAX_PRIMARY_ACTIONS } from './menuConstants'
 import { MenuPrimaryActionTile } from './MenuPrimaryActionTile'
 import { type MenuPrimaryAction } from './menuTypes'
 
@@ -25,7 +25,7 @@ export const MenuPrimaryGrid = ({
   renderPrimaryAction?: (tile: ReactElement, action: MenuPrimaryAction) => ReactElement
   theme: ThemeColors
 }) => (
-  <View style={styles.grid}>
+  <View style={styles.grid} testID='menu-primary-grid'>
     {
       // Types cannot cap a ReadonlyArray; truncate at render.
       actions.slice(0, MENU_MAX_PRIMARY_ACTIONS).map((action, index) => {
@@ -42,5 +42,7 @@ export const MenuPrimaryGrid = ({
 
 const styles = StyleSheet.create({
   cell: { flex: 1 },
-  grid: { flexDirection: 'row', flexShrink: 0 },
+  // Horizontal inset equals the divider inset, so the grid edges coincide with
+  // the divider span below it; tile content spans this span (no extra inset).
+  grid: { flexDirection: 'row', flexShrink: 0, paddingHorizontal: MENU_CONTENT_INSET },
 })

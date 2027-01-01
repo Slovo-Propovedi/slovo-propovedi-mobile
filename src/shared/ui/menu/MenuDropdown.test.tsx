@@ -5,7 +5,7 @@ import { type TestInstance } from 'test-renderer'
 import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
-import { MENU_MAX_WIDTH } from './menuConstants'
+import { MENU_MAX_WIDTH, MENU_MAX_WIDTH_RATIO } from './menuConstants'
 import { MenuDropdown } from './MenuDropdown'
 import { type MenuItem } from './menuTypes'
 
@@ -22,6 +22,8 @@ jest.mock('@expo/vector-icons', () => {
 })
 
 const ANCHOR = { height: 36, width: 44, x: 300, y: 500 }
+const CONTENT_TEST_ID = 'menu-dropdown-content'
+const DIVIDER_TEST_ID = 'menu-group-divider'
 const SHARE_ICON = 'share-outline' as const
 const SHARE_LABEL = 'Поделиться'
 
@@ -136,6 +138,32 @@ describe('<MenuDropdown>', () => {
     expect(getMenuStyle(container)).toMatchObject({ maxWidth: MENU_MAX_WIDTH })
   })
 
+  test('caps the menu width at 55% of the narrow side on a phone viewport', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 1,
+      height: 844,
+      scale: 1,
+      width: 390,
+    })
+    try {
+      const { container } = await renderMenu()
+
+      await measureMenu(container)
+
+      expect(getMenuStyle(container)).toMatchObject({
+        maxWidth: 390 * MENU_MAX_WIDTH_RATIO,
+      })
+    } finally {
+      jest.restoreAllMocks()
+    }
+  })
+
+  test('insets the menu content from the surface on top and bottom', async () => {
+    await renderMenu()
+
+    expect(screen.getByTestId(CONTENT_TEST_ID)).toHaveStyle({ paddingVertical: 24 })
+  })
+
   test('placement below opens the menu under the anchor', async () => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({
       fontScale: 1,
@@ -182,13 +210,13 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
       primaryActions: [primaryAction(SHARE_LABEL)],
     })
 
-    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(2)
+    expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(2)
   })
 
   test('renders no divider when the grid has no rows below it', async () => {
     await renderMenu({ items: [], primaryActions: [primaryAction(SHARE_LABEL)] })
 
-    expect(screen.queryByTestId('menu-group-divider')).toBeNull()
+    expect(screen.queryByTestId(DIVIDER_TEST_ID)).toBeNull()
   })
 
   test('truncates primary actions to three', async () => {
@@ -225,7 +253,7 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
       items: [],
     })
 
-    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(2)
+    expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(2)
   })
 
   test('renders a single divider at a group boundary (no double dividers)', async () => {
@@ -234,7 +262,7 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
       items: [],
     })
 
-    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(1)
+    expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(1)
   })
 
   test('renders N-1 dividers for N flat items', async () => {
@@ -246,13 +274,13 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
       ],
     })
 
-    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(2)
+    expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(2)
   })
 
   test('renders no divider for a single row', async () => {
     await renderMenu({ items: [{ onPress: jest.fn(), text: 'Пункт' }] })
 
-    expect(screen.queryByTestId('menu-group-divider')).toBeNull()
+    expect(screen.queryByTestId(DIVIDER_TEST_ID)).toBeNull()
   })
 
   test('draws the divider as a symmetric hairline in the theme text colour', async () => {
@@ -263,11 +291,11 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
       ],
     })
 
-    const [divider] = screen.getAllByTestId('menu-group-divider')
+    const [divider] = screen.getAllByTestId(DIVIDER_TEST_ID)
 
     expect(divider).toHaveStyle({
-      marginLeft: 52,
-      marginRight: 16,
+      marginLeft: 24,
+      marginRight: 24,
       opacity: 0.15,
     })
   })

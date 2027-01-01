@@ -1,10 +1,13 @@
 export { AnchoredDropdown } from './AnchoredDropdown'
 export { type AnchorRect, measureAnchorRect } from './anchorRect'
-export { computeMenuPosition } from './computeMenuPosition'
+export { computeMenuPosition, getMenuEffectiveMaxHeight } from './computeMenuPosition'
 export {
+  getMenuMaxWidth,
   getMenuTouchGlowSize,
+  MENU_CONTENT_INSET,
   MENU_FOCUS_RING_INSET,
-  MENU_MAX_WIDTH,
+  MENU_ITEM_CONTENT_EXTRA_INSET,
+  MENU_MAX_WIDTH_RATIO,
   MENU_TOUCH_GLOW_SIZE_RATIO,
 } from './menuConstants'
 export { MenuDropdown } from './MenuDropdown'

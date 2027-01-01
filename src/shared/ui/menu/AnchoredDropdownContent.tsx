@@ -1,18 +1,9 @@
-import { type ReactNode } from 'react'
-import {
-  type LayoutChangeEvent,
-  Modal,
-  type StyleProp,
-  type ViewInstance,
-  type ViewStyle,
-} from 'react-native'
-import { GestureHandlerRootView, type GestureType } from 'react-native-gesture-handler'
-import { type AnimatedStyle } from 'react-native-reanimated'
+import { Modal } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { type AnchoredDropdownContentProps } from './AnchoredDropdown.types'
 import { anchoredDropdownStyles, getAnchoredSurfaceStyle } from './anchoredDropdownStyles'
 import { AnchoredMenuSurface } from './AnchoredMenuSurface'
-import { type MenuPosition } from './computeMenuPosition'
 import { MenuBackdrop } from './MenuBackdrop'
-import { type MenuTouchGlowProps } from './MenuTouchGlow'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
 
@@ -29,9 +20,7 @@ const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
  * @param props.isOpen - Presence phase is open; gates interactivity.
  * @param props.isTV - TV skips gesture root and pan gesture.
  * @param props.maxHeight - Viewport height cap for the menu container.
- * @param props.menuProps - Arrow-focus container props (ref + key handler).
- * @param props.menuProps.onKeyDown - Web keyboard handler for arrow navigation.
- * @param props.menuProps.ref - Ref callback wiring the arrow-focus container.
+ * @param props.menuProps - Arrow-focus container props (ref + web key handler).
  * @param props.menuStyle - Consumer-supplied static menu container style.
  * @param props.onClose - Guarded close trigger for backdrop and hardware back.
  * @param props.onLayout - Reports measured menu size to AnchoredDropdown.
@@ -39,6 +28,7 @@ const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
  * @param props.position - Computed menu top/right placement.
  * @param props.radiusStyle - Animated corner-radius style for the glass rim.
  * @param props.testID - Test id of the menu container node.
+ * @param props.viewport - Current viewport (drives the dynamic width cap).
  */
 export const AnchoredDropdownContent = ({
   animatedStyle,
@@ -59,26 +49,8 @@ export const AnchoredDropdownContent = ({
   position,
   radiusStyle,
   testID,
-}: {
-  animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
-  backdropDimStyle: StyleProp<AnimatedStyle<ViewStyle>>
-  children: ReactNode
-  contentAnimatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
-  glow: MenuTouchGlowProps
-  isFocusReady: boolean
-  isMeasured: boolean
-  isOpen: boolean
-  isTV: boolean
-  maxHeight: number
-  menuProps: { onKeyDown: (event: unknown) => void; ref: (node: null | ViewInstance) => void }
-  menuStyle?: StyleProp<ViewStyle>
-  onClose: () => void
-  onLayout: (event: LayoutChangeEvent) => void
-  panGesture: GestureType | null
-  position: MenuPosition
-  radiusStyle: StyleProp<AnimatedStyle<ViewStyle>>
-  testID?: string
-}) => {
+  viewport,
+}: AnchoredDropdownContentProps) => {
   const surface = (
     <AnchoredMenuSurface
       isTV={isTV}
@@ -95,7 +67,7 @@ export const AnchoredDropdownContent = ({
       animatedStyle={isTV && !isMeasured ? undefined : animatedStyle}
       surfaceStyle={[
         menuStyle,
-        getAnchoredSurfaceStyle({ isMeasured, isOpen, maxHeight, position }),
+        getAnchoredSurfaceStyle({ isMeasured, isOpen, maxHeight, position, viewport }),
       ]}
     >
       {children}

@@ -15,8 +15,12 @@ import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
-import { MENU_FOCUS_RING_INSET, MENU_TOUCH_GLOW_SIZE_RATIO } from 'shared/ui/menu'
-import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
+import {
+  MENU_FOCUS_RING_INSET,
+  MENU_MAX_WIDTH_RATIO,
+  MENU_TOUCH_GLOW_SIZE_RATIO,
+} from 'shared/ui/menu'
+import { FONT_SIZES } from 'shared/ui/theme'
 import { PlayerMenu } from './PlayerMenu'
 import { PlayerMenuItems } from './PlayerMenuItems'
 import { PlayerSpeedMenu } from './PlayerSpeedMenu'
@@ -87,7 +91,7 @@ const DETAILS_TARGET_ID = 'player-fullscreen.menu-details'
 const BACKDROP_TEST_ID = 'player-menu-backdrop'
 const WRAPPER_TEST_ID = 'player-menu-wrapper'
 const DIVIDER_TEST_ID = 'menu-group-divider'
-const COMPACT_ROW_PADDING_VERTICAL = 10
+const COMPACT_ROW_PADDING_VERTICAL = 22
 const MIN_TOUCH_TARGET = 44
 const RECT = { height: 4, width: 3, x: 1, y: 2 }
 
@@ -388,6 +392,40 @@ describe('<PlayerMenu> sheet close animation', () => {
       expect.objectContaining({ visible: false }),
     )
   })
+
+  test('caps the sheet menu height at the absolute ceiling on a tall viewport', async () => {
+    const { container } = await renderMenu()
+
+    // The sheet has two minWidth:180 nodes (absolute wrapper first, painted
+    // surface second); the cap lands on the painted surface.
+    const painted = container.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+      { includeSelf: true },
+    )
+
+    expect(painted[painted.length - 1]).toHaveStyle({ maxHeight: 700 })
+  })
+
+  test('caps the sheet menu height to the viewport minus both gap margins on a short viewport', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 1,
+      height: 500,
+      scale: 1,
+      width: 390,
+    })
+    try {
+      const { container } = await renderMenu()
+
+      const painted = container.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+        { includeSelf: true },
+      )
+
+      expect(painted[painted.length - 1]).toHaveStyle({ maxHeight: 492 })
+    } finally {
+      jest.restoreAllMocks()
+    }
+  })
 })
 
 describe('<PlayerMenu> anchored variant', () => {
@@ -469,6 +507,51 @@ describe('<PlayerMenu> anchored variant', () => {
 
     expect(painted).toHaveLength(1)
     expect(painted[0]).toHaveStyle({ maxWidth: 320 })
+  })
+
+  test('caps the painted menu width at 55% of the narrow side on a phone viewport', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 1,
+      height: 844,
+      scale: 1,
+      width: 390,
+    })
+    try {
+      const { container } = await renderAnchoredMenu()
+
+      const painted = container.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+        { includeSelf: true },
+      )
+
+      expect(painted[0]).toHaveStyle({ maxWidth: 390 * MENU_MAX_WIDTH_RATIO })
+    } finally {
+      jest.restoreAllMocks()
+    }
+  })
+
+  test('caps the painted menu height at the absolute ceiling on a tall viewport', async () => {
+    const { container } = await renderAnchoredMenu()
+
+    const painted = container.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+      { includeSelf: true },
+    )
+
+    // Default test window is 750×1334: viewport − 2·gap (1326) loses to the
+    // absolute 700 ceiling.
+    expect(painted[0]).toHaveStyle({ maxHeight: 700 })
+  })
+
+  test('insets the menu content from the surface on top and bottom', async () => {
+    const { container } = await renderAnchoredMenu()
+
+    const painted = container.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+      { includeSelf: true },
+    )
+
+    expect(painted[0]).toHaveStyle({ paddingVertical: 24 })
   })
 })
 
@@ -942,7 +1025,7 @@ describe('<PlayerMenuItems>', () => {
 
       const [divider] = screen.getAllByTestId(DIVIDER_TEST_ID)
 
-      expect(divider).toHaveStyle({ marginLeft: 52, marginRight: 16, opacity: 0.15 })
+      expect(divider).toHaveStyle({ marginLeft: 24, marginRight: 24, opacity: 0.15 })
     })
 
     test('keeps dividers outside the onboarding target wrappers', async () => {
@@ -965,7 +1048,7 @@ describe('<PlayerMenuItems>', () => {
 
       expect(rowStyle('Подробнее')).toMatchObject({
         minHeight: MIN_TOUCH_TARGET,
-        paddingHorizontal: INDENTS.medium,
+        paddingHorizontal: 36,
         paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
       })
     })
@@ -976,8 +1059,8 @@ describe('<PlayerMenuItems>', () => {
       const style = rowStyle(SPEED_LABEL)
 
       expect(style).toMatchObject({
-        paddingHorizontal: INDENTS.medium,
-        paddingVertical: INDENTS.medium,
+        paddingHorizontal: 36,
+        paddingVertical: 28,
       })
       expect(style.minHeight).toBeUndefined()
     })

@@ -1,4 +1,8 @@
-import { computeMenuPosition, getMenuMaxHeight } from './computeMenuPosition'
+import {
+  computeMenuPosition,
+  getMenuEffectiveMaxHeight,
+  MENU_MAX_HEIGHT_ABSOLUTE,
+} from './computeMenuPosition'
 
 const WINDOW = { height: 844, width: 390 }
 const GAP = 4
@@ -19,6 +23,17 @@ describe('computeMenuPosition', () => {
     const position = computeMenuPosition(
       { height: 36, width: 44, x: 300, y: 50 },
       { height: 100, width: 160 },
+      WINDOW,
+      GAP,
+    )
+
+    expect(position).toEqual({ right: 46, top: 90 })
+  })
+
+  test('flips a capped-tall menu below the anchor instead of pinning it at the top', () => {
+    const position = computeMenuPosition(
+      { height: 36, width: 44, x: 300, y: 50 },
+      { height: MENU_MAX_HEIGHT_ABSOLUTE, width: 160 },
       WINDOW,
       GAP,
     )
@@ -49,9 +64,19 @@ describe('computeMenuPosition', () => {
   })
 })
 
-describe('getMenuMaxHeight', () => {
-  test('caps the menu to the window height minus both gap margins', () => {
-    expect(getMenuMaxHeight({ height: 844 }, GAP)).toBe(836)
+describe('getMenuEffectiveMaxHeight', () => {
+  test('caps the menu to the window height minus both gap margins on a short viewport', () => {
+    expect(getMenuEffectiveMaxHeight({ height: 600 }, GAP)).toBe(592)
+  })
+
+  test('never exceeds the absolute ceiling on a tall viewport', () => {
+    expect(getMenuEffectiveMaxHeight({ height: 1200 }, GAP)).toBe(MENU_MAX_HEIGHT_ABSOLUTE)
+  })
+
+  test('keeps the viewport cap at the exact ceiling boundary', () => {
+    expect(getMenuEffectiveMaxHeight({ height: MENU_MAX_HEIGHT_ABSOLUTE + 2 * GAP }, GAP)).toBe(
+      MENU_MAX_HEIGHT_ABSOLUTE,
+    )
   })
 })
 

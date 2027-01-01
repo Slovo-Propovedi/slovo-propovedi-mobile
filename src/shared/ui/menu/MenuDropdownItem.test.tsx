@@ -2,11 +2,10 @@ import { screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { LightTheme } from '../theme/constants'
-import { INDENTS } from '../theme/themed'
 import { MenuDropdownItem } from './MenuDropdownItem'
 import { type MenuItem } from './menuTypes'
 
-const COMPACT_ROW_PADDING_VERTICAL = 10
+const COMPACT_ROW_PADDING_VERTICAL = 22
 const MIN_TOUCH_TARGET = 44
 
 const renderItem = (item: MenuItem) =>
@@ -20,7 +19,7 @@ describe('<MenuDropdownItem>', () => {
 
     expect(rowStyle()).toMatchObject({
       minHeight: MIN_TOUCH_TARGET,
-      paddingHorizontal: INDENTS.medium,
+      paddingHorizontal: 36,
       paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
     })
   })
@@ -28,6 +27,6 @@ describe('<MenuDropdownItem>', () => {
   test('keeps the two-line padding when a subtitle is present', async () => {
     await renderItem({ onPress: jest.fn(), subtitle: 'Подпись', text: 'Пункт' })
 
-    expect(rowStyle()).toMatchObject({ paddingVertical: INDENTS.medium })
+    expect(rowStyle()).toMatchObject({ paddingVertical: 28 })
   })
 })

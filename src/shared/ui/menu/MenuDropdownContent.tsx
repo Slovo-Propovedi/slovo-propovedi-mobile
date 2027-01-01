@@ -1,6 +1,7 @@
 import { Fragment, type ReactElement } from 'react'
-import { ScrollView, StyleSheet } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { type ThemeColors } from '../theme/types'
+import { MENU_CONTENT_INSET } from './menuConstants'
 import { MenuDropdownItem } from './MenuDropdownItem'
 import { MenuGroupDivider } from './MenuGroupDivider'
 import { MenuPrimaryGrid } from './MenuPrimaryGrid'
@@ -40,7 +41,7 @@ export const MenuDropdownContent = ({
   const hasGrid = (primaryActions?.length ?? 0) > 0
 
   return (
-    <>
+    <View style={styles.content} testID='menu-dropdown-content'>
       {hasGrid && primaryActions ? (
         <MenuPrimaryGrid
           onClose={onClose}
@@ -61,13 +62,18 @@ export const MenuDropdownContent = ({
           )
         })}
       </ScrollView>
-    </>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  // Vertical inset matches the divider inset (top/bottom); rows carry the
+  // horizontal one.
   // The menu container is auto-height and only capped by maxHeight, so the
-  // list keeps its content height and shrinks (flexShrink) at the cap; flex: 1
-  // would collapse to zero in an indefinite-height column.
+  // wrapper keeps its content height and shrinks (flexShrink) at the cap;
+  // flex: 1 would collapse to zero in an indefinite-height column.
+  content: { flexShrink: 1, paddingVertical: MENU_CONTENT_INSET },
+  // The list shrinks inside the wrapper so the inner ScrollView can scroll at
+  // the maxHeight cap.
   list: { flexShrink: 1 },
 })

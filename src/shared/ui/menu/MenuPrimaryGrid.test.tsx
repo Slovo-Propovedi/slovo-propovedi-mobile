@@ -8,6 +8,7 @@ import { MenuPrimaryGrid } from './MenuPrimaryGrid'
 
 const WRAPPED_LABEL = 'Избранное'
 const BARE_LABEL = 'Поделиться'
+const GRID_TEST_ID = 'menu-primary-grid'
 
 const actions = [
   { icon: 'heart-outline' as const, label: WRAPPED_LABEL, onPress: jest.fn() },
@@ -37,6 +38,31 @@ const renderGrid = async (props?: { renderPrimaryAction?: (tile: ReactElement) =
   )
 
 describe('<MenuPrimaryGrid>', () => {
+  test('insets the grid from the menu surface edges', async () => {
+    await renderGrid()
+
+    expect(screen.getByTestId(GRID_TEST_ID)).toHaveStyle({ paddingHorizontal: 24 })
+  })
+
+  test('spans tile content the full divider width and insets it vertically', async () => {
+    await renderGrid()
+
+    const tile = findTileByLabel(BARE_LABEL)
+
+    expect(tile).not.toBeNull()
+    if (tile === null) return
+    const gridStyle = StyleSheet.flatten(screen.getByTestId(GRID_TEST_ID).props.style)
+    const tileStyle = StyleSheet.flatten(tile.props.style)
+
+    // The grid carries the divider inset (24); the tile adds no extra
+    // horizontal inset, so its content spans the full divider width. Top has
+    // no extra (grid is the first element); bottom keeps the extra above the
+    // grid's bottom divider.
+    expect(gridStyle).toMatchObject({ paddingHorizontal: 24 })
+    expect(tileStyle.paddingHorizontal).toBeUndefined()
+    expect(tileStyle).toMatchObject({ paddingBottom: 36, paddingTop: 24 })
+  })
+
   test('enables Android hyphenation on tile labels so long labels break cleanly', async () => {
     await renderGrid()
 

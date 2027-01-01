@@ -1,6 +1,7 @@
 import { StyleSheet, type ViewStyle } from 'react-native'
 import { type MenuPosition } from './computeMenuPosition'
-import { MENU_MAX_WIDTH } from './menuConstants'
+import { getMenuMaxWidth } from './menuConstants'
+import { type MenuViewport } from './menuViewport'
 
 export const anchoredDropdownStyles = StyleSheet.create({
   backdrop: { flex: 1 },
@@ -19,8 +20,9 @@ export const anchoredDropdownStyles = StyleSheet.create({
  * @param params - Visibility gates, height cap and computed placement.
  * @param params.isMeasured - Menu height measured; gates visibility and interactions.
  * @param params.isOpen - Presence phase is open; gates interactivity.
- * @param params.maxHeight - Viewport height cap for the menu container.
+ * @param params.maxHeight - Effective height cap for the menu container.
  * @param params.position - Computed menu top/right placement.
+ * @param params.viewport - Current viewport (width cap is derived from it).
  * @returns Static surface style.
  */
 export const getAnchoredSurfaceStyle = ({
@@ -28,15 +30,17 @@ export const getAnchoredSurfaceStyle = ({
   isOpen,
   maxHeight,
   position,
+  viewport,
 }: {
   isMeasured: boolean
   isOpen: boolean
   maxHeight: number
   position: MenuPosition
+  viewport: MenuViewport
 }): ViewStyle => ({
   maxHeight,
-  // Kernel-wide width cap: every anchored menu wraps long labels at this width.
-  maxWidth: MENU_MAX_WIDTH,
+  // Kernel-wide width cap: 55% of the narrow viewport side, ceiling MENU_MAX_WIDTH.
+  maxWidth: getMenuMaxWidth(viewport),
   opacity: isMeasured ? 1 : 0,
   overflow: 'hidden',
   pointerEvents: isOpen && isMeasured ? 'auto' : 'none',

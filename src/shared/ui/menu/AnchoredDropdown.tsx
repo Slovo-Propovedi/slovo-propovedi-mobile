@@ -4,7 +4,7 @@ import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
 import { AnchoredDropdownContent } from './AnchoredDropdownContent'
 import { type AnchorRect, measureAnchorRect } from './anchorRect'
-import { computeMenuPosition, getMenuMaxHeight } from './computeMenuPosition'
+import { computeMenuPosition, getMenuEffectiveMaxHeight } from './computeMenuPosition'
 import { getMenuTouchGlowSize } from './menuConstants'
 import { useMenuAnimations } from './useMenuAnimations'
 import { useMenuPresence } from './useMenuPresence'
@@ -108,6 +108,7 @@ export const AnchoredDropdown = ({
       isOpen={isOpen}
       testID={testID}
       position={position}
+      viewport={viewport}
       menuProps={menuProps}
       menuStyle={menuStyle}
       onClose={requestClose}
@@ -119,7 +120,7 @@ export const AnchoredDropdown = ({
       animatedStyle={menuAnimatedStyle}
       backdropDimStyle={backdropDimStyle}
       contentAnimatedStyle={contentAnimatedStyle}
-      maxHeight={getMenuMaxHeight(viewport, gap)}
+      maxHeight={getMenuEffectiveMaxHeight(viewport, gap)}
     >
       {children}
     </AnchoredDropdownContent>

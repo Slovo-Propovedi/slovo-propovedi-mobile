@@ -3,7 +3,7 @@ import { StyleSheet, type ViewInstance } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { AnchoredDropdown } from './AnchoredDropdown'
 import { type AnchorRect } from './anchorRect'
-import { MENU_CORNER_RADIUS, MENU_MAX_PRIMARY_ACTIONS, MENU_MAX_WIDTH } from './menuConstants'
+import { MENU_CORNER_RADIUS, MENU_MAX_PRIMARY_ACTIONS } from './menuConstants'
 import { MenuDropdownContent } from './MenuDropdownContent'
 import { type MenuDropdownModel, type MenuItem, type MenuPrimaryAction } from './menuTypes'
 
@@ -71,7 +71,6 @@ const styles = StyleSheet.create({
     borderRadius: MENU_CORNER_RADIUS,
     boxShadow: '0px 0px 8px rgba(0,0,0,0.25)',
     elevation: 101,
-    maxWidth: MENU_MAX_WIDTH,
     minWidth: MENU_MIN_WIDTH,
     zIndex: 101,
   },
