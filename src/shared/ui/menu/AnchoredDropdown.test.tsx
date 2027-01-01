@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
+import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { createRef, useState } from 'react'
 import { Dimensions, Platform, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { withTiming } from 'react-native-reanimated'
 import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { spyOnMeasureInWindow } from '../../mocks/measure'
+import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { AnchoredDropdown } from './AnchoredDropdown'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
@@ -61,7 +62,7 @@ const ControlledMenu = ({
 }
 
 const renderMenu = async (props?: Partial<React.ComponentProps<typeof AnchoredDropdown>>) =>
-  render(
+  renderWithProviders(
     <AnchoredDropdown
       visible
       anchor={baseAnchor}
@@ -187,7 +188,7 @@ describe('<AnchoredDropdown>', () => {
       cb(300, 500, 44, 36)
     })
 
-    await render(
+    await renderWithProviders(
       <View ref={anchorRef} collapsable={false}>
         <Text>Trigger</Text>
         <AnchoredDropdown
@@ -267,13 +268,16 @@ describe('<AnchoredDropdown>', () => {
     expect(getMenuStyle()).toMatchObject({ overflow: 'hidden' })
   })
 
-  test('wraps the menu content in an animated layer for the drag slide', async () => {
+  test('wraps the menu content in an animated layer for the drag slide (morph start)', async () => {
     await renderMenu()
     const menu = screen.getByTestId(MENU_TEST_ID)
     const content = within(menu).getByTestId(CONTENT_TEST_ID)
 
+    // Before unfold completes content is hidden (one-surface morph: icon fades,
+    // items crossfade in late). Initial scale==startScale => opacity 0.
     expect(StyleSheet.flatten(content.props.style)).toMatchObject({
       flexShrink: 1,
+      opacity: 0,
       transform: [{ translateY: 0 }],
     })
   })
@@ -301,7 +305,7 @@ describe('<AnchoredDropdown>', () => {
   test('keeps the menu mounted and non-interactive while closing', async () => {
     const callbacks = deferCloseTiming()
     const onClose = jest.fn()
-    await render(<ControlledMenu onClose={onClose} />)
+    await renderWithProviders(<ControlledMenu onClose={onClose} />)
     await measureMenu(100)
 
     await fireEvent.press(screen.getByTestId(BACKDROP_TEST_ID))
@@ -321,7 +325,7 @@ describe('<AnchoredDropdown>', () => {
   test('ignores repeated close triggers while the close animation runs', async () => {
     const callbacks = deferCloseTiming()
     const onClose = jest.fn()
-    await render(<ControlledMenu onClose={onClose} />)
+    await renderWithProviders(<ControlledMenu onClose={onClose} />)
     await measureMenu(100)
 
     await fireEvent.press(screen.getByTestId(BACKDROP_TEST_ID))
@@ -427,7 +431,7 @@ describe('<AnchoredDropdown> web Escape handling', () => {
     try {
       deferCloseTiming()
       const onClose = jest.fn()
-      await render(<ControlledMenu onClose={onClose} />)
+      await renderWithProviders(<ControlledMenu onClose={onClose} />)
       await measureMenu(100)
 
       await fireEvent.press(screen.getByTestId(BACKDROP_TEST_ID))
