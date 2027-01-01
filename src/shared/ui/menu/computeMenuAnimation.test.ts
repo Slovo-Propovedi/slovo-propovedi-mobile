@@ -2,46 +2,46 @@ import { computeJelly, contentRubberBandOffset, rubberBandOffset } from './compu
 
 describe('computeJelly', () => {
   test('stays undeformed without over-drag in either pull direction', () => {
-    expect(computeJelly({ baseRadius: 22, overDrag: 0, pull: 'down' })).toEqual({
-      borderRadius: 22,
+    expect(computeJelly({ baseRadius: 28, overDrag: 0, pull: 'down' })).toEqual({
+      borderRadius: 28,
       scaleX: 1,
       scaleY: 1,
     })
-    expect(computeJelly({ baseRadius: 22, overDrag: -10, pull: 'up' })).toEqual({
-      borderRadius: 22,
+    expect(computeJelly({ baseRadius: 28, overDrag: -10, pull: 'up' })).toEqual({
+      borderRadius: 28,
       scaleX: 1,
       scaleY: 1,
     })
   })
 
   test('narrows the width when pulling down and grows the height proportionally', () => {
-    expect(computeJelly({ baseRadius: 22, overDrag: 30, pull: 'down' })).toEqual({
-      borderRadius: 27.5,
+    expect(computeJelly({ baseRadius: 28, overDrag: 30, pull: 'down' })).toEqual({
+      borderRadius: 35,
       scaleX: 0.96,
       scaleY: 1.04,
     })
   })
 
   test('widens the width when pulling up and grows the height proportionally', () => {
-    expect(computeJelly({ baseRadius: 22, overDrag: 30, pull: 'up' })).toEqual({
-      borderRadius: 27.5,
+    expect(computeJelly({ baseRadius: 28, overDrag: 30, pull: 'up' })).toEqual({
+      borderRadius: 35,
       scaleX: 1.04,
       scaleY: 1.04,
     })
   })
 
   test('caps the pull-down deformation at 8% narrower and 1.5x radius', () => {
-    const capped = computeJelly({ baseRadius: 22, overDrag: 60, pull: 'down' })
+    const capped = computeJelly({ baseRadius: 28, overDrag: 60, pull: 'down' })
 
-    expect(capped).toEqual({ borderRadius: 33, scaleX: 0.92, scaleY: 1.08 })
-    expect(computeJelly({ baseRadius: 22, overDrag: 500, pull: 'down' })).toEqual(capped)
+    expect(capped).toEqual({ borderRadius: 42, scaleX: 0.92, scaleY: 1.08 })
+    expect(computeJelly({ baseRadius: 28, overDrag: 500, pull: 'down' })).toEqual(capped)
   })
 
   test('caps the pull-up deformation at 8% wider and 1.5x radius', () => {
-    const capped = computeJelly({ baseRadius: 22, overDrag: 60, pull: 'up' })
+    const capped = computeJelly({ baseRadius: 28, overDrag: 60, pull: 'up' })
 
-    expect(capped).toEqual({ borderRadius: 33, scaleX: 1.08, scaleY: 1.08 })
-    expect(computeJelly({ baseRadius: 22, overDrag: 500, pull: 'up' })).toEqual(capped)
+    expect(capped).toEqual({ borderRadius: 42, scaleX: 1.08, scaleY: 1.08 })
+    expect(computeJelly({ baseRadius: 28, overDrag: 500, pull: 'up' })).toEqual(capped)
   })
 })
 

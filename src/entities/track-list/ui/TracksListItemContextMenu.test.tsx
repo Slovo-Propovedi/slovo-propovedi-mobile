@@ -246,7 +246,7 @@ describe('<TracksListItemContextMenu>', () => {
     ])
   })
 
-  test('splits menuActions into one group per section with a divider between', async () => {
+  test('renders a divider below the grid and between section rows', async () => {
     const customActions: MenuActionItem[] = [
       { onPress: jest.fn(), section: 'playlist', text: 'Playlist Action' },
       { onPress: jest.fn(), section: 'history', text: 'History Action' },
@@ -256,10 +256,10 @@ describe('<TracksListItemContextMenu>', () => {
       <TracksListItemContextMenu {...baseProps} menuActions={customActions} />,
     )
 
-    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(1)
+    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(2)
   })
 
-  test('renders section items of the same group without a divider', async () => {
+  test('renders a divider between rows of the same section too', async () => {
     const customActions: MenuActionItem[] = [
       { onPress: jest.fn(), section: 'history', text: 'First History' },
       { onPress: jest.fn(), section: 'history', text: 'Second History' },
@@ -269,7 +269,7 @@ describe('<TracksListItemContextMenu>', () => {
       <TracksListItemContextMenu {...baseProps} menuActions={customActions} />,
     )
 
-    expect(screen.queryByTestId('menu-group-divider')).toBeNull()
+    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(2)
   })
 
   test('renders the item subtitle under the row text', async () => {

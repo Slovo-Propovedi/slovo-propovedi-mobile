@@ -27,7 +27,7 @@ const useStyles = (
     glowOpacity: shared(0),
     glowX: shared(0),
     glowY: shared(0),
-    jellyRadius: shared(22),
+    jellyRadius: shared(28),
     jellyScaleX: shared(1),
     jellyScaleY: shared(1),
   }
@@ -104,10 +104,10 @@ describe('useMenuAnimatedStyles', () => {
     const radius = radiusWorklet()
 
     expect(radius.borderRadius).toBeUndefined()
-    expect(radius.borderTopLeftRadius).toBe(22)
-    expect(radius.borderTopRightRadius).toBe(22)
-    expect(radius.borderBottomRightRadius).toBe(22)
-    expect(radius.borderBottomLeftRadius).toBe(22)
+    expect(radius.borderTopLeftRadius).toBe(28)
+    expect(radius.borderTopRightRadius).toBe(28)
+    expect(radius.borderBottomRightRadius).toBe(28)
+    expect(radius.borderBottomLeftRadius).toBe(28)
     expect(style.transform).toEqual([
       { translateX: 0 },
       { translateY: 0 },
@@ -139,7 +139,7 @@ describe('useMenuAnimatedStyles', () => {
     await renderHook(() => useStyles(1, { cornerS: 0.5, menuHeight: 200, startScale: 0.2 }))
     const radiusWorklet = worklets[0]
     const radius = radiusWorklet()
-    const base = 22 + (60 - 22) * 0.5
+    const base = 28 + (60 - 28) * 0.5
     const bulge = Math.sin(0.5 * Math.PI)
 
     expect(radius.borderTopLeftRadius).toBeCloseTo(base + 26 * bulge)
@@ -152,10 +152,10 @@ describe('useMenuAnimatedStyles', () => {
     await renderHook(() => useStyles(0.2, { cornerS: 0, menuHeight: 200, startScale: 0.2 }))
     const radius = worklets[0]()
 
-    expect(radius.borderTopLeftRadius).toBeCloseTo(22)
-    expect(radius.borderTopRightRadius).toBeCloseTo(22)
-    expect(radius.borderBottomRightRadius).toBeCloseTo(22)
-    expect(radius.borderBottomLeftRadius).toBeCloseTo(22)
+    expect(radius.borderTopLeftRadius).toBeCloseTo(28)
+    expect(radius.borderTopRightRadius).toBeCloseTo(28)
+    expect(radius.borderBottomRightRadius).toBeCloseTo(28)
+    expect(radius.borderBottomLeftRadius).toBeCloseTo(28)
   })
 
   test('applies gooey alternating corner bulge and wobble mid-morph', async () => {
@@ -166,7 +166,7 @@ describe('useMenuAnimatedStyles', () => {
     const radius = radiusWorklet()
     const s = 0.25
     const wobble = Math.sin(s * Math.PI * 2)
-    const base = 22 + (60 - 22) * s
+    const base = 28 + (60 - 28) * s
     const bulge = Math.sin(s * Math.PI)
 
     expect(radius.borderTopLeftRadius).toBeCloseTo(base + 26 * bulge)

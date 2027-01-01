@@ -119,6 +119,14 @@ describe('<MenuDropdown>', () => {
     expect(onPress).not.toHaveBeenCalled()
   })
 
+  test('uses the 28px menu corner radius', async () => {
+    const { container } = await renderMenu()
+
+    await measureMenu(container)
+
+    expect(getMenuStyle(container)).toMatchObject({ borderRadius: 28 })
+  })
+
   test('placement below opens the menu under the anchor', async () => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({
       fontScale: 1,
@@ -156,6 +164,24 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
     expect(screen.getByText(SHARE_LABEL)).toBeTruthy()
   })
 
+  test('renders a divider below the primary grid and between the rows under it', async () => {
+    await renderMenu({
+      items: [
+        { onPress: jest.fn(), text: 'Первый' },
+        { onPress: jest.fn(), text: 'Второй' },
+      ],
+      primaryActions: [primaryAction(SHARE_LABEL)],
+    })
+
+    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(2)
+  })
+
+  test('renders no divider when the grid has no rows below it', async () => {
+    await renderMenu({ items: [], primaryActions: [primaryAction(SHARE_LABEL)] })
+
+    expect(screen.queryByTestId('menu-group-divider')).toBeNull()
+  })
+
   test('truncates primary actions to three', async () => {
     await renderMenu({
       primaryActions: ['Первый', 'Второй', 'Третий', 'Четвёртый'].map(primaryAction),
@@ -178,7 +204,7 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  test('renders dividers between groups but not within one group', async () => {
+  test('renders one divider between every adjacent pair of rows regardless of grouping', async () => {
     await renderMenu({
       groups: [
         [
@@ -190,10 +216,37 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
       items: [],
     })
 
+    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(2)
+  })
+
+  test('renders a single divider at a group boundary (no double dividers)', async () => {
+    await renderMenu({
+      groups: [[{ onPress: jest.fn(), text: 'Первый' }], [{ onPress: jest.fn(), text: 'Второй' }]],
+      items: [],
+    })
+
     expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(1)
   })
 
-  test('renders flat items as one group without dividers', async () => {
+  test('renders N-1 dividers for N flat items', async () => {
+    await renderMenu({
+      items: [
+        { onPress: jest.fn(), text: 'Первый' },
+        { onPress: jest.fn(), text: 'Второй' },
+        { onPress: jest.fn(), text: 'Третий' },
+      ],
+    })
+
+    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(2)
+  })
+
+  test('renders no divider for a single row', async () => {
+    await renderMenu({ items: [{ onPress: jest.fn(), text: 'Пункт' }] })
+
+    expect(screen.queryByTestId('menu-group-divider')).toBeNull()
+  })
+
+  test('draws the divider as a left-inset hairline in the theme text colour', async () => {
     await renderMenu({
       items: [
         { onPress: jest.fn(), text: 'Первый' },
@@ -201,7 +254,12 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
       ],
     })
 
-    expect(screen.queryByTestId('menu-group-divider')).toBeNull()
+    const [divider] = screen.getAllByTestId('menu-group-divider')
+
+    expect(divider).toHaveStyle({
+      marginLeft: 52,
+      opacity: 0.15,
+    })
   })
 
   test('renders the item subtitle under the title', async () => {

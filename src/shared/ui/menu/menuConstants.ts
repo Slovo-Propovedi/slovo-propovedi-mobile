@@ -1,8 +1,8 @@
 import { Easing } from 'react-native-reanimated'
 
 // iOS-style menu corner radius from the redesign reference. RADIUSES has no
-// ~22 step (16 jumps straight to round), so the menu kernel owns its value.
-export const MENU_CORNER_RADIUS = 22
+// ~28 step (16 jumps straight to round), so the menu kernel owns its value.
+export const MENU_CORNER_RADIUS = 28
 
 // Entrance starts scaled down around the anchor; exit collapses back to it.
 // Fallback when anchor/menu width is unknown (ratio = anchorWidth/menuWidth).

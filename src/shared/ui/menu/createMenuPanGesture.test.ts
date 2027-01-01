@@ -31,12 +31,12 @@ const createGesture = (canDrag: boolean) => {
     glowOpacity: shared(0),
     glowX: shared(0),
     glowY: shared(0),
-    jellyRadius: shared(22),
+    jellyRadius: shared(28),
     jellyScaleX: shared(1),
     jellyScaleY: shared(1),
   }
 
-  const gesture = createMenuPanGesture({ baseRadius: 22, canDrag, drag })
+  const gesture = createMenuPanGesture({ baseRadius: 28, canDrag, drag })
 
   return { ...drag, gesture }
 }
@@ -72,7 +72,7 @@ describe('createMenuPanGesture', () => {
     expect(contentY.value).toBe(3)
     expect(jellyScaleX.value).toBeCloseTo(1 - 0.08 * (10 / 60))
     expect(jellyScaleY.value).toBeCloseTo(1 + 0.08 * (10 / 60))
-    expect(jellyRadius.value).toBeCloseTo(22 * (1 + 0.5 * (10 / 60)))
+    expect(jellyRadius.value).toBeCloseTo(28 * (1 + 0.5 * (10 / 60)))
   })
 
   test('caps container at 10px and content at 30px for large downward drags', () => {
@@ -86,7 +86,7 @@ describe('createMenuPanGesture', () => {
     expect(contentY.value).toBe(30)
     expect(jellyScaleX.value).toBeCloseTo(0.92)
     expect(jellyScaleY.value).toBeCloseTo(1.08)
-    expect(jellyRadius.value).toBeCloseTo(33)
+    expect(jellyRadius.value).toBeCloseTo(42)
   })
 
   test('applies pull-up jelly sign (widens width) and caps for large upward drags', () => {
@@ -100,7 +100,7 @@ describe('createMenuPanGesture', () => {
     expect(contentY.value).toBe(-30)
     expect(jellyScaleX.value).toBeCloseTo(1.08)
     expect(jellyScaleY.value).toBeCloseTo(1.08)
-    expect(jellyRadius.value).toBeCloseTo(33)
+    expect(jellyRadius.value).toBeCloseTo(42)
   })
 
   test('tracks the touch glow at the finger while dragging and fades it out on release', () => {
@@ -137,7 +137,7 @@ describe('createMenuPanGesture', () => {
     expect(contentY.value).toBe(0)
     expect(jellyScaleX.value).toBe(1)
     expect(jellyScaleY.value).toBe(1)
-    expect(jellyRadius.value).toBe(22)
+    expect(jellyRadius.value).toBe(28)
     expect(withSpring).not.toHaveBeenCalled()
 
     expect(mockedWithSequence).toHaveBeenCalledTimes(5)
@@ -147,7 +147,7 @@ describe('createMenuPanGesture', () => {
     // Deform crosses rest by 40% of its displaced delta, then returns.
     expectSettle(2, 1 - 0.4 * (0.92 - 1), 1)
     expectSettle(3, 1 - 0.4 * (1.08 - 1), 1)
-    expectSettle(4, 22 - 0.4 * (33 - 22), 22)
+    expectSettle(4, 28 - 0.4 * (42 - 28), 28)
   })
 
   test('mirrors the single overshoot for an upward pull', () => {
@@ -164,7 +164,7 @@ describe('createMenuPanGesture', () => {
     expect(contentY.value).toBe(0)
     expect(jellyScaleX.value).toBe(1)
     expect(jellyScaleY.value).toBe(1)
-    expect(jellyRadius.value).toBe(22)
+    expect(jellyRadius.value).toBe(28)
     expect(withSpring).not.toHaveBeenCalled()
 
     expect(mockedWithSequence).toHaveBeenCalledTimes(5)
@@ -172,7 +172,7 @@ describe('createMenuPanGesture', () => {
     expectSettle(1, 0.35 * 30, 0)
     expectSettle(2, 1 - 0.4 * (1.08 - 1), 1)
     expectSettle(3, 1 - 0.4 * (1.08 - 1), 1)
-    expectSettle(4, 22 - 0.4 * (33 - 22), 22)
+    expectSettle(4, 28 - 0.4 * (42 - 28), 28)
   })
 
   test('caps the offset overshoot at 8px container and 20px content', () => {

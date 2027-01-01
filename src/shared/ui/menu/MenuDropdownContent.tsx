@@ -7,15 +7,16 @@ import { MenuPrimaryGrid } from './MenuPrimaryGrid'
 import { type MenuDropdownModel, type MenuItem, type MenuPrimaryAction } from './menuTypes'
 
 /**
- * Inner layout of one menu: pinned primary action grid, then scrollable groups
- * of rows separated by inset dividers. The flat `items` prop is prepended as
- * one group.
+ * Inner layout of one menu: pinned primary action grid, a hairline divider
+ * below it when rows follow, then scrollable rows with an inset hairline
+ * divider between every adjacent pair (section boundaries included, once).
+ * The flat `items` prop is prepended to the grouped rows.
  * @param props - Theme, item groups, primary actions and row wrappers.
  * @param props.currentTheme - Active theme colors.
  * @param props.groups - Grouped item lists rendered after the flat items.
- * @param props.items - Flat legacy list, rendered as one leading group.
+ * @param props.items - Flat legacy list, rendered before the grouped rows.
  * @param props.onClose - Closes the menu after a row or tile action runs.
- * @param props.primaryActions - Primary action tiles pinned above the groups.
+ * @param props.primaryActions - Primary action tiles pinned above the rows.
  * @param props.renderItem - Wraps each rendered row.
  * @param props.renderPrimaryAction - Wraps each rendered primary tile.
  */
@@ -34,13 +35,13 @@ export const MenuDropdownContent = ({
   renderItem?: (row: ReactElement, item: MenuItem) => ReactElement
   renderPrimaryAction?: (tile: ReactElement, action: MenuPrimaryAction) => ReactElement
 }) => {
-  const itemGroups = [...(items && items.length > 0 ? [items] : []), ...(groups ?? [])].filter(
-    group => group.length > 0,
-  )
+  const rows: MenuItem[] = [...(items ?? [])]
+  for (const group of groups ?? []) rows.push(...group)
+  const hasGrid = (primaryActions?.length ?? 0) > 0
 
   return (
     <>
-      {primaryActions && primaryActions.length > 0 ? (
+      {hasGrid && primaryActions ? (
         <MenuPrimaryGrid
           onClose={onClose}
           theme={currentTheme}
@@ -48,20 +49,17 @@ export const MenuDropdownContent = ({
           renderPrimaryAction={renderPrimaryAction}
         />
       ) : null}
+      {hasGrid && rows.length > 0 ? <MenuGroupDivider color={currentTheme.text} /> : null}
       <ScrollView style={styles.list}>
-        {itemGroups.map((group, groupIndex) => (
-          <Fragment key={`group-${groupIndex}`}>
-            {groupIndex > 0 ? <MenuGroupDivider color={currentTheme.textMuted} /> : null}
-            {group.map((item, index) => {
-              const row = <MenuDropdownItem item={item} onClose={onClose} theme={currentTheme} />
-              return (
-                <Fragment key={`${item.text}-${index}`}>
-                  {renderItem ? renderItem(row, item) : row}
-                </Fragment>
-              )
-            })}
-          </Fragment>
-        ))}
+        {rows.map((item, index) => {
+          const row = <MenuDropdownItem item={item} onClose={onClose} theme={currentTheme} />
+          return (
+            <Fragment key={`${item.text}-${index}`}>
+              {index > 0 ? <MenuGroupDivider color={currentTheme.text} /> : null}
+              {renderItem ? renderItem(row, item) : row}
+            </Fragment>
+          )
+        })}
       </ScrollView>
     </>
   )
