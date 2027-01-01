@@ -80,6 +80,7 @@ jest.mock('shared/ui/menu', () => {
         </RNView>
       )
     },
+    useMenuTriggerFade: () => ({}),
   }
 })
 
