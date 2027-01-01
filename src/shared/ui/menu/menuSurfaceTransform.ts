@@ -6,8 +6,9 @@ import { clampMenuProgress } from './menuShapeStyle'
  * Container transform of the menu surface: the circle-centering translate
  * (generalized to the size morph; uniform scale fallback without a button
  * rect), the fallback scale and the wobble + jelly deform composed on top.
+ * The entrance wobble follows the size morph progress (peaks mid-morph, zero
+ * when it lands).
  * @param params - Morph, pivot, drag and entrance state.
- * @param params.corner - Corner driver in [0, 1] (1 = circle start, 0 = rest).
  * @param params.diameter - Button-state circle diameter in px.
  * @param params.dragY - Vertical drag offset.
  * @param params.hasShape - True when a button rect and measured menu exist.
@@ -22,7 +23,6 @@ import { clampMenuProgress } from './menuShapeStyle'
  * @returns Transform entries for the surface.
  */
 export const computeMenuSurfaceTransform = ({
-  corner,
   diameter,
   dragY,
   hasShape,
@@ -35,7 +35,6 @@ export const computeMenuSurfaceTransform = ({
   pivotY,
   progress,
 }: {
-  corner: number
   diameter: number
   dragY: number
   hasShape: boolean
@@ -50,8 +49,8 @@ export const computeMenuSurfaceTransform = ({
 }): Array<Record<string, number>> => {
   'worklet'
   const p = clampMenuProgress(progress)
-  const s = clampMenuProgress(corner)
-  const wobble = Math.sin(s * Math.PI * 2)
+  // Sin(2π) is a float epsilon, not 0 — pin the landed/start edges exactly.
+  const wobble = p === 0 || p === 1 ? 0 : Math.sin(p * Math.PI * 2)
   const scale = hasShape ? 1 : MENU_ENTRANCE_START_SCALE + (1 - MENU_ENTRANCE_START_SCALE) * p
   const translate = hasShape
     ? computeEntranceTransform({

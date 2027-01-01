@@ -271,17 +271,29 @@ describe('useMenuAnimatedStyles', () => {
     expect(style.transform?.[1]).toEqual({ translateY: 36 })
   })
 
-  test('morphs corners on its own driver even after the size has landed', async () => {
-    // progress at rest (1) but corner driver mid-flight (0.5): corners still morph.
+  test('settles the corner radius to 28 after the size has landed', async () => {
+    // progress at rest (1), radius driver mid-flight (0.5): only the base morphs,
+    // the gooey bulge is already gone.
     await renderHook(() => useStyles(1, { cornerS: 0.5 }))
     const radius = worklets[RADIUS_WORKLET]()
     const base = 28 + (18 - 28) * 0.5
+
+    expect(radius.borderTopLeftRadius).toBeCloseTo(base)
+    expect(radius.borderBottomRightRadius).toBeCloseTo(base)
+    expect(radius.borderTopRightRadius).toBeCloseTo(base)
+    expect(radius.borderBottomLeftRadius).toBeCloseTo(base)
+  })
+
+  test('holds the corner radius at the button circle through the whole size morph', async () => {
+    // Size mid-flight (progress 0.5) with the radius driver still at circle.
+    await renderHook(() => useStyles(0.5, { cornerS: 1 }))
+    const radius = worklets[RADIUS_WORKLET]()
     const bulge = Math.sin(0.5 * Math.PI)
 
-    expect(radius.borderTopLeftRadius).toBeCloseTo(base + 26 * bulge)
-    expect(radius.borderBottomRightRadius).toBeCloseTo(base + 26 * bulge)
-    expect(radius.borderTopRightRadius).toBeCloseTo(base + 10 * bulge)
-    expect(radius.borderBottomLeftRadius).toBeCloseTo(base + 10 * bulge)
+    expect(radius.borderTopLeftRadius).toBeCloseTo(18 + 26 * bulge)
+    expect(radius.borderBottomRightRadius).toBeCloseTo(18 + 26 * bulge)
+    expect(radius.borderTopRightRadius).toBeCloseTo(18 + 10 * bulge)
+    expect(radius.borderBottomLeftRadius).toBeCloseTo(18 + 10 * bulge)
   })
 
   test('keeps corners at rest despite the size still being at the button start', async () => {
@@ -295,18 +307,17 @@ describe('useMenuAnimatedStyles', () => {
   })
 
   test('applies gooey alternating corner bulge and wobble mid-morph', async () => {
-    await renderHook(() => useStyles(1, { cornerS: 0.25 }))
+    await renderHook(() => useStyles(0.25, { cornerS: 1 }))
     const radius = worklets[RADIUS_WORKLET]()
     const style = worklets[MENU_WORKLET]()
-    const s = 0.25
-    const wobble = Math.sin(s * Math.PI * 2)
-    const base = 28 + (18 - 28) * s
-    const bulge = Math.sin(s * Math.PI)
+    const p = 0.25
+    const wobble = Math.sin(p * Math.PI * 2)
+    const bulge = Math.sin(p * Math.PI)
 
-    expect(radius.borderTopLeftRadius).toBeCloseTo(base + 26 * bulge)
-    expect(radius.borderBottomRightRadius).toBeCloseTo(base + 26 * bulge)
-    expect(radius.borderTopRightRadius).toBeCloseTo(base + 10 * bulge)
-    expect(radius.borderBottomLeftRadius).toBeCloseTo(base + 10 * bulge)
+    expect(radius.borderTopLeftRadius).toBeCloseTo(18 + 26 * bulge)
+    expect(radius.borderBottomRightRadius).toBeCloseTo(18 + 26 * bulge)
+    expect(radius.borderTopRightRadius).toBeCloseTo(18 + 10 * bulge)
+    expect(radius.borderBottomLeftRadius).toBeCloseTo(18 + 10 * bulge)
     expect((style.transform?.[3] as { scaleX: number }).scaleX).toBeCloseTo(1 + 0.04 * wobble)
     expect((style.transform?.[4] as { scaleY: number }).scaleY).toBeCloseTo(1 - 0.04 * wobble)
   })

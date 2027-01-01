@@ -9,7 +9,7 @@ import { type MenuDragValues } from './useMenuDragValues'
  * morph once the menu is measured (re-armed after a close) and collapses it
  * back on close. TV skips the entrance and closes synchronously.
  * @param params - Shared values and geometry driving entrance and close.
- * @param params.cornerS - Corner morph circle-ness (1 = circle, 0 = rest).
+ * @param params.cornerS - Radius driver (1 = circle, 0 = rest).
  * @param params.drag - Drag shared values, reset on close completion.
  * @param params.isTV - True on TV, where animations are skipped.
  * @param params.menuHeight - Measured menu height in px.

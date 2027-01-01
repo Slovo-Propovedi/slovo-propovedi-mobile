@@ -18,19 +18,24 @@ export const clampMenuProgress = (value: number): number => {
 /**
  * Long-form corner radii of the menu shape: lerp from the button-circle radius
  * to the settled radius plus the gooey alternating bulge and the jelly delta.
- * @param params - Corner driver (1 = circle start, 0 = rest), jelly radius, circle radius.
- * @param params.corner - Corner driver in [0, 1] (1 = circle start, 0 = rest).
+ * The bulge is tied to the size morph progress (peaks mid-morph, zero when
+ * the morph lands); the radius driver converges to 28 independently afterwards.
+ * @param params - Radius driver, morph progress, jelly radius, circle radius.
+ * @param params.corner - Radius driver in [0, 1] (1 = circle start, 0 = rest).
  * @param params.jellyRadius - Drag jelly radius delta base.
+ * @param params.progress - Size morph progress in [0, 1] (drives the bulge).
  * @param params.startRadius - Button-state circle radius in px.
  * @returns Long-form border radius values.
  */
 export const computeMenuCornerRadii = ({
   corner,
   jellyRadius,
+  progress,
   startRadius,
 }: {
   corner: number
   jellyRadius: number
+  progress: number
   startRadius: number
 }): {
   borderBottomLeftRadius: number
@@ -40,9 +45,11 @@ export const computeMenuCornerRadii = ({
 } => {
   'worklet'
   const s = clampMenuProgress(corner)
+  const p = clampMenuProgress(progress)
   const jellyDelta = jellyRadius - MENU_CORNER_RADIUS
   const base = MENU_CORNER_RADIUS + (startRadius - MENU_CORNER_RADIUS) * s
-  const bulge = Math.sin(s * Math.PI)
+  // Sin(π) is a float epsilon, not 0 — pin the landed/start edges exactly.
+  const bulge = p === 0 || p === 1 ? 0 : Math.sin(p * Math.PI)
   return {
     borderBottomLeftRadius: base + MENU_ENTRANCE_CORNER_SMALL_PX * bulge + jellyDelta,
     borderBottomRightRadius: base + MENU_ENTRANCE_CORNER_BIG_PX * bulge + jellyDelta,
@@ -86,7 +93,7 @@ export const computeMenuShapeStyle = ({
   startRadius: number
 }) => {
   'worklet'
-  const corners = computeMenuCornerRadii({ corner, jellyRadius, startRadius })
+  const corners = computeMenuCornerRadii({ corner, jellyRadius, progress, startRadius })
   const p = clampMenuProgress(progress)
   if (!hasShape || p >= 1) return corners
   const size = computeMenuShapeSize({ diameter, menuHeight, menuWidth, progress: p })

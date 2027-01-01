@@ -53,8 +53,8 @@ export const useMenuAnimations = ({
   const isTV = isTVPlatform()
   // Shape morph progress: 0 = trigger-sized circle, 1 = measured menu box.
   const progress = useSharedValue(isTV ? 1 : 0)
-  // Circle-ness of the corner morph (1 = button circle, 0 = rest). Own driver,
-  // slower than `progress`, so the gooey wobble outlives the size landing.
+  // Radius driver (1 = button circle, 0 = rest). Held at the circle through the
+  // size morph, then timed to rest after it; close drives it to the circle first.
   const cornerS = useSharedValue(isTV ? 0 : 1)
   const opacity = useSharedValue(isTV ? 1 : 0)
   const drag = useMenuDragValues()

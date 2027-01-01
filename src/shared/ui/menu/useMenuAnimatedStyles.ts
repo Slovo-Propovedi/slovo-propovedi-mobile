@@ -11,13 +11,14 @@ import { type MenuAnimatedStylesParams } from './useMenuAnimatedStyles.types'
 
 /**
  * Animated styles of one menu surface: size-driven shape morph (button circle
- * -> measured menu box) with corners + gooey bulge on their own slower
- * `cornerS` driver, circle-centering translate (size keys drop at rest so
- * natural layout owns width/height), late content crossfade and touch glow;
- * without an anchor it falls back to the uniform scale entrance.
+ * -> measured menu box) with a radius driver (`cornerS`, the circle is held
+ * through the morph and settles after it) plus a morph-progress gooey bulge,
+ * circle-centering translate (size keys drop at rest so natural layout owns
+ * width/height), anchor-directed content entrance, late content crossfade and
+ * touch glow; without an anchor it falls back to the uniform scale entrance.
  * @param values - Shared values driven by the entrance/close/drag animations.
  * @param values.anchorRect - Trigger anchor rect (button circle diameter).
- * @param values.cornerS - Corner morph circle-ness (1 = circle start, 0 = rest).
+ * @param values.cornerS - Radius driver (1 = circle start, 0 = rest).
  * @param values.drag - Drag shared values (offset, content slide, jelly, glow).
  * @param values.menuHeight - Measured menu height (morph target).
  * @param values.menuWidth - Measured menu width (morph target + glow diameter).
@@ -51,6 +52,7 @@ export const useMenuAnimatedStyles = ({
     computeMenuCornerRadii({
       corner: cornerS.value,
       jellyRadius: drag.jellyRadius.value,
+      progress: progress.value,
       startRadius,
     }),
   )
@@ -58,7 +60,6 @@ export const useMenuAnimatedStyles = ({
   const menuAnimatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
     transform: computeMenuSurfaceTransform({
-      corner: cornerS.value,
       diameter,
       dragY: drag.dragY.value,
       hasShape,

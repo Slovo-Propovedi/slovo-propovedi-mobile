@@ -185,20 +185,25 @@ describe('useMenuAnimations', () => {
     expect(mockedWithTiming).not.toHaveBeenCalledWith(1, { duration: 100 })
   })
 
-  test('drives the corner morph on its own slower timeline than the scale', async () => {
+  test('holds the circle radius through the size morph, then settles it to 28 after it', async () => {
+    const withDelaySpy = jest.spyOn(Reanimated, 'withDelay')
     const { rerender } = await renderMenuAnimations({ menuHeight: 0, menuWidth: 0 })
     mockedWithTiming.mockClear()
+    withDelaySpy.mockClear()
 
     await rerender({ menuHeight: 100, menuWidth: 160 })
 
-    expect(mockedWithTiming).toHaveBeenCalledWith(0, {
-      duration: 340,
-      easing: Easing.inOut(Easing.quad),
-    })
     expect(mockedWithTiming).toHaveBeenCalledWith(1, {
       duration: 220,
       easing: Easing.out(Easing.cubic),
     })
+    // Radius driver is held at the circle through the 220ms morph, then the
+    // 150ms timing to the resting radius starts after it.
+    expect(mockedWithTiming).toHaveBeenCalledWith(0, {
+      duration: 150,
+      easing: Easing.out(Easing.cubic),
+    })
+    expect(withDelaySpy).toHaveBeenCalledWith(220, 0)
   })
 
   test('drives the shape progress from the button state to the full menu', async () => {
@@ -244,9 +249,14 @@ describe('useMenuAnimations', () => {
     })
 
     expect(mockedWithTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: 220 }))
-    // Corners collapse back to the button circle alongside the size.
-    expect(mockedWithTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 220 }))
+    // Radius starts collapsing to the button circle immediately at close and
+    // lands before the 220ms size collapse ends (110ms, no delay).
+    expect(mockedWithTiming).toHaveBeenCalledWith(1, {
+      duration: 110,
+      easing: Easing.out(Easing.cubic),
+    })
     expect(mockedWithTiming).not.toHaveBeenCalledWith(0.275, expect.anything())
+    expect(withDelaySpy).toHaveBeenCalledTimes(1)
     expect(withDelaySpy).toHaveBeenCalledWith(187, 0.4)
     expect(mockedWithTiming).toHaveBeenCalledWith(0.4, { duration: 33 }, expect.any(Function))
   })

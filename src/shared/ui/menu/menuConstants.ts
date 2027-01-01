@@ -54,12 +54,12 @@ export const MENU_OPEN_TRIGGER_FADE_MS = 60
 export const MENU_CLOSE_TRIGGER_FADE_DELAY_MS = 150
 export const MENU_CLOSE_TRIGGER_FADE_MS = 70
 
-// Droplet entrance corner morph: alternating corners bulge from the circle to
-// a perfect rounded rect at rest. Corners have their OWN slower driver
-// (`cornerS`, 1 = circle → 0 = rest) that outlives the entrance scale, so the
-// gooey wobble stays visible after the menu has grown to full size.
-export const MENU_ENTRANCE_CORNER_MS = 340
-export const MENU_ENTRANCE_CORNER_EASING = Easing.inOut(Easing.quad)
+// Corner-radius phases: the radius holds at the button circle during the whole
+// size morph, then settles to the resting radius (150ms); on close it reaches
+// the circle before the collapse ends (110ms of the 220ms close).
+export const MENU_RADIUS_MORPH_MS = 150
+export const MENU_CLOSE_RADIUS_MS = 110
+export const MENU_RADIUS_MORPH_EASING = Easing.out(Easing.cubic)
 export const MENU_ENTRANCE_CORNER_BIG_PX = 26
 export const MENU_ENTRANCE_CORNER_SMALL_PX = 10
 export const MENU_ENTRANCE_WOBBLE_SCALE = 0.04
