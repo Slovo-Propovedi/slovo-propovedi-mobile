@@ -1,6 +1,10 @@
 import { useAnimatedStyle } from 'react-native-reanimated'
 import { computeMenuStartDiameter } from './computeMenuEntrance'
-import { getMenuTouchGlowSize, MENU_ENTRANCE_CIRCLE_CAP } from './menuConstants'
+import {
+  getMenuTouchGlowSize,
+  MENU_CONTENT_ENTER_PARALLAX,
+  MENU_ENTRANCE_CIRCLE_CAP,
+} from './menuConstants'
 import { computeMenuCornerRadii, computeMenuShapeStyle } from './menuShapeStyle'
 import { computeMenuSurfaceTransform } from './menuSurfaceTransform'
 import { type MenuAnimatedStylesParams } from './useMenuAnimatedStyles.types'
@@ -74,10 +78,16 @@ export const useMenuAnimatedStyles = ({
     // the surface is still close to the button, fully visible once settled.
     const p = Math.min(Math.max(progress.value, 0), 1)
     const contentOpacity = Math.min(Math.max((p - 0.45) / 0.35, 0), 1)
+    // Content starts displaced toward the anchor (pivot = anchor centre − menu
+    // centre) and travels in with the surface; the jelly offset composes.
+    const approach = (1 - p) * MENU_CONTENT_ENTER_PARALLAX
 
     return {
       opacity: contentOpacity,
-      transform: [{ translateY: drag.contentY.value }],
+      transform: [
+        { translateX: pivotX.value * approach || 0 },
+        { translateY: drag.contentY.value + pivotY.value * approach || 0 },
+      ],
     }
   })
 

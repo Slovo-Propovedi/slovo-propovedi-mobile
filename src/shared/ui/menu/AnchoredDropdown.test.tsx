@@ -379,7 +379,7 @@ describe('<AnchoredDropdown>', () => {
     expect(StyleSheet.flatten(content.props.style)).toMatchObject({
       flexShrink: 1,
       opacity: 0,
-      transform: [{ translateY: 0 }],
+      transform: [{ translateX: 0 }, { translateY: 0 }],
     })
   })
 

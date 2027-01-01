@@ -25,9 +25,12 @@ export const MENU_CONTENT_INSET = 20
 // past the icon edge on the left and past the text on the right.
 export const MENU_ITEM_CONTENT_EXTRA_INSET = 12
 
-// Entrance starts as a circle with the trigger's diameter and morphs into the
-// measured menu box (size + corner radius); exit collapses back into it. The
-// scale is only the fallback when the anchor rect is unknown.
+// Content entrance parallax: content starts displaced toward the anchor
+// (pivot vector = anchor centre − menu centre) and settles with the morph.
+export const MENU_CONTENT_ENTER_PARALLAX = 0.6
+
+// Entrance starts as a circle of trigger diameter and morphs into the measured
+// menu box; exit collapses back. Scale is only the fallback without an anchor.
 export const MENU_ENTRANCE_START_SCALE = 0.2
 // Entrance choreography: the bubble appears AT the button as a semi-transparent
 // circle (instant 0.5, no fade from 0), snaps opaque within the first ~5% of the
@@ -70,12 +73,10 @@ export const MENU_ENTRANCE_CIRCLE_CAP = 60
 // (with the row's 8px ring radius) stays fully inside the clipped corner curve.
 export const MENU_FOCUS_RING_INSET = 8
 
-// Touch glow under the finger while dragging: a soft white haze spanning the
-// full menu width and well beyond (menu width × ratio) so its rim never reads
-// as a circle edge, faded in on gesture start and out on release. The gradient
-// uses `closest-side` (ramp = 0.5 × diameter) instead of the default
-// farthest-corner (0.707 × diameter), so the ratio compensates for the shorter
-// ramp: 1.6 × (0.707 / 0.5) ≈ 2.26 → 2.2 keeps at least the previous reach.
+// Touch glow under the finger: a soft white haze spanning the full menu width
+// and well beyond (menu width × ratio). The gradient uses `closest-side`
+// (ramp = 0.5 × diameter) instead of farthest-corner (0.707 × diameter), so
+// the ratio compensates: 1.6 × (0.707 / 0.5) ≈ 2.26 → 2.2 keeps the reach.
 export const MENU_TOUCH_GLOW_SIZE_RATIO = 2.2
 export const MENU_TOUCH_GLOW_FADE_IN_MS = 100
 export const MENU_TOUCH_GLOW_FADE_OUT_MS = 150
@@ -89,9 +90,8 @@ export const MENU_TOUCH_GLOW_FADE_OUT_MS = 150
 export const getMenuTouchGlowSize = (menuWidth: number): number =>
   (menuWidth > 0 ? menuWidth : MENU_MAX_WIDTH) * MENU_TOUCH_GLOW_SIZE_RATIO
 
-// Two-layer rubber-band caps (pinned menu, no 1:1 free travel): the container
-// follows the finger by at most 10px, while the content layer slides inside it
-// by 30px.
+// Two-layer rubber-band caps (pinned menu, no 1:1 travel): the container
+// follows the finger by at most 10px, the content layer slides up to 30px.
 export const MENU_RUBBER_BAND_CONTAINER_PX = 10
 export const MENU_RUBBER_BAND_CONTENT_PX = 30
 

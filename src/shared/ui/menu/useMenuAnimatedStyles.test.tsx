@@ -2,7 +2,11 @@ import { renderHook } from '@testing-library/react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue } from 'react-native-reanimated'
 import { type AnchorRect } from './anchorRect'
-import { MENU_MAX_WIDTH, MENU_TOUCH_GLOW_SIZE_RATIO } from './menuConstants'
+import {
+  MENU_CONTENT_ENTER_PARALLAX,
+  MENU_MAX_WIDTH,
+  MENU_TOUCH_GLOW_SIZE_RATIO,
+} from './menuConstants'
 import { useMenuAnimatedStyles } from './useMenuAnimatedStyles'
 
 type StyleWorklet = () => {
@@ -92,10 +96,65 @@ describe('useMenuAnimatedStyles', () => {
     expect(contentAnimatedStyle).toBeDefined()
 
     const contentWorklet = worklets[CONTENT_WORKLET]
-    expect(contentWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 0 }] })
+    expect(contentWorklet()).toEqual({
+      opacity: 1,
+      transform: [{ translateX: 0 }, { translateY: 0 }],
+    })
 
     drag.contentY.value = 24
-    expect(contentWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 24 }] })
+    expect(contentWorklet()).toEqual({
+      opacity: 1,
+      transform: [{ translateX: 0 }, { translateY: 24 }],
+    })
+  })
+
+  test('starts the content displaced toward an above-menu anchor (downward offset)', async () => {
+    // Anchor above the menu: pivot (anchor − menu centre) has a positive Y.
+    await renderHook(() => useStyles(0, { pivotX: 0, pivotY: 72 }))
+    const content = worklets[CONTENT_WORKLET]()
+
+    expect(MENU_CONTENT_ENTER_PARALLAX).toBe(0.6)
+    expect(content.transform).toEqual([
+      { translateX: 0 },
+      { translateY: 72 * MENU_CONTENT_ENTER_PARALLAX },
+    ])
+  })
+
+  test('starts the content displaced toward a below-menu anchor (upward offset)', async () => {
+    // Header menu opening downward: the anchor sits above → negative pivot Y.
+    await renderHook(() => useStyles(0, { pivotX: 0, pivotY: -72 }))
+    const content = worklets[CONTENT_WORKLET]()
+
+    expect(content.transform).toEqual([
+      { translateX: 0 },
+      { translateY: -72 * MENU_CONTENT_ENTER_PARALLAX },
+    ])
+  })
+
+  test('starts the content displaced along the diagonal for a side-opening menu', async () => {
+    await renderHook(() => useStyles(0, { pivotX: 100, pivotY: -50 }))
+    const content = worklets[CONTENT_WORKLET]()
+
+    expect(content.transform).toEqual([
+      { translateX: 100 * MENU_CONTENT_ENTER_PARALLAX },
+      { translateY: -50 * MENU_CONTENT_ENTER_PARALLAX },
+    ])
+  })
+
+  test('settles the content direction to zero and composes the jelly offset additively', async () => {
+    const { result } = await renderHook(() => useStyles(1, { pivotX: 100, pivotY: 72 }))
+    const contentWorklet = worklets[CONTENT_WORKLET]
+    result.current.drag.contentY.value = 24
+
+    expect(contentWorklet().transform).toEqual([{ translateX: 0 }, { translateY: 24 }])
+
+    // Partial progress: the anchor vector scales by (1 − progress) × parallax.
+    worklets.length = 0
+    await renderHook(() => useStyles(0.5, { pivotX: 100, pivotY: 72 }))
+    expect(worklets[CONTENT_WORKLET]().transform).toEqual([
+      { translateX: 100 * MENU_CONTENT_ENTER_PARALLAX * 0.5 },
+      { translateY: 72 * MENU_CONTENT_ENTER_PARALLAX * 0.5 },
+    ])
   })
 
   test('drives the touch glow opacity and centres a menu-width haze on the touched point', async () => {
