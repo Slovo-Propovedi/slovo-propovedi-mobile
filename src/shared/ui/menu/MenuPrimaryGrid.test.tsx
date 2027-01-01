@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { LightTheme } from '../theme/constants'
+import { FONT_SIZES } from '../theme/themed'
 import { MenuPrimaryGrid } from './MenuPrimaryGrid'
 
 const WRAPPED_LABEL = 'Избранное'
@@ -83,6 +84,12 @@ describe('<MenuPrimaryGrid>', () => {
     await renderGrid()
 
     expect(screen.getByText(BARE_LABEL).props.android_hyphenationFrequency).toBe('normal')
+  })
+
+  test('sizes tile labels 2px below the row title font size', async () => {
+    await renderGrid()
+
+    expect(screen.getByText(BARE_LABEL)).toHaveStyle({ fontSize: FONT_SIZES.md - 2 })
   })
 
   test('gives wrapped and bare tiles the same flex cell and a non-flex tile', async () => {

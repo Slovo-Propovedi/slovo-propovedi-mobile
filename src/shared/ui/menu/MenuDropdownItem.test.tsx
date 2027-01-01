@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { LightTheme } from '../theme/constants'
+import { FONT_SIZES } from '../theme/themed'
 import { MenuDropdownItem } from './MenuDropdownItem'
 import { type MenuItem } from './menuTypes'
 
@@ -50,6 +51,12 @@ describe('<MenuDropdownItem>', () => {
       paddingHorizontal: 32,
       paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
     })
+  })
+
+  test('keeps the md font size for the row title', async () => {
+    await renderItem({ onPress: jest.fn(), text: 'Пункт' })
+
+    expect(screen.getByText('Пункт')).toHaveStyle({ fontSize: FONT_SIZES.md })
   })
 
   test('collapses both edge paddings for a single-row menu', async () => {

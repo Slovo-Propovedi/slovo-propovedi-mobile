@@ -1,9 +1,10 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import { Platform, StyleSheet, Text } from 'react-native'
 import { PressableButton } from '../pressable-button/PressableButton'
-import { FONT_SIZES, INDENTS } from '../theme/themed'
+import { INDENTS } from '../theme/themed'
 import { type ThemeColors } from '../theme/types'
 import { MENU_CONTENT_INSET, MENU_ITEM_CONTENT_EXTRA_INSET } from './menuConstants'
+import { MENU_TILE_LABEL_FONT_SIZE } from './menuFontSizes'
 import { type MenuPrimaryAction } from './menuTypes'
 
 const ICON_SIZE = 24
@@ -65,7 +66,7 @@ export const MenuPrimaryActionTile = ({
 const styles = StyleSheet.create({
   icon: { marginBottom: INDENTS.low },
   label: {
-    fontSize: FONT_SIZES.sm,
+    fontSize: MENU_TILE_LABEL_FONT_SIZE,
     textAlign: 'center',
   },
   // User ref: grid tiles are the exception to the row extra inset — the grid

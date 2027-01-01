@@ -4,6 +4,7 @@ import { PressableButton } from '../pressable-button/PressableButton'
 import { FONT_SIZES, INDENTS } from '../theme/themed'
 import { type ThemeColors } from '../theme/types'
 import { MENU_CONTENT_INSET, MENU_ITEM_CONTENT_EXTRA_INSET } from './menuConstants'
+import { MENU_ITEM_FONT_SIZE } from './menuFontSizes'
 import { type MenuItem } from './menuTypes'
 
 const ICON_SIZE = 24
@@ -104,7 +105,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   itemText: {
-    fontSize: FONT_SIZES.md,
+    fontSize: MENU_ITEM_FONT_SIZE,
   },
   textColumn: { flex: 1 },
 })
