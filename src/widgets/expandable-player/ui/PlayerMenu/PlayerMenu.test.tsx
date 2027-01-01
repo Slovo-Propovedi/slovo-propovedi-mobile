@@ -15,11 +15,7 @@ import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
-import {
-  MENU_FOCUS_RING_INSET,
-  MENU_MAX_WIDTH_RATIO,
-  MENU_TOUCH_GLOW_SIZE_RATIO,
-} from 'shared/ui/menu'
+import { MENU_FOCUS_RING_INSET, MENU_TOUCH_GLOW_SIZE_RATIO } from 'shared/ui/menu'
 import { FONT_SIZES } from 'shared/ui/theme'
 import { PlayerMenu } from './PlayerMenu'
 import { PlayerMenuItems } from './PlayerMenuItems'
@@ -509,7 +505,7 @@ describe('<PlayerMenu> anchored variant', () => {
     expect(painted[0]).toHaveStyle({ maxWidth: 320 })
   })
 
-  test('caps the painted menu width at 55% of the narrow side on a phone viewport', async () => {
+  test('caps the painted menu width at 70% of the screen width on a phone viewport', async () => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({
       fontScale: 1,
       height: 844,
@@ -524,7 +520,7 @@ describe('<PlayerMenu> anchored variant', () => {
         { includeSelf: true },
       )
 
-      expect(painted[0]).toHaveStyle({ maxWidth: 390 * MENU_MAX_WIDTH_RATIO })
+      expect(painted[0]).toHaveStyle({ maxWidth: 273 })
     } finally {
       jest.restoreAllMocks()
     }

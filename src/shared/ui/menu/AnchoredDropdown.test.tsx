@@ -8,7 +8,7 @@ import { spyOnMeasureInWindow } from '../../mocks/measure'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { AnchoredDropdown } from './AnchoredDropdown'
 import { MENU_MAX_HEIGHT_ABSOLUTE } from './computeMenuPosition'
-import { MENU_MAX_WIDTH, MENU_MAX_WIDTH_RATIO, MENU_TOUCH_GLOW_SIZE_RATIO } from './menuConstants'
+import { MENU_MAX_WIDTH, MENU_TOUCH_GLOW_SIZE_RATIO } from './menuConstants'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
 const CONTENT_TEST_ID = 'anchored-dropdown-content'
@@ -179,10 +179,10 @@ describe('<AnchoredDropdown>', () => {
     expect(getMenuStyle()).toMatchObject({ maxHeight: MENU_MAX_HEIGHT_ABSOLUTE })
   })
 
-  test('caps the menu width at 55% of the narrow viewport side', async () => {
+  test('caps the menu width at 70% of the screen width', async () => {
     await renderMenu()
 
-    expect(getMenuStyle()).toMatchObject({ maxWidth: WINDOW_WIDTH * MENU_MAX_WIDTH_RATIO })
+    expect(getMenuStyle()).toMatchObject({ maxWidth: WINDOW_WIDTH * 0.7 })
   })
 
   test('uses the absolute width ceiling on a desktop viewport', async () => {

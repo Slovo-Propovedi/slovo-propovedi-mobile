@@ -5,7 +5,7 @@ import { type TestInstance } from 'test-renderer'
 import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
-import { MENU_MAX_WIDTH, MENU_MAX_WIDTH_RATIO } from './menuConstants'
+import { MENU_MAX_WIDTH } from './menuConstants'
 import { MenuDropdown } from './MenuDropdown'
 import { type MenuItem } from './menuTypes'
 
@@ -138,7 +138,7 @@ describe('<MenuDropdown>', () => {
     expect(getMenuStyle(container)).toMatchObject({ maxWidth: MENU_MAX_WIDTH })
   })
 
-  test('caps the menu width at 55% of the narrow side on a phone viewport', async () => {
+  test('caps the menu width at 70% of the screen width on a phone viewport', async () => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({
       fontScale: 1,
       height: 844,
@@ -151,7 +151,7 @@ describe('<MenuDropdown>', () => {
       await measureMenu(container)
 
       expect(getMenuStyle(container)).toMatchObject({
-        maxWidth: 390 * MENU_MAX_WIDTH_RATIO,
+        maxWidth: 273,
       })
     } finally {
       jest.restoreAllMocks()

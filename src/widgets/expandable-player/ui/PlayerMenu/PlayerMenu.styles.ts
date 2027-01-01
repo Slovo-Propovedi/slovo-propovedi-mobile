@@ -40,7 +40,7 @@ export const styles = StyleSheet.create({
   },
   menuContainer: {
     // Width/height caps are applied dynamically from the viewport by
-    // PlayerMenuContent (same 55%-narrow-side width cap + height ceiling as
+    // PlayerMenuContent (same 70%-of-width cap + height ceiling as
     // the kernel dropdown), so long labels wrap inside the surface.
     minWidth: 180,
     // Clips content (and the touch glow) to the animated corner radius; the

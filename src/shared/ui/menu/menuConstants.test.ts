@@ -1,16 +1,16 @@
-import { getMenuMaxWidth, MENU_MAX_WIDTH, MENU_MAX_WIDTH_RATIO } from './menuConstants'
+import { getMenuMaxWidth, MENU_MAX_WIDTH } from './menuConstants'
 
 describe('getMenuMaxWidth', () => {
   test('uses the absolute ceiling on a large desktop viewport', () => {
     expect(getMenuMaxWidth({ height: 900, width: 1440 })).toBe(MENU_MAX_WIDTH)
   })
 
-  test('caps to 55% of the narrow side on a phone viewport', () => {
-    expect(getMenuMaxWidth({ height: 844, width: 390 })).toBe(390 * MENU_MAX_WIDTH_RATIO)
+  test('caps to 70% of the screen width on a phone viewport', () => {
+    expect(getMenuMaxWidth({ height: 844, width: 390 })).toBe(273)
   })
 
-  test('measures the narrow side as the smaller of width and height', () => {
-    expect(getMenuMaxWidth({ height: 500, width: 500 })).toBe(275)
-    expect(getMenuMaxWidth({ height: 400, width: 900 })).toBe(400 * MENU_MAX_WIDTH_RATIO)
+  test('measures the screen width, not the narrow side', () => {
+    expect(getMenuMaxWidth({ height: 500, width: 500 })).toBe(MENU_MAX_WIDTH)
+    expect(getMenuMaxWidth({ height: 900, width: 400 })).toBe(280)
   })
 })

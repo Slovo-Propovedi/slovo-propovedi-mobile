@@ -39,7 +39,7 @@ export const getAnchoredSurfaceStyle = ({
   viewport: MenuViewport
 }): ViewStyle => ({
   maxHeight,
-  // Kernel-wide width cap: 55% of the narrow viewport side, ceiling MENU_MAX_WIDTH.
+  // Kernel-wide width cap: 70% of the screen width, ceiling MENU_MAX_WIDTH.
   maxWidth: getMenuMaxWidth(viewport),
   opacity: isMeasured ? 1 : 0,
   overflow: 'hidden',
