@@ -265,7 +265,25 @@ jest.mock('shared/ui/menu', () => {
 
       return props.visible ? <RNView testID={DROPDOWN_TEST_ID}>{props.children}</RNView> : null
     },
+    useMenuTriggerFade: () => ({}),
   }
+})
+
+// Forces the pressed state on the ⋯ trigger so its pressed visual is
+// observable: react-native-tvos holds no pressed frame between presses.
+jest.mock('shared/ui/icon-button', () => {
+  const { createElement, forwardRef } = jest.requireActual('react')
+  const actual = jest.requireActual('shared/ui/icon-button')
+  const ForcedPressedIconButton = forwardRef((props: Record<string, unknown>, ref: unknown) =>
+    createElement(actual.IconButton, {
+      ...props,
+      ref,
+      // eslint-disable-next-line camelcase -- React Native's public Pressable prop is snake_case
+      testOnly_pressed: props.accessibilityLabel === 'Меню плеера',
+    }),
+  )
+
+  return { ...actual, IconButton: ForcedPressedIconButton }
 })
 
 // The track block draws the marquee through MovingText; a plain Text keeps the
@@ -385,6 +403,12 @@ describe('<MiniPlayerWideRow>', () => {
     const { getByLabelText } = await renderRow()
 
     expect(getByLabelText(REMOVE_FROM_FAVORITES_LABEL)).toBeTruthy()
+  })
+
+  test('the ⋯ trigger paints no pressed opacity while pressed', async () => {
+    await renderRow()
+
+    expect(screen.getByLabelText(MENU_LABEL)).not.toHaveStyle({ opacity: 0.6 })
   })
 
   test('opens the anchored portal with the anchored PlayerMenu on the ⋯ press', async () => {

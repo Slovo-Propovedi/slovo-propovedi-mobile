@@ -11,6 +11,8 @@ import { PressableButtonFocusRing } from './PressableButtonFocusRing'
 // accessibilityRole='button' is passed explicitly, so default it here.
 export interface PressableButtonProps extends Omit<PressableProps, 'accessibilityRole'> {
   accessibilityRole?: PressableProps['accessibilityRole']
+  /** Drops the pressed-state style: for triggers that dissolve into their own menu. */
+  disablePressVisual?: boolean
   /**
    * Android keyboard/D-pad: skips the built-in focus-ring overlay for controls
    * that draw their own (slider cards and titles).
@@ -31,6 +33,7 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
       accessibilityRole,
       children,
       disabled,
+      disablePressVisual,
       focusRingDisabled,
       focusRingVariant,
       onBlur,
@@ -56,7 +59,6 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
         {...props}
         ref={ref}
         disabled={disabled}
-        style={withWebNoFocusOutline(style)}
         // On Android TV the focused native view already plays the system click
         // sound on the OK key-up; Pressability's JS touch sound would double it.
         android_disableSound={isTVPlatform()}
@@ -82,6 +84,11 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
           if (focusRingEnabled) setIsFocused(true)
           onFocus?.(event)
         }}
+        style={withWebNoFocusOutline(
+          disablePressVisual && typeof style === 'function'
+            ? state => style({ ...state, pressed: false })
+            : style,
+        )}
         onPress={event => {
           // On Android onPress can arrive before onPressOut: settle the pending
           // press deadline first so the release haptic is not doubled.

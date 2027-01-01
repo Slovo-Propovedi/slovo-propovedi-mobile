@@ -97,6 +97,23 @@ describe('<PressableButton>', () => {
     expect(screen.getByRole('button', { name: BUTTON_LABEL })).toHaveProp('focusable', false)
   })
 
+  test('disablePressVisual drops the pressed state from the style callback', async () => {
+    const style = jest.fn(() => ({ backgroundColor: 'red' }))
+    // testOnly_pressed forces the pressed state: react-native-tvos exposes
+    // onPressIn/onPressOut directly on the host view, so userEvent.press no
+    // longer holds a pressed frame long enough to observe between presses.
+    await render(
+      <PressableButton
+        style={style}
+        testOnly_pressed
+        disablePressVisual
+        accessibilityLabel={BUTTON_LABEL}
+      />,
+    )
+
+    expect(style).toHaveBeenCalledWith(expect.objectContaining({ pressed: false }))
+  })
+
   test('completed press triggers tap haptics', async () => {
     await render(<PressableButton onPress={jest.fn()} accessibilityLabel={BUTTON_LABEL} />)
 

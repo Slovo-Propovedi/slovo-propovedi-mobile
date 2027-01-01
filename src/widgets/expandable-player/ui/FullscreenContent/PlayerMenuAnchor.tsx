@@ -10,7 +10,7 @@ import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { SermonShareModal } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect, useMenuTriggerFade } from 'shared/ui/menu'
+import { type AnchorRect, measureAnchorRect, useMenuTriggerFade } from 'shared/ui/menu'
 import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenu } from '../PlayerMenu/PlayerMenu'
@@ -55,11 +55,10 @@ export const PlayerMenuAnchor = ({
   const menuButtonRef = useRef<ViewInstance>(null)
   const { ref: focusRef, ...focusProps } = dpadFocus ?? {}
   const setMenuButtonRef = useMergedRef(menuButtonRef, focusRef ?? menuButtonRef)
-  const measureMenuButton = useCallback((onMeasured: (rect: AnchorRect) => void) => {
-    menuButtonRef.current?.measureInWindow((x, y, width, height) =>
-      onMeasured({ height, width, x, y }),
-    )
-  }, [])
+  const measureMenuButton = useCallback(
+    (onMeasured: (rect: AnchorRect) => void) => measureAnchorRect(menuButtonRef, onMeasured),
+    [],
+  )
   const playingSermonMenu = usePlayingSermonContextMenu({
     audio,
     measureAnchor: measureMenuButton,
@@ -81,6 +80,7 @@ export const PlayerMenuAnchor = ({
           <IconButton
             ref={setMenuButtonRef}
             {...focusProps}
+            disablePressVisual
             onPress={handleOpenMenu}
             style={styles.menuButton}
             accessibilityLabel={MENU_LABEL}

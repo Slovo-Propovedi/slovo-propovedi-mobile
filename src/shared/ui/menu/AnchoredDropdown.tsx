@@ -4,7 +4,7 @@ import { useMenuArrowFocus } from '../../lib/arrow-group'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
 import { AnchoredDropdownContent } from './AnchoredDropdownContent'
-import { type AnchorRect } from './anchorRect'
+import { type AnchorRect, measureAnchorRect } from './anchorRect'
 import { computeMenuPosition, getMenuMaxHeight } from './computeMenuPosition'
 import { useMenuAnimations } from './useMenuAnimations'
 import { useMenuPresence } from './useMenuPresence'
@@ -83,9 +83,7 @@ export const AnchoredDropdown = ({
   // the menu never leaves the viewport.
   useEffect(() => {
     if (!visible || !anchorRef?.current) return
-    anchorRef.current.measureInWindow((x: number, y: number, width: number, height: number) => {
-      setAnchorRect({ height, width, x, y })
-    })
+    measureAnchorRect(anchorRef, setAnchorRect)
   }, [anchorRef, visible, windowHeight, windowWidth, tick])
 
   if (phase === null || !anchorRect || !position) return null

@@ -1,5 +1,5 @@
 export { AnchoredDropdown } from './AnchoredDropdown'
-export type { AnchorRect } from './anchorRect'
+export { type AnchorRect, measureAnchorRect } from './anchorRect'
 export { computeMenuPosition } from './computeMenuPosition'
 export { MENU_FOCUS_RING_INSET } from './menuConstants'
 export { MenuDropdown } from './MenuDropdown'

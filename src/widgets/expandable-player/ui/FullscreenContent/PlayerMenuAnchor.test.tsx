@@ -156,6 +156,19 @@ jest.mock('../PlayerMenu/PlayerMenu', () => {
   }
 })
 
+// Forces the pressed state on every IconButton so the trigger's pressed visual
+// is observable: react-native-tvos holds no pressed frame between presses.
+jest.mock('shared/ui/icon-button', () => {
+  const { createElement, forwardRef } = jest.requireActual('react')
+  const actual = jest.requireActual('shared/ui/icon-button')
+  const ForcedPressedIconButton = forwardRef((props: Record<string, unknown>, ref: unknown) =>
+    // eslint-disable-next-line camelcase -- React Native's public Pressable prop is snake_case
+    createElement(actual.IconButton, { ...props, ref, testOnly_pressed: true }),
+  )
+
+  return { ...actual, IconButton: ForcedPressedIconButton }
+})
+
 jest.mock('react-native-qrcode-svg', () => {
   const { View } = jest.requireActual('react-native')
   return { __esModule: true, default: () => <View /> }
@@ -441,6 +454,16 @@ describe('<PlayerMenuAnchor> menu icon', () => {
 
     expect(menuIcon?.color).toBe(controlIcon?.color)
     expect(menuIcon?.color).toBe(withAlpha(COLORS.white, PLAYER_ICON_ALPHA))
+  })
+})
+
+describe('<PlayerMenuAnchor> press visual', () => {
+  test('the trigger paints no pressed opacity while pressed', async () => {
+    mockMeasureInWindow(RECT)
+
+    await renderWithProviders(<Harness />)
+
+    expect(screen.getByLabelText(MENU_BUTTON_LABEL)).not.toHaveStyle({ opacity: 0.6 })
   })
 })
 

@@ -73,9 +73,8 @@ export const MiniPlayerMenuAnchor = ({
     })
   }
 
-  const handleShowSoundSettings = () => {
+  const handleShowSoundSettings = () =>
     void openPlayerSheet().then(() => setShowSoundSettings(true))
-  }
 
   const fadeStyle = useMenuTriggerFade(isMenuOpen)
 
@@ -85,6 +84,7 @@ export const MiniPlayerMenuAnchor = ({
         <IconButton
           ref={setMenuButtonRef}
           {...focusProps}
+          disablePressVisual
           onPress={handleOpenMenu}
           style={styles.iconButton}
           hitSlop={MINI_PLAY_HIT_SLOP}

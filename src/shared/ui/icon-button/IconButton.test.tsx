@@ -50,6 +50,18 @@ describe('<IconButton>', () => {
     })
   })
 
+  test('disablePressVisual drops the pressed opacity', async () => {
+    // testOnly_pressed forces the pressed state (see the opacity test above).
+    await renderIconButton({
+      disablePressVisual: true,
+      style: { backgroundColor: 'red' },
+      // eslint-disable-next-line camelcase -- React Native's public Pressable prop is snake_case
+      testOnly_pressed: true,
+    })
+
+    expect(screen.getByRole('button', { name: LABEL })).not.toHaveStyle({ opacity: 0.6 })
+  })
+
   test('calls onPress when pressed', async () => {
     const onPressMock = jest.fn()
     await renderIconButton({ onPress: onPressMock })
