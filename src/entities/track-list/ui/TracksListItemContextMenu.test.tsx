@@ -26,7 +26,21 @@ const COPY_TEXT = 'Копировать ссылку'
 const MODAL_BACKDROP_TEST_ID = 'modal-backdrop'
 const SHARE_ICON = 'share-outline' as const
 
-const SHARE_SERMON = { id: 'sermon-1', title: 'Проповедь' }
+const SHARE_SERMON = { artist: 'Автор', artwork: null, id: 'sermon-1', title: 'Проповедь' }
+const DETAILS_SERMON = {
+  artist: 'Иоанн',
+  artwork: null,
+  book: 'Бытие',
+  chapter: 1,
+  description: 'Описание проповеди',
+  durationSeconds: 1800,
+  id: 'sermon-1',
+  title: 'Проповедь',
+  verse: 5,
+}
+const DETAILS_ACTION_TEXT = 'Подробнее'
+const DIVIDER_TEST_ID = 'menu-group-divider'
+const DETAILS_MODAL_TITLE = 'Подробнее о проповеди „Проповедь“'
 
 const mockIoniconsSpy = jest.fn()
 const mockMaterialCommunityIconsSpy = jest.fn()
@@ -300,7 +314,7 @@ describe('<TracksListItemContextMenu>', () => {
       <TracksListItemContextMenu {...baseProps} menuActions={customActions} />,
     )
 
-    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(2)
+    expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(2)
   })
 
   test('renders a divider between rows of the same section too', async () => {
@@ -313,7 +327,7 @@ describe('<TracksListItemContextMenu>', () => {
       <TracksListItemContextMenu {...baseProps} menuActions={customActions} />,
     )
 
-    expect(screen.getAllByTestId('menu-group-divider')).toHaveLength(2)
+    expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(2)
   })
 
   test('renders the item subtitle under the row text', async () => {
@@ -532,6 +546,63 @@ describe('<TracksListItemContextMenu>', () => {
 
     expect(screen.getByText(SHARE_TILE_LABEL)).toBeTruthy()
     expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ name: SHARE_ICON }))
+  })
+
+  test('renders «Подробнее» as the last row, after every other group', async () => {
+    const menuActions: MenuActionItem[] = [
+      { onPress: jest.fn(), section: 'history', text: 'Пометить прослушанной' },
+    ]
+    const renderMenuItem = jest.fn<ReactElement, [ReactElement, MenuActionItem]>(row => row)
+
+    await renderWithProviders(
+      <TracksListItemContextMenu
+        {...baseProps}
+        menuActions={menuActions}
+        shareSermon={DETAILS_SERMON}
+        renderMenuItem={renderMenuItem}
+      />,
+    )
+
+    expect(renderMenuItem.mock.calls.map(([, item]) => item.text)).toEqual([
+      'Пометить прослушанной',
+      ADD_TO_OFFLINE_ROW_TEXT,
+      DETAILS_ACTION_TEXT,
+    ])
+  })
+
+  test('renders the details row with the information icon and a divider before it', async () => {
+    await renderWithProviders(
+      <TracksListItemContextMenu {...baseProps} shareSermon={DETAILS_SERMON} />,
+    )
+
+    expect(screen.getByText(DETAILS_ACTION_TEXT)).toBeTruthy()
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'information-circle-outline' }),
+    )
+    // Grid divider + one divider between the cache row and the details row.
+    expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(2)
+  })
+
+  test('opens the details modal with the sermon info and closes the menu', async () => {
+    const { container } = await renderWithProviders(
+      <TracksListItemContextMenu {...baseProps} shareSermon={DETAILS_SERMON} />,
+    )
+
+    await measureMenu(container)
+    fireEvent.press(screen.getByText(DETAILS_ACTION_TEXT))
+
+    expect(baseProps.onClose).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.getByText(DETAILS_MODAL_TITLE)).toBeTruthy())
+    expect(screen.getByText('Описание проповеди')).toBeTruthy()
+    expect(screen.getByText('Иоанн')).toBeTruthy()
+    expect(screen.getByText('Бытие 1:5')).toBeTruthy()
+    expect(screen.getByText('30 минут')).toBeTruthy()
+  })
+
+  test('omits the details row when the row has no sermon snapshot', async () => {
+    await renderWithProviders(<TracksListItemContextMenu {...baseProps} />)
+
+    expect(screen.queryByText(DETAILS_ACTION_TEXT)).toBeNull()
   })
 
   test('pressing the share tile closes the menu and opens the share modal', async () => {

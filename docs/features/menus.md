@@ -116,7 +116,11 @@ const menu: MenuDropdownModel = {
 
 | Потребитель | Что открывает |
 | --- | --- |
-| `src/entities/track-list/ui/TracksListItemContextMenu.tsx` (раскладка — `trackMenuLayout.ts`) | Контекстное меню строки трека (долгий тап / правый клик на десктоп-вебе / `MENU` на TV): сетка «Добавить / Избранное / Поделиться», секции с подзаголовками, кэш-действие всегда строкой, модалка «Поделиться» |
+| `src/entities/track-list/ui/TracksListItemContextMenu.tsx` (раскладка — `trackMenuLayout.ts`) | Контекстное меню строки трека (долгий тап / правый клик на десктоп-вебе / `MENU` на TV): сетка «Добавить / Избранное / Поделиться», секции с подзаголовками, кэш-действие всегда строкой, последняя строка «Подробнее», модалки «Поделиться» и «Подробнее» |
+
+### «Подробнее» в меню строки
+
+Последняя строка контекст-меню строки трека (после всех групп; есть только у строк с `shareSermon`-снапшотом проповеди) — plain-`MenuItem` с иконкой `information-circle-outline` и текстом «Подробнее». Нажатие закрывает меню (стандартный `onClose` пункта) и открывает **`SermonDetailsModal`** (`shared/ui/sermon-details-modal`, на базе общего `Modal` + `ModalHeader`, по прецеденту `SermonShareModal`): заголовок «Подробнее о проповеди „{title}“», тело — только информационные поля без запуска воспроизведения: «Описание» (текст), «Проповедник» (`artist`), «Писание» (форматированная ссылка `formatSermonReference`), «Длительность» (`formatDurationText`); отсутствующие поля скрыты, пустой набор — «Нет информации». Полезная нагрузка собирается `buildSermonDetails` (`entities/track-list/ui/sermonDetails.ts`) из `SermonShape` строки (`shareSermon` расширен с `{id,title}` до `SermonShape`); даты в `SermonData` нет, поэтому поле не выводится. Проп `shareSermon` передают `TracksListItemMenuHost` (снапшот `sermon` строки) и `PlayerMenuAnchor` (`audio`), поэтому «Подробнее» доступно и в меню играющей проповеди полноэкранного плеера.
 | `src/pages/playlist/ui/PlaylistHeaderMenuDropdown.tsx` | Меню шапки плейлиста: группы пунктов, строки с `OnboardingTarget` для тура |
 | `src/pages/offline/ui/OfflineHeaderMenu.tsx` | Меню офлайн-библиотеки: «Воспроизвести всё», очистка кэша (с подтверждением) |
 | `src/pages/history/ui/HistoryHeaderMenuDropdown.tsx` | Меню истории: «Очистить историю» (легаси-`items`) |

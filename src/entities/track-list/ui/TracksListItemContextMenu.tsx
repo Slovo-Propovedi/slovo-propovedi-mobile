@@ -1,11 +1,15 @@
 import { type ReactElement, type RefObject, useState } from 'react'
 import { type ViewInstance } from 'react-native'
-import { SermonShareModal } from 'shared/ui'
+import { type SermonShape } from 'shared/model'
+import { SermonDetailsModal, SermonShareModal } from 'shared/ui'
 import { type AnchorRect, MenuDropdown } from 'shared/ui/menu'
+import { buildSermonDetails } from './sermonDetails'
 import { type TrackCacheVisualState } from './trackCacheState'
 import { getCacheActionItem } from './trackMenuCacheAction'
 import { buildTrackMenuLayout } from './trackMenuLayout'
 import { type MenuActionItem, type MenuPrimaryActionItem } from './types'
+
+const DETAILS_ACTION_TEXT = 'Подробнее'
 
 interface TracksListItemContextMenuProps {
   anchor: AnchorRect | null
@@ -30,8 +34,8 @@ interface TracksListItemContextMenuProps {
   renderPrimaryAction?: (tile: ReactElement, action: MenuPrimaryActionItem) => ReactElement
   /** TV: the ⋯ trigger that opened the menu, to refocus it after close. */
   returnFocusRef?: RefObject<null | ViewInstance>
-  /** Sermon snapshot enabling the share tile; absent on rows without a sermon. */
-  shareSermon?: { id: string; title: string }
+  /** Sermon snapshot enabling the share tile and the details row; absent on rows without a sermon. */
+  shareSermon?: SermonShape
   visualState: TrackCacheVisualState
 }
 
@@ -53,6 +57,7 @@ export const TracksListItemContextMenu = ({
   visualState,
 }: TracksListItemContextMenuProps) => {
   const [isShareVisible, setShareVisible] = useState(false)
+  const [isDetailsVisible, setDetailsVisible] = useState(false)
   const cacheAction = getCacheActionItem(visualState, isCached)
   const cacheActionOnboardingTargetId =
     cacheActionOnboardingTargetIds === undefined
@@ -71,13 +76,22 @@ export const TracksListItemContextMenu = ({
     onToggleCache,
     shareSermon,
   })
+  // «Подробнее» is always the last row, after every section group.
+  const detailsItem: MenuActionItem | undefined = shareSermon
+    ? {
+        icon: 'information-circle-outline',
+        onPress: () => setDetailsVisible(true),
+        text: DETAILS_ACTION_TEXT,
+      }
+    : undefined
+  const menuGroups = detailsItem === undefined ? groups : [...groups, [detailsItem]]
 
   return (
     <>
       <MenuDropdown
         anchor={anchor}
-        groups={groups}
         onClose={onClose}
+        groups={menuGroups}
         visible={isMenuOpen}
         renderItem={renderMenuItem}
         primaryActions={primaryActions}
@@ -85,11 +99,18 @@ export const TracksListItemContextMenu = ({
         renderPrimaryAction={renderPrimaryAction}
       />
       {shareSermon && (
-        <SermonShareModal
-          sermon={shareSermon}
-          isVisible={isShareVisible}
-          onClose={() => setShareVisible(false)}
-        />
+        <>
+          <SermonShareModal
+            sermon={shareSermon}
+            isVisible={isShareVisible}
+            onClose={() => setShareVisible(false)}
+          />
+          <SermonDetailsModal
+            isVisible={isDetailsVisible}
+            onClose={() => setDetailsVisible(false)}
+            sermon={buildSermonDetails(shareSermon)}
+          />
+        </>
       )}
     </>
   )
