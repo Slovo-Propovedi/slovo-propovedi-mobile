@@ -1,19 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { Easing, useSharedValue, withTiming } from 'react-native-reanimated'
+import { useSharedValue } from 'react-native-reanimated'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { type AnchorRect } from './anchorRect'
-import { clampMenuStartScale } from './computeMenuEntrance'
 import { type MenuPosition } from './computeMenuPosition'
-import {
-  MENU_DIM_FADE_MS,
-  MENU_DIM_OPACITY,
-  MENU_ENTRANCE_START_SCALE,
-  MENU_ENTRANCE_START_SCALE_MAX,
-  MENU_ENTRANCE_START_SCALE_MIN,
-  MENU_OPEN_FADE_MS,
-  MENU_OPEN_SCALE_MS,
-} from './menuConstants'
+import { MENU_DIM_OPACITY, MENU_ENTRANCE_START_SCALE } from './menuConstants'
 import { runMenuClose } from './runMenuClose'
+import { runMenuEntrance } from './runMenuEntrance'
 import { useMenuAnimatedStyles } from './useMenuAnimatedStyles'
 import { useMenuDragValues } from './useMenuDragValues'
 import { useMenuPanGesture } from './useMenuPanGesture'
@@ -55,6 +47,9 @@ export const useMenuAnimations = ({
   const isTV = isTVPlatform()
   const startScale = useSharedValue(MENU_ENTRANCE_START_SCALE)
   const scale = useSharedValue(isTV ? 1 : MENU_ENTRANCE_START_SCALE)
+  // Circle-ness of the corner morph (1 = button circle, 0 = rest). Own driver,
+  // slower than `scale`, so the gooey wobble outlives the scale landing.
+  const cornerS = useSharedValue(isTV ? 0 : 1)
   const opacity = useSharedValue(isTV ? 1 : 0)
   const dimOpacity = useSharedValue(isTV ? MENU_DIM_OPACITY : 0)
   const drag = useMenuDragValues()
@@ -70,20 +65,19 @@ export const useMenuAnimations = ({
   useEffect(() => {
     if (isTV || !visible || menuHeight <= 0 || hasOpened.current) return
     hasOpened.current = true
-    // Morph origin = trigger button: start width matches anchor width.
-    const next = clampMenuStartScale(
-      anchorRect?.width ?? 0,
-      menuWidth,
-      MENU_ENTRANCE_START_SCALE,
-      MENU_ENTRANCE_START_SCALE_MIN,
-      MENU_ENTRANCE_START_SCALE_MAX,
-    )
-    startScale.value = next
-    scale.value = next
-    scale.value = withTiming(1, { duration: MENU_OPEN_SCALE_MS, easing: Easing.out(Easing.cubic) })
-    opacity.value = withTiming(1, { duration: MENU_OPEN_FADE_MS })
-    dimOpacity.value = withTiming(MENU_DIM_OPACITY, { duration: MENU_DIM_FADE_MS })
-  }, [anchorRect, dimOpacity, isTV, menuHeight, menuWidth, opacity, scale, startScale, visible])
+    runMenuEntrance({ anchorRect, cornerS, dimOpacity, menuWidth, opacity, scale, startScale })
+  }, [
+    anchorRect,
+    cornerS,
+    dimOpacity,
+    isTV,
+    menuHeight,
+    menuWidth,
+    opacity,
+    scale,
+    startScale,
+    visible,
+  ])
 
   const startClose = useCallback(
     (done: () => void) => {
@@ -105,6 +99,7 @@ export const useMenuAnimations = ({
     menuAnimatedStyle,
     menuRadiusStyle,
   } = useMenuAnimatedStyles({
+    cornerS,
     dimOpacity,
     drag,
     menuHeight,

@@ -16,7 +16,10 @@ type StyleWorklet = () => {
 const shared = (value: number) => ({ value }) as SharedValue<number>
 const worklets: StyleWorklet[] = []
 
-const useStyles = (scaleValue = 1, opts?: { menuHeight?: number; startScale?: number }) => {
+const useStyles = (
+  scaleValue = 1,
+  opts?: { cornerS?: number; menuHeight?: number; startScale?: number },
+) => {
   const drag = {
     contentY: shared(0),
     dragStart: shared(0),
@@ -32,6 +35,7 @@ const useStyles = (scaleValue = 1, opts?: { menuHeight?: number; startScale?: nu
   return {
     drag,
     ...useMenuAnimatedStyles({
+      cornerS: shared(opts?.cornerS ?? 0),
       dimOpacity: shared(0),
       drag,
       menuHeight: opts?.menuHeight ?? 200,
@@ -113,9 +117,9 @@ describe('useMenuAnimatedStyles', () => {
     ])
   })
 
-  test('starts as a circle (button state) at entrance start', async () => {
-    // scale == startScale => s=1, circle radius = menuHeight/2 (capped at 60)
-    await renderHook(() => useStyles(0.2, { menuHeight: 200, startScale: 0.2 }))
+  test('starts as a circle (button state) at the corner morph start (cornerS 1)', async () => {
+    // cornerS=1 => circle radius = menuHeight/2 (capped at 60)
+    await renderHook(() => useStyles(0.2, { cornerS: 1, menuHeight: 200, startScale: 0.2 }))
     const radiusWorklet = worklets[0]
     const menuWorklet = worklets[1]
     const style = menuWorklet()
@@ -130,23 +134,45 @@ describe('useMenuAnimatedStyles', () => {
     expect(style.transform?.[4]).toEqual({ scaleY: 1 })
   })
 
-  test('applies gooey alternating corner bulge mid-entrance', async () => {
-    // scale 0.84, startScale 0.2 => s=0.2
-    await renderHook(() => useStyles(0.84, { menuHeight: 200, startScale: 0.2 }))
+  test('morphs corners on its own driver even after the scale has landed', async () => {
+    // scale at rest (1) but corner driver mid-flight (0.5): corners still morph.
+    await renderHook(() => useStyles(1, { cornerS: 0.5, menuHeight: 200, startScale: 0.2 }))
+    const radiusWorklet = worklets[0]
+    const radius = radiusWorklet()
+    const base = 22 + (60 - 22) * 0.5
+    const bulge = Math.sin(0.5 * Math.PI)
+
+    expect(radius.borderTopLeftRadius).toBeCloseTo(base + 26 * bulge)
+    expect(radius.borderBottomRightRadius).toBeCloseTo(base + 26 * bulge)
+    expect(radius.borderTopRightRadius).toBeCloseTo(base + 10 * bulge)
+    expect(radius.borderBottomLeftRadius).toBeCloseTo(base + 10 * bulge)
+  })
+
+  test('keeps corners at rest despite the scale still being at the entrance start', async () => {
+    await renderHook(() => useStyles(0.2, { cornerS: 0, menuHeight: 200, startScale: 0.2 }))
+    const radius = worklets[0]()
+
+    expect(radius.borderTopLeftRadius).toBeCloseTo(22)
+    expect(radius.borderTopRightRadius).toBeCloseTo(22)
+    expect(radius.borderBottomRightRadius).toBeCloseTo(22)
+    expect(radius.borderBottomLeftRadius).toBeCloseTo(22)
+  })
+
+  test('applies gooey alternating corner bulge and wobble mid-morph', async () => {
+    await renderHook(() => useStyles(1, { cornerS: 0.25, menuHeight: 200 }))
     const radiusWorklet = worklets[0]
     const menuWorklet = worklets[1]
     const style = menuWorklet()
     const radius = radiusWorklet()
-    const s = (1 - 0.84) / (1 - 0.2)
+    const s = 0.25
     const wobble = Math.sin(s * Math.PI * 2)
-    const circle = 60
-    const base = 22 + (circle - 22) * s
-    const bulge = Math.sin(s * Math.PI) * s
+    const base = 22 + (60 - 22) * s
+    const bulge = Math.sin(s * Math.PI)
 
-    expect(radius.borderTopLeftRadius).toBeCloseTo(base + 20 * bulge)
-    expect(radius.borderTopRightRadius).toBeCloseTo(base + 6 * bulge)
-    expect(radius.borderBottomRightRadius).toBeCloseTo(base + 20 * bulge)
-    expect(radius.borderBottomLeftRadius).toBeCloseTo(base + 6 * bulge)
+    expect(radius.borderTopLeftRadius).toBeCloseTo(base + 26 * bulge)
+    expect(radius.borderBottomRightRadius).toBeCloseTo(base + 26 * bulge)
+    expect(radius.borderTopRightRadius).toBeCloseTo(base + 10 * bulge)
+    expect(radius.borderBottomLeftRadius).toBeCloseTo(base + 10 * bulge)
     expect((style.transform?.[3] as { scaleX: number }).scaleX).toBeCloseTo(1 + 0.04 * wobble)
     expect((style.transform?.[4] as { scaleY: number }).scaleY).toBeCloseTo(1 - 0.04 * wobble)
   })

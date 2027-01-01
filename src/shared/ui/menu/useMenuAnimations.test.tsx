@@ -81,6 +81,22 @@ describe('useMenuAnimations', () => {
     expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 100 })
   })
 
+  test('drives the corner morph on its own slower timeline than the scale', async () => {
+    const { rerender } = await renderMenuAnimations({ menuHeight: 0, menuWidth: 0 })
+    mockedWithTiming.mockClear()
+
+    await rerender({ menuHeight: 100, menuWidth: 160 })
+
+    expect(mockedWithTiming).toHaveBeenCalledWith(0, {
+      duration: 340,
+      easing: Easing.inOut(Easing.quad),
+    })
+    expect(mockedWithTiming).toHaveBeenCalledWith(1, {
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+    })
+  })
+
   test('derives the start scale from anchor width / menu width (button morph origin)', async () => {
     // anchor width 44, menu width 160 => 0.275 (ratio-based start for one-surface morph)
     await renderMenuAnimations({

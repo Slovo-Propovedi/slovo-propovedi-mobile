@@ -18,12 +18,17 @@ export const MENU_OPEN_SCALE_MS = 220
 export const MENU_DIM_FADE_MS = 150
 export const MENU_CLOSE_MS = 220
 
-// Droplet entrance corner morph (driven by `scale`): alternating corners bulge
-// while the menu grows from MENU_ENTRANCE_START_SCALE to 1, giving a gooey
-// iOS-like blob that settles to a perfect rounded rect at rest.
-export const MENU_ENTRANCE_CORNER_BIG_PX = 20
-export const MENU_ENTRANCE_CORNER_SMALL_PX = 6
+// Droplet entrance corner morph: alternating corners bulge from the circle to
+// a perfect rounded rect at rest. Corners have their OWN slower driver
+// (`cornerS`, 1 = circle → 0 = rest) that outlives the entrance scale, so the
+// gooey wobble stays visible after the menu has grown to full size.
+export const MENU_ENTRANCE_CORNER_MS = 340
+export const MENU_ENTRANCE_CORNER_EASING = Easing.inOut(Easing.quad)
+export const MENU_ENTRANCE_CORNER_BIG_PX = 26
+export const MENU_ENTRANCE_CORNER_SMALL_PX = 10
 export const MENU_ENTRANCE_WOBBLE_SCALE = 0.04
+// Circle start radius cap: tall menus stop at a rounded square, not a pill.
+export const MENU_ENTRANCE_CIRCLE_CAP = 60
 
 // Touch glow under the finger while dragging: a soft white radial haze
 // roughly a full fingertip wide, faded in on gesture start and out on release.
