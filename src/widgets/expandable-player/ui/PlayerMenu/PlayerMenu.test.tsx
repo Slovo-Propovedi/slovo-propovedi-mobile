@@ -158,9 +158,9 @@ describe('<PlayerMenu>', () => {
       />,
     )
 
-    // right offset = glyph inset (16) - grid horizontal padding (12).
+    // right offset = glyph inset (16) - grid horizontal padding (16).
     expect(StyleSheet.flatten(getByTestId(WRAPPER_TEST_ID).props.style)).toMatchObject({
-      right: 4,
+      right: 0,
     })
   })
 

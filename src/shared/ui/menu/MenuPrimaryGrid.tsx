@@ -49,7 +49,7 @@ export const MenuPrimaryGrid = ({
 const styles = StyleSheet.create({
   cell: { flex: 1 },
   // Inset is the divider inset minus MENU_GRID_OUTSET, so the grid content
-  // extends 8px past both divider ends; tiles add no horizontal inset.
+  // extends 4px past both divider ends; tiles add no horizontal inset.
   grid: {
     columnGap: MENU_GRID_GAP,
     flexDirection: 'row',

@@ -112,8 +112,8 @@ describe('<SettingsHeaderMenu>', () => {
     await measureMenu(container)
 
     // Measured anchor: 44px wide at x=300. 24px MCI dots in the 48px touch
-    // target + right bearing = 15.984375; menu right = window - 344 + inset - 12.
-    const expectedRight = Dimensions.get('window').width - 300 - 44 + 15.984375 - 12
+    // target + right bearing = 15.984375; menu right = window - 344 + inset - 16.
+    const expectedRight = Dimensions.get('window').width - 300 - 44 + 15.984375 - 16
     expect(getMenuStyle(container)).toMatchObject({ right: expectedRight })
   })
 

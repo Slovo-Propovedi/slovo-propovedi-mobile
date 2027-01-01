@@ -8,12 +8,17 @@ import { MENU_GRID_HORIZONTAL_PADDING, MENU_GRID_OUTSET } from './menuGeometry'
 
 const WINDOW = { height: 844, width: 390 }
 const GAP = 4
-// Anchor at x=300, width=44 (right edge 344): the menu right edge sits 12px
+// Anchor at x=300, width=44 (right edge 344): the menu right edge sits 16px
 // past the anchor's right edge (grid padding), so the grid right edge lands on
-// the anchor's right edge: 390 - 344 + 0 - 12 = 34.
-const ANCHOR_RIGHT = 34
-const GRID_PADDING = MENU_GRID_HORIZONTAL_PADDING
-const GRID_OUTSET = MENU_GRID_OUTSET
+// the anchor's right edge: 390 - 344 + 0 - 16 = 30.
+const ANCHOR_RIGHT = 30
+const GRID_PADDING = 16
+const GRID_OUTSET = 4
+
+test('pins the grid geometry: 16 padding, 4 outset past the dividers', () => {
+  expect(MENU_GRID_HORIZONTAL_PADDING).toBe(GRID_PADDING)
+  expect(MENU_GRID_OUTSET).toBe(GRID_OUTSET)
+})
 
 describe('computeMenuPosition', () => {
   test('places the menu above the anchor when there is room', () => {
@@ -79,7 +84,7 @@ describe('computeMenuPosition', () => {
       GAP,
     )
 
-    // Anchor flush at the viewport right edge (346 + 44 = 390): preferred = 390 - 390 - 12.
+    // Anchor flush at the viewport right edge (346 + 44 = 390): preferred = 390 - 390 - 16.
     expect(position.right).toBe(GAP)
   })
 
@@ -93,7 +98,7 @@ describe('computeMenuPosition', () => {
       10,
     )
 
-    // Flush-right anchor, 10px glyph inset: preferred = 390 - 390 + 10 - 12 = -2.
+    // Flush-right anchor, 10px glyph inset: preferred = 390 - 390 + 10 - 16 = -6.
     expect(position.right).toBe(GAP)
   })
 

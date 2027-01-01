@@ -3,10 +3,11 @@ import { MENU_CONTENT_INSET } from './menuConstants'
 
 // How far the primary-grid content extends past the divider ends on both
 // sides: the grid's horizontal inset is MENU_CONTENT_INSET minus this outset.
-export const MENU_GRID_OUTSET = 8
+// User ref: grid outset halved — content sticks out past the dividers by half.
+export const MENU_GRID_OUTSET = 4
 
 // Horizontal padding of the primary grid (and so the distance between the
-// grid's outer edge and the menu surface edge): 20 − 8 = 12.
+// grid's outer edge and the menu surface edge): 20 − 4 = 16.
 export const MENU_GRID_HORIZONTAL_PADDING = MENU_CONTENT_INSET - MENU_GRID_OUTSET
 
 // Right side-bearings of the two dots glyphs in their icon fonts (em

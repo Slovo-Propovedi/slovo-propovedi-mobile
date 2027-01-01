@@ -249,7 +249,7 @@ describe('<MenuDropdown>', () => {
 
       await measureMenu(container)
 
-      expect(getMenuStyle(container)).toMatchObject({ right: 34, top: 540 })
+      expect(getMenuStyle(container)).toMatchObject({ right: 30, top: 540 })
     } finally {
       jest.restoreAllMocks()
     }
@@ -268,8 +268,8 @@ describe('<MenuDropdown>', () => {
 
       await measureMenu(container)
 
-      // Base right on a 390px viewport is 34; the 16px glyph inset shifts it to 50.
-      expect(getMenuStyle(container)).toMatchObject({ right: 50 })
+      // Base right on a 390px viewport is 30; the 16px glyph inset shifts it to 46.
+      expect(getMenuStyle(container)).toMatchObject({ right: 46 })
     } finally {
       jest.restoreAllMocks()
     }

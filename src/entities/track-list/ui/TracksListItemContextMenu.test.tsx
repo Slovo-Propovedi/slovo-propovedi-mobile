@@ -139,8 +139,8 @@ describe('<TracksListItemContextMenu>', () => {
 
     await measureMenu(container)
 
-    // Window right - anchor right + glyph inset - grid padding (12).
-    const expectedRight = Dimensions.get('window').width - anchor.x - anchor.width + 16 - 12
+    // Window right - anchor right + glyph inset - grid padding (16).
+    const expectedRight = Dimensions.get('window').width - anchor.x - anchor.width + 16 - 16
     expect(getMenuStyle(container)).toMatchObject({ right: expectedRight })
   })
 

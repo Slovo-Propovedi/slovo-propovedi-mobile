@@ -43,10 +43,10 @@ const renderGrid = async (props?: {
   )
 
 describe('<MenuPrimaryGrid>', () => {
-  test('insets the grid 8px past the divider edges', async () => {
+  test('insets the grid 4px past the divider edges', async () => {
     await renderGrid()
 
-    expect(screen.getByTestId(GRID_TEST_ID)).toHaveStyle({ paddingHorizontal: 12 })
+    expect(screen.getByTestId(GRID_TEST_ID)).toHaveStyle({ paddingHorizontal: 16 })
   })
 
   test('spans tile content past the divider width and insets it vertically', async () => {
@@ -59,12 +59,12 @@ describe('<MenuPrimaryGrid>', () => {
     const gridStyle = StyleSheet.flatten(screen.getByTestId(GRID_TEST_ID).props.style)
     const tileStyle = StyleSheet.flatten(tile.props.style)
 
-    // The grid carries 12 (divider inset 20 minus the 8px outset) and the tile
-    // adds no extra horizontal inset, so its content extends 8px past both
+    // The grid carries 16 (divider inset 20 minus the 4px outset) and the tile
+    // adds no extra horizontal inset, so its content extends 4px past both
     // divider ends. Top has no padding (the container inset is the menu's top
     // gap — grid is the first element); bottom keeps 20+12 above the grid's
     // bottom divider.
-    expect(gridStyle).toMatchObject({ paddingHorizontal: 12 })
+    expect(gridStyle).toMatchObject({ paddingHorizontal: 16 })
     expect(tileStyle.paddingHorizontal).toBeUndefined()
     expect(tileStyle).toMatchObject({ paddingBottom: 32, paddingTop: 0 })
   })
