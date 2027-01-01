@@ -16,8 +16,9 @@ export const getMenuMaxWidth = (viewport: { height: number; width: number }): nu
   Math.min(MENU_MAX_WIDTH, MENU_MAX_WIDTH_RATIO * viewport.width)
 
 // Inset between the menu surface and the divider span (vertical content
-// wrapper padding, grid horizontal padding, both divider margins).
-export const MENU_CONTENT_INSET = 24
+// wrapper padding, grid horizontal padding, both divider margins). User ref:
+// 16 reads too small, 24 too large — the menu box crowds the screen edge.
+export const MENU_CONTENT_INSET = 20
 
 // Extra inset inside the divider span for item content (user ref, iOS Music):
 // content is narrower than the dividers on all four sides — a divider extends

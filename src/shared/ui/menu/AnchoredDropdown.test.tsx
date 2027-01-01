@@ -152,7 +152,7 @@ describe('<AnchoredDropdown>', () => {
 
     await measureMenu(100)
 
-    expect(getMenuStyle()).toMatchObject({ right: 22, top: 396 })
+    expect(getMenuStyle()).toMatchObject({ right: 26, top: 396 })
   })
 
   test('flips BELOW when the anchor is near the screen top', async () => {
@@ -160,7 +160,7 @@ describe('<AnchoredDropdown>', () => {
 
     await measureMenu(100)
 
-    expect(getMenuStyle()).toMatchObject({ right: 22, top: 90 })
+    expect(getMenuStyle()).toMatchObject({ right: 26, top: 90 })
   })
 
   test('clamps menu top to the gap at the exact above/below boundary', async () => {
@@ -168,7 +168,7 @@ describe('<AnchoredDropdown>', () => {
 
     await measureMenu(100)
 
-    expect(getMenuStyle()).toMatchObject({ right: 22, top: 4 })
+    expect(getMenuStyle()).toMatchObject({ right: 26, top: 4 })
   })
 
   test('clamps menu top so a tall menu stays inside the window', async () => {
@@ -222,7 +222,7 @@ describe('<AnchoredDropdown>', () => {
 
     await measureMenu(100)
 
-    // preferredRight = 390-0-44-24 = 322; clamp max = 390-160-4 = 226
+    // preferredRight = 390-0-44-20 = 326; clamp max = 390-160-4 = 226
     expect(getMenuStyle()).toMatchObject({ right: 226 })
   })
 
@@ -231,7 +231,7 @@ describe('<AnchoredDropdown>', () => {
 
     await measureMenu(100)
 
-    // preferredRight = 390-346-44-24 = -24; clamp min = 4
+    // preferredRight = 390-346-44-20 = -20; clamp min = 4
     expect(getMenuStyle()).toMatchObject({ right: 4 })
   })
 
@@ -257,7 +257,7 @@ describe('<AnchoredDropdown>', () => {
     )
     await measureMenu(100)
 
-    expect(getMenuStyle()).toMatchObject({ right: 22, top: 396 })
+    expect(getMenuStyle()).toMatchObject({ right: 26, top: 396 })
 
     measureInWindow.mockImplementation(cb => {
       cb(150, 300, 44, 36)
@@ -280,8 +280,8 @@ describe('<AnchoredDropdown>', () => {
     })
 
     // Button moved to x=150, y=300 in a 500×900 window:
-    // preferredRight = 500-150-44-24 = 282; top = 300-100-4 = 196
-    expect(getMenuStyle()).toMatchObject({ right: 282, top: 196 })
+    // preferredRight = 500-150-44-20 = 286; top = 300-100-4 = 196
+    expect(getMenuStyle()).toMatchObject({ right: 286, top: 196 })
   })
 
   test('backdrop press calls onClose', async () => {

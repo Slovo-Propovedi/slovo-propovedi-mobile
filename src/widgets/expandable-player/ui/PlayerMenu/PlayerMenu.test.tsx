@@ -564,7 +564,7 @@ describe('<PlayerMenu> anchored variant', () => {
       { includeSelf: true },
     )
 
-    expect(painted[0]).toHaveStyle({ paddingVertical: 24 })
+    expect(painted[0]).toHaveStyle({ paddingVertical: 20 })
   })
 })
 
@@ -1038,7 +1038,7 @@ describe('<PlayerMenuItems>', () => {
 
       const [divider] = screen.getAllByTestId(DIVIDER_TEST_ID)
 
-      expect(divider).toHaveStyle({ marginLeft: 24, marginRight: 24, opacity: 0.15 })
+      expect(divider).toHaveStyle({ marginLeft: 20, marginRight: 20, opacity: 0.15 })
     })
 
     test('keeps dividers outside the onboarding target wrappers', async () => {
@@ -1061,7 +1061,7 @@ describe('<PlayerMenuItems>', () => {
 
       expect(rowStyle('Подробнее')).toMatchObject({
         minHeight: MIN_TOUCH_TARGET,
-        paddingHorizontal: 36,
+        paddingHorizontal: 32,
         paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
       })
     })
@@ -1072,7 +1072,7 @@ describe('<PlayerMenuItems>', () => {
       const style = rowStyle(SPEED_LABEL)
 
       expect(style).toMatchObject({
-        paddingHorizontal: 36,
+        paddingHorizontal: 32,
         paddingVertical: 28,
       })
       expect(style.minHeight).toBeUndefined()
@@ -1285,7 +1285,7 @@ describe('<PlayerMenu> vertical edge insets', () => {
   test('gives the grid no top padding while keeping its bottom divider spacing', async () => {
     await renderItems()
 
-    expect(tileStyle(SHARE_TILE_LABEL)).toMatchObject({ paddingBottom: 36, paddingTop: 0 })
+    expect(tileStyle(SHARE_TILE_LABEL)).toMatchObject({ paddingBottom: 32, paddingTop: 0 })
   })
 
   test('drops the top padding on the first speed row and the bottom on the last', async () => {

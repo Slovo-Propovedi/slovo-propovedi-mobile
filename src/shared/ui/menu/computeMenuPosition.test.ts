@@ -9,8 +9,8 @@ const WINDOW = { height: 844, width: 390 }
 const GAP = 4
 // Anchor at x=300, width=44 (right edge 344): the menu right edge sits
 // MENU_CONTENT_INSET past the anchor's right edge, so its divider right end
-// aligns with the anchor's right edge: 390 - 344 - 24 = 22.
-const ANCHOR_RIGHT = 22
+// aligns with the anchor's right edge: 390 - 344 - 20 = 26.
+const ANCHOR_RIGHT = 26
 
 describe('computeMenuPosition', () => {
   test('places the menu above the anchor when there is room', () => {
@@ -76,7 +76,7 @@ describe('computeMenuPosition', () => {
       GAP,
     )
 
-    // Anchor flush at the viewport right edge (346 + 44 = 390): preferred = 390 - 390 - 24.
+    // Anchor flush at the viewport right edge (346 + 44 = 390): preferred = 390 - 390 - 20.
     expect(position.right).toBe(GAP)
   })
 

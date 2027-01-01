@@ -98,14 +98,14 @@ const styles = StyleSheet.create({
   // flex: 1 would collapse to zero in an indefinite-height column.
   content: { flexShrink: 1 },
   // Pinned grid is outside the scroll, so its edge gap stays on its slot:
-  // 24 above it, and 24 below it only when no rows follow.
+  // 20 above it, and 20 below it only when no rows follow.
   gridSlot: { paddingTop: MENU_CONTENT_INSET },
   gridSlotLast: { paddingBottom: MENU_CONTENT_INSET },
   // The list shrinks inside the wrapper so the inner ScrollView can scroll at
   // the maxHeight cap.
   list: { flexShrink: 1 },
   // Edge gap inside the scroll content (bottom always; top only when no pinned
-  // grid precedes the rows) — matches the divider inset (24).
+  // grid precedes the rows) — matches the divider inset (20).
   scrollContent: { paddingBottom: MENU_CONTENT_INSET },
   scrollContentTop: { paddingTop: MENU_CONTENT_INSET },
 })

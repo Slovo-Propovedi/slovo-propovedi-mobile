@@ -231,8 +231,8 @@ describe('<MenuDropdown>', () => {
       'paddingVertical',
     )
     expect(getScrollContentStyle(container)).toMatchObject({
-      paddingBottom: 24,
-      paddingTop: 24,
+      paddingBottom: 20,
+      paddingTop: 20,
     })
   })
 
@@ -249,7 +249,7 @@ describe('<MenuDropdown>', () => {
 
       await measureMenu(container)
 
-      expect(getMenuStyle(container)).toMatchObject({ right: 22, top: 540 })
+      expect(getMenuStyle(container)).toMatchObject({ right: 26, top: 540 })
     } finally {
       jest.restoreAllMocks()
     }
@@ -297,10 +297,10 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
       primaryActions: [primaryAction(SHARE_LABEL)],
     })
 
-    // Grid is the first element: no tile top padding (container 24 is the edge
-    // gap); its bottom 36 stays above the grid's divider. The row below the
+    // Grid is the first element: no tile top padding (container 20 is the edge
+    // gap); its bottom 32 stays above the grid's divider. The row below the
     // grid keeps its interior top padding and drops only the bottom edge side.
-    expect(controlStyle(SHARE_LABEL)).toMatchObject({ paddingBottom: 36, paddingTop: 0 })
+    expect(controlStyle(SHARE_LABEL)).toMatchObject({ paddingBottom: 32, paddingTop: 0 })
     expect(controlStyle('Первый')).toMatchObject({ paddingBottom: 0, paddingVertical: 22 })
     expect(controlStyle('Первый').paddingTop).toBeUndefined()
   })
@@ -317,8 +317,8 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
       primaryActions: [primaryAction(SHARE_LABEL)],
     })
 
-    expect(screen.getByTestId(GRID_SLOT_TEST_ID)).toHaveStyle({ paddingTop: 24 })
-    expect(getScrollContentStyle(container)).toMatchObject({ paddingBottom: 24 })
+    expect(screen.getByTestId(GRID_SLOT_TEST_ID)).toHaveStyle({ paddingTop: 20 })
+    expect(getScrollContentStyle(container)).toMatchObject({ paddingBottom: 20 })
     expect(getScrollContentStyle(container).paddingTop ?? 0).toBe(0)
   })
 
@@ -326,8 +326,8 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
     await renderMenu({ items: [], primaryActions: [primaryAction(SHARE_LABEL)] })
 
     expect(screen.getByTestId(GRID_SLOT_TEST_ID)).toHaveStyle({
-      paddingBottom: 24,
-      paddingTop: 24,
+      paddingBottom: 20,
+      paddingTop: 20,
     })
   })
 
@@ -406,8 +406,8 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
     const [divider] = screen.getAllByTestId(DIVIDER_TEST_ID)
 
     expect(divider).toHaveStyle({
-      marginLeft: 24,
-      marginRight: 24,
+      marginLeft: 20,
+      marginRight: 20,
       opacity: 0.15,
     })
   })

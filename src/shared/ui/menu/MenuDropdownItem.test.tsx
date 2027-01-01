@@ -21,7 +21,7 @@ describe('<MenuDropdownItem>', () => {
 
     expect(rowStyle()).toMatchObject({
       minHeight: MIN_TOUCH_TARGET,
-      paddingHorizontal: 36,
+      paddingHorizontal: 32,
       paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
     })
   })
@@ -36,7 +36,7 @@ describe('<MenuDropdownItem>', () => {
     await renderItem({ onPress: jest.fn(), text: 'Пункт' }, { isFirst: true })
 
     expect(rowStyle()).toMatchObject({
-      paddingHorizontal: 36,
+      paddingHorizontal: 32,
       paddingTop: 0,
       paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
     })
@@ -47,7 +47,7 @@ describe('<MenuDropdownItem>', () => {
 
     expect(rowStyle()).toMatchObject({
       paddingBottom: 0,
-      paddingHorizontal: 36,
+      paddingHorizontal: 32,
       paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
     })
   })
