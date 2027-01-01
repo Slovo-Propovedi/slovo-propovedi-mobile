@@ -4,4 +4,4 @@ Pause beats headset/Auto: no flicker.
 Updates: landing+mirrors; right TV APK; no Codeberg.
 Tablets/PC: queue right; wheel = history.
 Web Tab: pill before bar; wide Back→bar; TV More→pill.
-Menus: tiles, dividers, one-surface morph (wheel/keys/TV); no dim, glass body.
+Menus: tiles, dividers, one-surface morph (wheel/keys/TV); no dim, glass body; focus scrolls into view.

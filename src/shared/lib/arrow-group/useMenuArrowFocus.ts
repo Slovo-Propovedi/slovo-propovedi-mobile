@@ -5,12 +5,12 @@ import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { isTVPlatform } from '../tv/isTVPlatform'
 import {
   consumeArrowGroupKeyEvent,
-  focusArrowGroupNode,
   isArrowGroupKeyEvent,
   isModifiedArrowKey,
   matchesArrowGroupNode,
 } from './arrowGroup.lib'
 import { queryDomNodes } from './domQuery'
+import { focusMenuItem } from './focusMenuItem'
 import { resolveMenuArrowMove, resolveMenuTabMove } from './menuArrowFocus.lib'
 
 const DEFAULT_MENU_ITEM_SELECTOR = '[role="menuitem"]'
@@ -57,7 +57,7 @@ export const useMenuArrowFocus = ({
     const first = readItems()[0]
     if (first === undefined) return
     pendingFocusRef.current = false
-    focusArrowGroupNode(first)
+    focusMenuItem(first)
   }, [readItems])
 
   // A late-mounted container (portal, animation) focuses from its ref attach:
@@ -101,7 +101,7 @@ export const useMenuArrowFocus = ({
           shiftKey: event.shiftKey === true,
         })
         if (targetIndex === null) return
-        if (targetIndex !== currentIndex) focusArrowGroupNode(items[targetIndex])
+        if (targetIndex !== currentIndex) focusMenuItem(items[targetIndex])
         consumeArrowGroupKeyEvent(event)
 
         return
@@ -113,7 +113,7 @@ export const useMenuArrowFocus = ({
         key: event.key,
       })
       if (outcome === null) return
-      if (outcome.targetIndex !== currentIndex) focusArrowGroupNode(items[outcome.targetIndex])
+      if (outcome.targetIndex !== currentIndex) focusMenuItem(items[outcome.targetIndex])
       consumeArrowGroupKeyEvent(event)
       if (outcome.blockedDirection !== null) onBlockedArrow?.(outcome.blockedDirection)
     },

@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The fullscreen queue pager's web wheel now follows content direction on the history page: wheel-up scrolls the history list toward older entries instead of flipping straight back to the queue, and wheel-down at the list's bottom anchor returns to the queue; the accumulator resets after every page switch, so trackpad momentum no longer chain-switches pages
 - Fixed web page tab cycle order — the mini player stop now precedes the tab bar (compact), and the wide top row reads «Назад» → tab bar → cluster; the More menu on Android TV reaches the mini player with the D-pad.
 - The fullscreen player's menu now closes from anywhere on the page on desktop web: its invisible dismissal backdrop covers the whole viewport instead of stopping partway across the page
+- Focused items in long dropdown menus (height-capped, scrolling internally) now scroll into view on web: arrow keys, Tab and the initial keyboard autofocus reveal the focused item with nearest-edge scrolling, and the menu's 24 px vertical inset moved inside the scroll content so the last item's focus ring is no longer cut off at the menu fold
 
 ## [0.43.0] - 2026-12-29
 

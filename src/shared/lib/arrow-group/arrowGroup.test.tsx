@@ -17,6 +17,12 @@ interface TestNode {
 const createNode = (): TestNode & ViewInstance =>
   ({ focus: jest.fn(), setAttribute: jest.fn(), tabIndex: 0 }) as unknown as TestNode & ViewInstance
 
+const createScrollNode = () =>
+  ({ ...createNode(), scrollIntoView: jest.fn() }) as unknown as {
+    scrollIntoView: jest.Mock
+  } & TestNode &
+    ViewInstance
+
 const createContainer = (nodes: unknown[]) => {
   const container: {
     contains: (target: unknown) => boolean
@@ -643,6 +649,55 @@ describe('useMenuArrowFocus', () => {
     expect(first.focus).toHaveBeenCalledTimes(1)
   })
 
+  test('scrolls the autofocused first item into view on web', async () => {
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+    const first = createScrollNode()
+    const container = createContainer([first])
+    const { rerender, result } = await renderHookWithProviders(
+      (props: { visible: boolean }) => useMenuArrowFocus(props),
+      { initialProps: { visible: false } },
+    )
+    ;(result.current.containerRef as { current: unknown }).current = container
+
+    await act(async () => {
+      rerender({ visible: true })
+    })
+
+    expect(first.focus).toHaveBeenCalledTimes(1)
+    expect(first.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+  })
+
+  test('scrolls the arrow-focused item into view on web', async () => {
+    const first = createScrollNode()
+    const second = createScrollNode()
+    const container = createContainer([first, second])
+    const { result } = await renderHookWithProviders(() => useMenuArrowFocus({ visible: false }))
+    ;(result.current.containerRef as { current: unknown }).current = container
+
+    await act(async () => {
+      result.current.menuProps.onKeyDown(createKeyEvent({ key: 'ArrowDown', target: first }))
+    })
+
+    expect(second.focus).toHaveBeenCalledTimes(1)
+    expect(second.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+    expect(first.scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  test('scrolls the Tab-focused item into view on web', async () => {
+    const first = createScrollNode()
+    const second = createScrollNode()
+    const container = createContainer([first, second])
+    const { result } = await renderHookWithProviders(() => useMenuArrowFocus({ visible: false }))
+    ;(result.current.containerRef as { current: unknown }).current = container
+
+    await act(async () => {
+      result.current.menuProps.onKeyDown(createKeyEvent({ key: 'Tab', target: first }))
+    })
+
+    expect(second.focus).toHaveBeenCalledTimes(1)
+    expect(second.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+  })
+
   test('autofocuses the first item on every open in a close-reopen loop', async () => {
     isKeyboardFocusAtom(getSharedTestCtx(), true)
     const first = createNode()
@@ -917,5 +972,30 @@ describe('useMenuArrowFocus', () => {
     expect(only.focus).not.toHaveBeenCalled()
     expect(tab.preventDefault).toHaveBeenCalledTimes(1)
     expect(shiftTab.preventDefault).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useMenuArrowFocus off web', () => {
+  test('focuses the item without scrolling it into view', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+    try {
+      const first = createScrollNode()
+      const container = createContainer([first])
+      const { rerender, result } = await renderHookWithProviders(
+        (props: { visible: boolean }) => useMenuArrowFocus(props),
+        { initialProps: { visible: false } },
+      )
+      ;(result.current.containerRef as { current: unknown }).current = container
+
+      await act(async () => {
+        rerender({ visible: true })
+      })
+
+      expect(first.focus).toHaveBeenCalledTimes(1)
+      expect(first.scrollIntoView).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+    }
   })
 })

@@ -1,13 +1,33 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
-import { Dimensions, Platform, StyleSheet } from 'react-native'
+import { Dimensions, Platform, StyleSheet, type ViewInstance } from 'react-native'
 import { type TestInstance } from 'test-renderer'
-import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
+import { createKeyDownEvent, createKeyEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { MENU_MAX_WIDTH } from './menuConstants'
 import { MenuDropdown } from './MenuDropdown'
 import { type MenuItem } from './menuTypes'
+
+const mockArrowFocusResult: {
+  current: {
+    menuProps: { onKeyDown: (event: unknown) => void; ref: (node: null | ViewInstance) => void }
+  } | null
+} = { current: null }
+
+jest.mock('../../lib/arrow-group', () => {
+  const actual = jest.requireActual('../../lib/arrow-group')
+
+  return {
+    ...actual,
+    useMenuArrowFocus: (options: unknown) => {
+      const result = actual.useMenuArrowFocus(options)
+      mockArrowFocusResult.current = result
+
+      return result
+    },
+  }
+})
 
 const mockIoniconsSpy = jest.fn()
 
@@ -24,6 +44,7 @@ jest.mock('@expo/vector-icons', () => {
 const ANCHOR = { height: 36, width: 44, x: 300, y: 500 }
 const CONTENT_TEST_ID = 'menu-dropdown-content'
 const DIVIDER_TEST_ID = 'menu-group-divider'
+const GRID_SLOT_TEST_ID = 'menu-primary-grid-slot'
 const SHARE_ICON = 'share-outline' as const
 const SHARE_LABEL = 'Поделиться'
 
@@ -54,6 +75,15 @@ const getMenuStyle = (container: TestInstance) => {
   })[0]
 
   return StyleSheet.flatten(layoutView.props.style)
+}
+
+const getScrollContentStyle = (container: TestInstance) => {
+  const scroll = container.queryAll(node => node.props.contentContainerStyle !== undefined, {
+    includeSelf: true,
+  })[0]
+  if (!scroll) throw new Error('No menu scroll container found')
+
+  return StyleSheet.flatten(scroll.props.contentContainerStyle)
 }
 
 const controlStyle = (label: string) => {
@@ -194,10 +224,16 @@ describe('<MenuDropdown>', () => {
     }
   })
 
-  test('insets the menu content from the surface on top and bottom', async () => {
-    await renderMenu()
+  test('keeps the vertical edge inset inside the scroll content, not the outer container', async () => {
+    const { container } = await renderMenu()
 
-    expect(screen.getByTestId(CONTENT_TEST_ID)).toHaveStyle({ paddingVertical: 24 })
+    expect(StyleSheet.flatten(screen.getByTestId(CONTENT_TEST_ID).props.style)).not.toHaveProperty(
+      'paddingVertical',
+    )
+    expect(getScrollContentStyle(container)).toMatchObject({
+      paddingBottom: 24,
+      paddingTop: 24,
+    })
   })
 
   test('placement below opens the menu under the anchor', async () => {
@@ -273,6 +309,26 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
     await renderMenu({ items: [], primaryActions: [primaryAction(SHARE_LABEL)] })
 
     expect(controlStyle(SHARE_LABEL)).toMatchObject({ paddingBottom: 0, paddingTop: 0 })
+  })
+
+  test('keeps the grid top inset on the pinned slot and the bottom inset inside the scroll content', async () => {
+    const { container } = await renderMenu({
+      items: [{ onPress: jest.fn(), text: 'Первый' }],
+      primaryActions: [primaryAction(SHARE_LABEL)],
+    })
+
+    expect(screen.getByTestId(GRID_SLOT_TEST_ID)).toHaveStyle({ paddingTop: 24 })
+    expect(getScrollContentStyle(container)).toMatchObject({ paddingBottom: 24 })
+    expect(getScrollContentStyle(container).paddingTop ?? 0).toBe(0)
+  })
+
+  test('keeps both grid edge insets on the grid slot when no rows follow', async () => {
+    await renderMenu({ items: [], primaryActions: [primaryAction(SHARE_LABEL)] })
+
+    expect(screen.getByTestId(GRID_SLOT_TEST_ID)).toHaveStyle({
+      paddingBottom: 24,
+      paddingTop: 24,
+    })
   })
 
   test('truncates primary actions to three', async () => {
@@ -468,6 +524,56 @@ describe('<MenuDropdown> web Escape handling', () => {
       expect(onClose).not.toHaveBeenCalled()
     } finally {
       restore()
+    }
+  })
+})
+
+describe('<MenuDropdown> capped menu focus scroll', () => {
+  const ITEMS: MenuItem[] = ['Первый', 'Второй', 'Третий', 'Последний'].map(text => ({
+    onPress: jest.fn(),
+    text,
+  }))
+
+  test('scrolls the last item into view when focus wraps to it in a height-capped menu', async () => {
+    const dom = installFakeDom()
+    Object.assign(dom.document.documentElement, { clientHeight: 500, clientWidth: 390 })
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 1,
+      height: 500,
+      scale: 1,
+      width: 390,
+    })
+    try {
+      const { container } = await renderMenu({ items: ITEMS })
+      await measureMenu(container)
+
+      expect(getMenuStyle(container)).toMatchObject({ maxHeight: 492 })
+
+      const nodes = ITEMS.map(() => ({
+        focus: jest.fn(),
+        scrollIntoView: jest.fn(),
+      }))
+      const menuNode = {
+        contains: (target: unknown) => target === menuNode || nodes.includes(target as never),
+        querySelectorAll: jest.fn(() => nodes),
+      }
+      await act(async () => {
+        mockArrowFocusResult.current?.menuProps.ref(menuNode as unknown as ViewInstance)
+      })
+      await act(async () => {
+        mockArrowFocusResult.current?.menuProps.onKeyDown(
+          createKeyEvent({ key: 'ArrowUp', target: nodes[0] }),
+        )
+      })
+
+      const last = nodes[nodes.length - 1]
+      expect(last.focus).toHaveBeenCalledTimes(1)
+      expect(last.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+      jest.restoreAllMocks()
     }
   })
 })
