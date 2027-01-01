@@ -6,10 +6,11 @@ import {
   type ViewInstance,
   type ViewStyle,
 } from 'react-native'
-import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
+import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { FocusRingSurfaceProvider } from '../focus-ring/focusRingSurface'
 import { anchoredDropdownStyles } from './anchoredDropdownStyles'
+import { type MenuPanGesture } from './createMenuPanGesture'
 import { MENU_FOCUS_RING_INSET } from './menuConstants'
 import { MenuFocusTrap } from './MenuFocusTrap'
 import { MenuGlassBody } from './MenuGlassBody'
@@ -61,7 +62,7 @@ export const AnchoredMenuSurface = ({
   isTV: boolean
   menuProps: { onKeyDown: (event: unknown) => void; ref: (node: null | ViewInstance) => void }
   onLayout: (event: LayoutChangeEvent) => void
-  panGesture: GestureType | null
+  panGesture: MenuPanGesture | null
   radiusStyle: StyleProp<AnimatedStyle<ViewStyle>>
   shapeStyle: StyleProp<AnimatedStyle<ViewStyle>>
   surfaceStyle: StyleProp<ViewStyle>

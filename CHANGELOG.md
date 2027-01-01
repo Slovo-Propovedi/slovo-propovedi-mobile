@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Dropdown menus with internal scrolling now start scrolling on the first movement: the rubber-band jelly engages only past the scroll edge on touch and mouse wheel (non-scrolling menus keep the immediate jelly), while the touch glow still follows the finger during the scroll
+
 ## [0.44.0] - 2027-01-01
 
 ### Added

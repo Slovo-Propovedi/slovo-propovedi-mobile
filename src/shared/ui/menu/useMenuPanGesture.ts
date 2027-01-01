@@ -1,46 +1,57 @@
 import { useMemo } from 'react'
 import { Platform } from 'react-native'
-import { canMenuJelly } from './canMenuJelly'
+import { useSharedValue } from 'react-native-reanimated'
 import { createMenuPanGesture } from './createMenuPanGesture'
 import { MENU_CORNER_RADIUS } from './menuConstants'
 import { type MenuDragValues } from './useMenuDragValues'
+import { type MenuScrollState } from './useMenuScrollState'
 
 /**
- * Memoized vertical drag gesture of the open menu. The gesture drags only
- * while the menu fits without internal scrolling; a scrolling long menu keeps
- * the native scroll (no pan/scroll competition) and on native keeps the pan in
- * touch-only manual-activation mode so the glow still follows the finger (web
- * uses the DOM pointer listener instead). Drag is pinned iOS-style: every
+ * Memoized vertical drag gesture of the open menu. A menu whose content fits
+ * without internal scrolling drags immediately; a menu with an internal
+ * ScrollView keeps the native scroll and gets the edge-gated pan on native (the
+ * pan fails on the first in-range movement and claims the drag only when the
+ * scroll sits at an edge and the finger pulls past it). Web scrollable menus
+ * keep the gesture disabled so RNGH leaves touch-action untouched and the
+ * native touch scroll never waits on the pan. Drag is pinned iOS-style: every
  * movement is rubber-band from rest (no free 1:1 travel), capped and settled by
  * the deterministic single-overshoot settle in createMenuPanGesture.
- * @param params - Drag shared values, menu geometry and platform flags.
+ * @param params - Drag shared values, platform flag and live scroll state.
  * @param params.drag - Shared values driven by the drag.
- * @param params.gap - Margin kept from the window edges.
  * @param params.isTV - True on TV, where gestures are skipped.
- * @param params.menuHeight - Measured menu height in px.
- * @param params.viewportHeight - Layout viewport height in px.
- * @returns The pan gesture to attach over the menu container.
+ * @param params.scroll - Live inner-scroll state of the menu content.
+ * @returns The gesture to attach over the menu container.
  */
 export const useMenuPanGesture = ({
   drag,
-  gap,
   isTV,
-  menuHeight,
-  viewportHeight,
+  scroll,
 }: {
   drag: MenuDragValues
-  gap: number
   isTV: boolean
-  menuHeight: number
-  viewportHeight: number
-}) =>
-  useMemo(() => {
-    // Scrolling menus keep native scroll; non-scrolling menus always drag.
-    const canDrag = !isTV && canMenuJelly({ gap, menuHeight, viewportHeight })
-    // Web scrollable menus keep the gesture disabled (an enabled RNGH web
-    // handler sets touch-action: none and would block native touch scroll);
-    // the DOM pointer listener covers their glow.
-    const touchOnly = !isTV && !canDrag && Platform.OS !== 'web'
+  scroll: MenuScrollState
+}) => {
+  const touchStartY = useSharedValue(0)
+  const gateResolved = useSharedValue(false)
 
-    return createMenuPanGesture({ baseRadius: MENU_CORNER_RADIUS, canDrag, drag, touchOnly })
-  }, [drag, gap, isTV, menuHeight, viewportHeight])
+  return useMemo(() => {
+    const nativeScroll = scroll.scrollable && !isTV && Platform.OS !== 'web'
+    if (nativeScroll)
+      return createMenuPanGesture({
+        baseRadius: MENU_CORNER_RADIUS,
+        canDrag: false,
+        drag,
+        scrollGate: {
+          gateResolved,
+          scrollMax: scroll.scrollMax,
+          scrollY: scroll.scrollY,
+          touchStartY,
+        },
+      })
+
+    // Scrolling menus keep native scroll; non-scrolling menus always drag.
+    const canDrag = !isTV && !scroll.scrollable
+
+    return createMenuPanGesture({ baseRadius: MENU_CORNER_RADIUS, canDrag, drag })
+  }, [drag, gateResolved, isTV, scroll.scrollable, scroll.scrollMax, scroll.scrollY, touchStartY])
+}

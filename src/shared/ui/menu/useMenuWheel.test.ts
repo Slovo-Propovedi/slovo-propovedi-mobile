@@ -55,11 +55,23 @@ const createWheelHost = () => {
   }
 }
 
-const renderWheel = async ({ enabled = true }: { enabled?: boolean } = {}) => {
+const createScroll = ({ scrollMax = 0, scrollY = 0 } = {}) => ({
+  scrollable: true,
+  scrollMax: shared(scrollMax),
+  scrollY: shared(scrollY),
+})
+
+const renderWheel = async ({
+  enabled = true,
+  scroll,
+}: {
+  enabled?: boolean
+  scroll?: ReturnType<typeof createScroll>
+} = {}) => {
   const { fire, getAddOptions, host, type } = createWheelHost()
   const drag = createDrag()
   const nodeRef = { current: host as unknown as ViewInstance }
-  const rendered = await renderHook(() => useMenuWheel({ drag, enabled, nodeRef }))
+  const rendered = await renderHook(() => useMenuWheel({ drag, enabled, nodeRef, scroll }))
 
   return { ...rendered, drag, fire, getAddOptions, host, nodeRef, type }
 }
@@ -212,5 +224,74 @@ describe('useMenuWheel', () => {
 
     expect(preventDefault).not.toHaveBeenCalled()
     expect(mockedWithSequence).not.toHaveBeenCalled()
+  })
+
+  describe('scrollable menus', () => {
+    test('leaves in-range wheel travel to the native scroll', async () => {
+      const scroll = createScroll({ scrollMax: 300, scrollY: 120 })
+      const { drag, fire } = await renderWheel({ scroll })
+
+      const down = fire(20)
+      const up = fire(-20)
+
+      expect(down).not.toHaveBeenCalled()
+      expect(up).not.toHaveBeenCalled()
+      expect(drag.dragY.value).toBe(0)
+      expect(drag.contentY.value).toBe(0)
+      expect(mockedWithSequence).not.toHaveBeenCalled()
+    })
+
+    test('accumulates jelly at the bottom edge for wheel down and settles on idle', async () => {
+      const scroll = createScroll({ scrollMax: 300, scrollY: 300 })
+      const { drag, fire } = await renderWheel({ scroll })
+
+      const preventDefault = fire(20)
+
+      expect(preventDefault).toHaveBeenCalledTimes(1)
+      expect(drag.dragY.value).toBeCloseTo(-6)
+      expect(drag.contentY.value).toBeCloseTo(-6)
+      expect(drag.jellyScaleX.value).toBeCloseTo(1 + 0.08 * (20 / 60))
+      expect(drag.jellyScaleY.value).toBeCloseTo(1 + 0.08 * (20 / 60))
+
+      mockedWithSequence.mockClear()
+      await act(async () => {
+        jest.advanceTimersByTime(150)
+      })
+
+      expect(mockedWithSequence).toHaveBeenCalledTimes(5)
+      expect(drag.dragY.value).toBe(0)
+      expect(drag.jellyScaleX.value).toBe(1)
+    })
+
+    test('accumulates jelly at the top edge for wheel up and settles on idle', async () => {
+      const scroll = createScroll({ scrollMax: 300, scrollY: 0 })
+      const { drag, fire } = await renderWheel({ scroll })
+
+      const preventDefault = fire(-20)
+
+      expect(preventDefault).toHaveBeenCalledTimes(1)
+      expect(drag.dragY.value).toBeCloseTo(6)
+      expect(drag.contentY.value).toBeCloseTo(6)
+      expect(drag.jellyScaleX.value).toBeCloseTo(1 - 0.08 * (20 / 60))
+
+      mockedWithSequence.mockClear()
+      await act(async () => {
+        jest.advanceTimersByTime(150)
+      })
+
+      expect(mockedWithSequence).toHaveBeenCalledTimes(5)
+    })
+
+    test('keeps scrolling natively away from the edge in the opposite direction', async () => {
+      const top = createScroll({ scrollMax: 300, scrollY: 0 })
+      const topRendered = await renderWheel({ scroll: top })
+      expect(topRendered.fire(20)).not.toHaveBeenCalled()
+      expect(topRendered.drag.dragY.value).toBe(0)
+
+      const bottom = createScroll({ scrollMax: 300, scrollY: 300 })
+      const bottomRendered = await renderWheel({ scroll: bottom })
+      expect(bottomRendered.fire(-20)).not.toHaveBeenCalled()
+      expect(bottomRendered.drag.dragY.value).toBe(0)
+    })
   })
 })

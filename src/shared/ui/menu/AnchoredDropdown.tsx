@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { type LayoutChangeEvent, Platform, useWindowDimensions } from 'react-native'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
 import { AnchoredDropdownContent } from './AnchoredDropdownContent'
-import { type AnchorRect, measureAnchorRect } from './anchorRect'
+import { type AnchorRect } from './anchorRect'
 import { MENU_DEFAULT_GAP } from './computeMenuPosition'
 import { getMenuTouchGlowSize } from './menuConstants'
 import { useAnchoredMenuGeometry } from './useAnchoredMenuGeometry'
+import { useMenuAnchorResync } from './useMenuAnchorResync'
 import { useMenuAnimations } from './useMenuAnimations'
 import { useMenuPresence } from './useMenuPresence'
 import { useMenuSurfaceInputs } from './useMenuSurfaceInputs'
@@ -62,6 +63,7 @@ export const AnchoredDropdown = ({
     menuShapeStyle,
     panGesture,
     pulseMenuJelly,
+    scroll,
     startClose,
     surfaceNodeRef,
   } = useMenuAnimations({
@@ -83,13 +85,7 @@ export const AnchoredDropdown = ({
   const { isOpen, phase, requestClose } = useMenuPresence({ onClose, startClose, visible })
 
   useEscapeKey({ enabled: Platform.OS === 'web' && isOpen, onEscape: requestClose })
-
-  // On window resize the button may move: re-measure it while the menu is open
-  // to keep the menu anchored (position clamps keep it in the viewport).
-  useEffect(() => {
-    if (!visible || !anchorRef?.current) return
-    measureAnchorRect(anchorRef, setAnchorRect)
-  }, [anchorRef, visible, windowHeight, windowWidth, tick])
+  useMenuAnchorResync({ anchorRef, setAnchorRect, tick, visible, windowHeight, windowWidth })
 
   if (phase === null || !anchorRect || !position) return null
 
@@ -109,6 +105,7 @@ export const AnchoredDropdown = ({
       glow={glow}
       isOpen={isOpen}
       testID={testID}
+      scroll={scroll}
       position={position}
       viewport={viewport}
       menuProps={menuProps}

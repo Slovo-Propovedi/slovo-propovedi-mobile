@@ -5,12 +5,13 @@ import {
   type ViewInstance,
   type ViewStyle,
 } from 'react-native'
-import { type GestureType } from 'react-native-gesture-handler'
 import { type AnimatedStyle } from 'react-native-reanimated'
 import { type AnchorRect } from './anchorRect'
 import { type MenuPlacement, type MenuPosition } from './computeMenuPosition'
+import { type MenuPanGesture } from './createMenuPanGesture'
 import { type MenuTouchGlowProps } from './MenuTouchGlow'
 import { type MenuViewport } from './menuViewport'
+import { type MenuScrollState } from './useMenuScrollState'
 
 export interface AnchoredDropdownContentProps {
   animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
@@ -26,9 +27,10 @@ export interface AnchoredDropdownContentProps {
   menuStyle?: StyleProp<ViewStyle>
   onClose: () => void
   onLayout: (event: LayoutChangeEvent) => void
-  panGesture: GestureType | null
+  panGesture: MenuPanGesture | null
   position: MenuPosition
   radiusStyle: StyleProp<AnimatedStyle<ViewStyle>>
+  scroll: MenuScrollState
   shapeStyle: StyleProp<AnimatedStyle<ViewStyle>>
   testID?: string
   viewport: MenuViewport

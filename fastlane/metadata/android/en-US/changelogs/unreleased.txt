@@ -1,0 +1,1 @@
+Dropdown menus with internal scrolling start scrolling on the first movement; the rubber-band jelly engages only past the scroll edge.

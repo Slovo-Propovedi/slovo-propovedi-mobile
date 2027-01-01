@@ -12,6 +12,7 @@ import { useMenuJellyTriggers } from './useMenuJellyTriggers'
 import { useMenuPanGesture } from './useMenuPanGesture'
 import { useMenuPivot } from './useMenuPivot'
 import { useMenuPointerGlow } from './useMenuPointerGlow'
+import { useMenuScrollState } from './useMenuScrollState'
 
 /**
  * Reanimated model of one dropdown menu surface: entrance (button circle ->
@@ -58,6 +59,7 @@ export const useMenuAnimations = ({
   const cornerS = useSharedValue(isTV ? 0 : 1)
   const opacity = useSharedValue(isTV ? 1 : 0)
   const drag = useMenuDragValues()
+  const scroll = useMenuScrollState()
   const surfaceNodeRef = useRef<null | ViewInstance>(null)
   const { pivotX, pivotY } = useMenuPivot({
     anchorRect,
@@ -94,14 +96,15 @@ export const useMenuAnimations = ({
     pivotY,
     progress,
   })
-  const panGesture = useMenuPanGesture({ drag, gap, isTV, menuHeight, viewportHeight })
-  const canJelly = canMenuJelly({ gap, menuHeight, viewportHeight })
-  useMenuPointerGlow({ drag, enabled: visible && !canJelly, nodeRef: surfaceNodeRef })
+  const panGesture = useMenuPanGesture({ drag, isTV, scroll })
+  const canJelly = canMenuJelly({ gap, menuHeight, viewportHeight }) && !scroll.scrollable
+  useMenuPointerGlow({ drag, enabled: visible && scroll.scrollable, nodeRef: surfaceNodeRef })
   const pulseMenuJelly = useMenuJellyTriggers({
     canJelly,
     drag,
     isTV,
     nodeRef: surfaceNodeRef,
+    scroll,
     visible,
   })
 
@@ -114,6 +117,7 @@ export const useMenuAnimations = ({
     menuShapeStyle,
     panGesture,
     pulseMenuJelly,
+    scroll,
     startClose,
     surfaceNodeRef,
   }

@@ -5,6 +5,7 @@ import { MENU_CONTENT_INSET } from './menuConstants'
 import { MenuDropdownItem } from './MenuDropdownItem'
 import { MenuGroupDivider } from './MenuGroupDivider'
 import { MenuPrimaryGrid } from './MenuPrimaryGrid'
+import { useMenuScroll } from './menuScrollContext'
 import { type MenuDropdownModel, type MenuItem, type MenuPrimaryAction } from './menuTypes'
 
 /**
@@ -43,16 +44,21 @@ export const MenuDropdownContent = ({
   const hasGrid = (primaryActions?.length ?? 0) > 0
   const hasRows = rows.length > 0
   const hasContent = hasGrid || hasRows
+  const scroll = useMenuScroll()
 
   return (
     <View style={styles.content} testID='menu-dropdown-content'>
       {hasContent ? (
         <ScrollView
           style={styles.list}
+          onLayout={scroll?.handleLayout}
+          onScroll={scroll?.handleScroll}
           // Vertical edge inset lives INSIDE the scroll content: at the height
           // cap the edge inset scrolls with the content, so the last item's
           // focus ring never sits on the scroll fold.
           contentContainerStyle={styles.scrollContent}
+          scrollEventThrottle={scroll ? 16 : undefined}
+          onContentSizeChange={scroll?.handleContentSizeChange}
         >
           {hasGrid && primaryActions ? (
             <MenuPrimaryGrid

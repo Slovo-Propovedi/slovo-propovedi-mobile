@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useRef } from 'react'
 import { Platform, type ViewInstance } from 'react-native'
 import { applyMenuDragPath } from './applyMenuDragPath'
 import { MENU_CORNER_RADIUS, MENU_WHEEL_IDLE_MS } from './menuConstants'
+import { getMenuScrollGateDecision, type MenuScrollValues } from './menuScrollGate'
 import { runMenuSettle } from './runMenuSettle'
 import { type MenuDragValues } from './useMenuDragValues'
 
@@ -44,27 +45,36 @@ const normalizeWheelDelta = (deltaY: number, deltaMode: number): number => {
 }
 
 /**
- * Web-only mouse wheel over a draggable menu drives the same jelly path as a
- * drag: wheel deltas accumulate into the damped rubber-band (down = pull down,
- * up = pull up) and a deterministic settle runs once the wheel stays idle for
- * `MENU_WHEEL_IDLE_MS`. The listener is non-passive so the wheel is
- * preventDefault'ed and the page behind the menu does not scroll. Scrolling
- * menus (disabled) keep the native wheel; native platforms are no-ops.
- * @param params - Drag shared values, enablement and the menu surface ref.
+ * Web-only mouse wheel over a menu drives the same jelly path as a drag:
+ * wheel deltas accumulate into the damped rubber-band and a deterministic
+ * settle runs once the wheel stays idle for `MENU_WHEEL_IDLE_MS`. A
+ * non-scrolling menu captures every wheel (non-passive listener, preventDefault
+ * keeps the page behind still). A scrollable menu leaves in-range wheel travel
+ * to the native inner scroll (no preventDefault) and captures only the
+ * beyond-edge pull, using the scroll direction as the pull sign (wheel up at
+ * the top pulls down, wheel down at the bottom pulls up). Native platforms are
+ * no-ops.
+ * @param params - Drag shared values, enablement, surface ref and scroll state.
  * @param params.drag - Shared values driven by the drag.
- * @param params.enabled - True only for a non-scrolling menu on web.
+ * @param params.enabled - True while the wheel may drive the menu.
  * @param params.nodeRef - Ref to the menu surface node (DOM element on web).
+ * @param params.scroll - Live scroll state for a scrollable menu.
  */
 export const useMenuWheel = ({
   drag,
   enabled,
   nodeRef,
+  scroll,
 }: {
   drag: MenuDragValues
   enabled: boolean
   nodeRef?: RefObject<null | ViewInstance>
+  scroll?: { scrollable: boolean } & MenuScrollValues
 }): void => {
   const idleRef = useRef<null | ReturnType<typeof setTimeout>>(null)
+  const scrollable = scroll?.scrollable ?? false
+  const scrollMax = scroll?.scrollMax
+  const scrollY = scroll?.scrollY
 
   useEffect(() => {
     const node: unknown = nodeRef?.current
@@ -74,8 +84,19 @@ export const useMenuWheel = ({
     const handleWheel = (event: MenuWheelEvent) => {
       const deltaY = event.deltaY
       if (typeof deltaY !== 'number' || deltaY === 0) return
+      const normalized = normalizeWheelDelta(deltaY, event.deltaMode ?? 0)
+      const pull = scrollable ? -normalized : normalized
+      if (scrollable) {
+        if (!scrollMax || !scrollY) return
+        const decision = getMenuScrollGateDecision({
+          maxScroll: scrollMax.value,
+          scrollY: scrollY.value,
+          translationY: pull,
+        })
+        if (decision !== 'activate') return
+      }
       event.preventDefault()
-      accumulated += normalizeWheelDelta(deltaY, event.deltaMode ?? 0)
+      accumulated += pull
       applyMenuDragPath({ baseRadius: MENU_CORNER_RADIUS, drag, raw: accumulated })
       if (idleRef.current !== null) clearTimeout(idleRef.current)
       idleRef.current = setTimeout(() => {
@@ -94,5 +115,5 @@ export const useMenuWheel = ({
       // Closing the menu mid-spin still returns the shared values to rest.
       runMenuSettle({ baseRadius: MENU_CORNER_RADIUS, drag })
     }
-  }, [drag, enabled, nodeRef])
+  }, [drag, enabled, nodeRef, scrollMax, scrollY, scrollable])
 }

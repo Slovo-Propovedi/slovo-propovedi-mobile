@@ -14,16 +14,31 @@ const mockedWithTiming = withTiming as jest.Mock
 const OVERSHOOT_PHASE = { duration: 140, easing: Easing.out(Easing.cubic) }
 const RETURN_PHASE = { duration: 160, easing: Easing.inOut(Easing.quad) }
 
+type GestureCallbacks = Record<string, ((...args: unknown[]) => unknown) | undefined>
+
 const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
   __gestureMock: {
-    pan: () => Record<string, ((...args: unknown[]) => unknown) | undefined>
+    pan: () => GestureCallbacks
+    pans: () => GestureCallbacks[]
     reset: () => void
   }
 }
 
 const shared = (value: number) => ({ value }) as SharedValue<number>
+const sharedBool = (value: boolean) => ({ value }) as SharedValue<boolean>
 
-const createGesture = (canDrag: boolean, touchOnly = false) => {
+const createScrollGate = ({ scrollMax = 0, scrollY = 0 } = {}) => ({
+  gateResolved: sharedBool(false),
+  scrollMax: shared(scrollMax),
+  scrollY: shared(scrollY),
+  touchStartY: shared(0),
+})
+
+const createGesture = (
+  canDrag: boolean,
+  touchOnly = false,
+  scrollGate?: ReturnType<typeof createScrollGate>,
+) => {
   const drag = {
     contentY: shared(0),
     dragStart: shared(0),
@@ -36,10 +51,12 @@ const createGesture = (canDrag: boolean, touchOnly = false) => {
     jellyScaleY: shared(1),
   }
 
-  const gesture = createMenuPanGesture({ baseRadius: 28, canDrag, drag, touchOnly })
+  const gesture = createMenuPanGesture({ baseRadius: 28, canDrag, drag, scrollGate, touchOnly })
 
-  return { ...drag, gesture }
+  return { ...drag, gesture, scrollGate }
 }
+
+const createStateManager = () => ({ activate: jest.fn(), fail: jest.fn() })
 
 const touchAt = (x: number, y: number) => ({
   allTouches: [{ id: 1, x, y }],
@@ -182,6 +199,100 @@ describe('createMenuPanGesture', () => {
     pan.onChange?.({ translationY: 100 })
     pan.onFinalize?.({})
 
+    expect(dragY.value).toBe(0)
+    expect(contentY.value).toBe(0)
+  })
+
+  test('scroll mode fails the edge gate immediately for an in-range drag', () => {
+    const scrollGate = createScrollGate({ scrollMax: 400, scrollY: 120 })
+    createGesture(false, false, scrollGate)
+    const edgePan = __gestureMock.pan()
+    const manager = createStateManager()
+
+    edgePan.onTouchesDown?.(touchAt(20, 40), manager)
+    edgePan.onTouchesMove?.(touchAt(20, 30), manager)
+
+    expect(manager.fail).toHaveBeenCalledTimes(1)
+    expect(manager.activate).not.toHaveBeenCalled()
+  })
+
+  test('scroll mode activates at the top edge on a downward pull, once', () => {
+    const scrollGate = createScrollGate({ scrollMax: 400, scrollY: 0 })
+    createGesture(false, false, scrollGate)
+    const edgePan = __gestureMock.pan()
+    const manager = createStateManager()
+
+    edgePan.onTouchesDown?.(touchAt(20, 40), manager)
+    edgePan.onTouchesMove?.(touchAt(20, 50), manager)
+    edgePan.onTouchesMove?.(touchAt(20, 70), manager)
+
+    expect(manager.activate).toHaveBeenCalledTimes(1)
+    expect(manager.fail).not.toHaveBeenCalled()
+  })
+
+  test('scroll mode activates at the bottom edge on an upward pull', () => {
+    const scrollGate = createScrollGate({ scrollMax: 400, scrollY: 400 })
+    createGesture(false, false, scrollGate)
+    const edgePan = __gestureMock.pan()
+    const manager = createStateManager()
+
+    edgePan.onTouchesDown?.(touchAt(20, 40), manager)
+    edgePan.onTouchesMove?.(touchAt(20, 25), manager)
+
+    expect(manager.activate).toHaveBeenCalledTimes(1)
+    expect(manager.fail).not.toHaveBeenCalled()
+  })
+
+  test('scroll mode fails the edge gate when pulling away from the edge', () => {
+    const scrollGate = createScrollGate({ scrollMax: 400, scrollY: 0 })
+    createGesture(false, false, scrollGate)
+    const edgePan = __gestureMock.pan()
+    const manager = createStateManager()
+
+    edgePan.onTouchesDown?.(touchAt(20, 40), manager)
+    edgePan.onTouchesMove?.(touchAt(20, 25), manager)
+
+    expect(manager.fail).toHaveBeenCalledTimes(1)
+    expect(manager.activate).not.toHaveBeenCalled()
+  })
+
+  test('scroll mode keeps the glow pan tracking touches while the edge gate fails', () => {
+    const { glowOpacity, glowX, glowY } = createGesture(
+      false,
+      false,
+      createScrollGate({ scrollMax: 400, scrollY: 120 }),
+    )
+    const [edgePan, glowPan] = __gestureMock.pans()
+    const manager = createStateManager()
+
+    edgePan.onTouchesDown?.(touchAt(20, 40), manager)
+    edgePan.onTouchesMove?.(touchAt(20, 30), manager)
+    expect(manager.fail).toHaveBeenCalledTimes(1)
+
+    glowPan.onTouchesDown?.(touchAt(20, 25))
+    glowPan.onTouchesMove?.(touchAt(24, 30))
+    expect(glowX.value).toBe(24)
+    expect(glowY.value).toBe(30)
+    expect(glowOpacity.value).toBe(1)
+
+    glowPan.onTouchesUp?.(touchAt(24, 30))
+    expect(glowOpacity.value).toBe(0)
+  })
+
+  test('scroll mode writes the drag path once the edge gate activates and settles on release', () => {
+    const scrollGate = createScrollGate({ scrollMax: 400, scrollY: 0 })
+    const { contentY, dragY } = createGesture(false, false, scrollGate)
+    const edgePan = __gestureMock.pan()
+    const manager = createStateManager()
+
+    edgePan.onTouchesDown?.(touchAt(20, 40), manager)
+    edgePan.onTouchesMove?.(touchAt(20, 50), manager)
+    edgePan.onStart?.({})
+    edgePan.onChange?.({ translationY: 10 })
+    expect(dragY.value).toBe(3)
+    expect(contentY.value).toBe(3)
+
+    edgePan.onFinalize?.({})
     expect(dragY.value).toBe(0)
     expect(contentY.value).toBe(0)
   })
