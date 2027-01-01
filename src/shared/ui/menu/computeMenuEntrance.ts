@@ -74,3 +74,23 @@ export const computeMenuPivot = ({
     scale: 0,
   })
 }
+
+/**
+ * Clamps the morph start scale from anchor/menu widths (button -> bubble origin).
+ * @param anchorWidth - Measured trigger width in px.
+ * @param menuWidth - Measured menu width in px.
+ * @param fallback - Scale to use when sizes are unknown.
+ * @param min - Lower clamp bound.
+ * @param max - Upper clamp bound.
+ * @returns Start scale for the entrance morph.
+ */
+export const clampMenuStartScale = (
+  anchorWidth: number,
+  menuWidth: number,
+  fallback: number,
+  min: number,
+  max: number,
+): number => {
+  const ratio = anchorWidth > 0 && menuWidth > 0 ? anchorWidth / menuWidth : fallback
+  return Math.min(max, Math.max(min, ratio))
+}

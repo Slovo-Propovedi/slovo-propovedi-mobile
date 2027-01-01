@@ -96,6 +96,29 @@ describe('<TracksListMenuTrigger>', () => {
     )
   })
 
+  test('fades the trigger out while its menu is open (iOS-style morph origin)', async () => {
+    await renderTrigger(true, 'default')
+
+    // The IconButton is wrapped in an Animated.View that carries the fade style.
+    const button = screen.getByRole('button', { name: 'Меню трека' })
+    const wrapper = button.parent
+    const style = Array.isArray(wrapper?.props.style)
+      ? wrapper?.props.style[0]
+      : wrapper?.props.style
+    expect(style).toMatchObject({ opacity: 0 })
+  })
+
+  test('keeps the trigger fully visible when the menu is closed', async () => {
+    await renderTrigger(false, 'default')
+
+    const button = screen.getByRole('button', { name: 'Меню трека' })
+    const wrapper = button.parent
+    const style = Array.isArray(wrapper?.props.style)
+      ? wrapper?.props.style[0]
+      : wrapper?.props.style
+    expect(style).toMatchObject({ opacity: 1 })
+  })
+
   test('forwards native nextFocus routes to the focusable trigger', async () => {
     const trigger = await renderFocusedTrigger({ nextFocusDown: 102 })
 

@@ -6,7 +6,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
-import { useTheme } from 'shared/ui/theme'
+import { MenuGlassBody } from 'shared/ui/menu'
 import { styles } from './PlayerMenu.styles'
 
 /**
@@ -38,17 +38,14 @@ export const PlayerMenuContent = ({
   }
   onLayout?: (event: LayoutChangeEvent) => void
   radiusStyle?: StyleProp<AnimatedStyle<ViewStyle>>
-}) => {
-  const { currentTheme } = useTheme()
-
-  return (
-    <Animated.View
-      {...menuProps}
-      onLayout={onLayout}
-      accessibilityRole={accessibilityRole}
-      style={[styles.menuContainer, { backgroundColor: currentTheme.surface }, radiusStyle]}
-    >
-      {children}
-    </Animated.View>
-  )
-}
+}) => (
+  <Animated.View
+    {...menuProps}
+    onLayout={onLayout}
+    accessibilityRole={accessibilityRole}
+    style={[styles.menuContainer, radiusStyle]}
+  >
+    <MenuGlassBody />
+    {children}
+  </Animated.View>
+)

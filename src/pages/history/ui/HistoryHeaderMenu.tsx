@@ -1,11 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useCtx } from '@reatom/npm-react'
 import { useCallback, useRef, useState } from 'react'
-import { StyleSheet, View, type ViewInstance } from 'react-native'
+import { StyleSheet, type ViewInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { clearHistoryAction } from 'entities/listening-history'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect } from 'shared/ui/menu'
+import { type AnchorRect, useMenuTriggerFade } from 'shared/ui/menu'
 import { useTheme } from 'shared/ui/theme'
 import { HistoryHeaderMenuDropdown } from './HistoryHeaderMenuDropdown'
 
@@ -42,9 +43,11 @@ export const HistoryHeaderMenu = () => {
     void clearHistoryAction(ctx)
   }, [ctx])
 
+  const fadeStyle = useMenuTriggerFade(menuVisible)
+
   return (
     <>
-      <View ref={buttonRef} collapsable={false}>
+      <Animated.View ref={buttonRef} style={fadeStyle} collapsable={false}>
         <IconButton
           style={styles.button}
           onPress={handleOpenMenu}
@@ -57,7 +60,7 @@ export const HistoryHeaderMenu = () => {
             />
           }
         />
-      </View>
+      </Animated.View>
 
       <HistoryHeaderMenuDropdown
         anchor={menuAnchor}

@@ -19,6 +19,7 @@ import { PlaylistHeaderMenuButton } from './PlaylistHeaderMenuButton'
  * @param props.isEditable - Whether the playlist can be edited (shows the edit button).
  * @param props.menuButtonRef - TV: the menu trigger ref used for focus return.
  * @param props.menuDpadFocus - TV: sheet-chain focus routes of the menu trigger.
+ * @param props.isMenuOpen - Whether the dropdown is currently open (fades the trigger).
  * @param props.onboardingTargetId - Optional onboarding target id for the menu trigger.
  * @param props.onOpenMenu - Opens the menu dropdown.
  * @param props.playlistId - Id of the playlist being edited.
@@ -29,6 +30,7 @@ export const PlaylistHeaderActions = ({
   buttonRef,
   iconColor,
   isEditable,
+  isMenuOpen = false,
   menuButtonRef,
   menuDpadFocus,
   onboardingTargetId,
@@ -40,6 +42,7 @@ export const PlaylistHeaderActions = ({
   buttonRef: RefObject<null | ViewInstance>
   iconColor?: ColorValue
   isEditable: boolean
+  isMenuOpen?: boolean
   menuButtonRef?: RefObject<null | ViewInstance>
   menuDpadFocus?: DpadFocusTarget
   onboardingTargetId?: string
@@ -59,6 +62,7 @@ export const PlaylistHeaderActions = ({
       {isEditable ? <PlaylistEditButton onPress={handleEdit} iconColor={iconColor} /> : null}
       {beforeMenu}
       <PlaylistHeaderMenuButton
+        isOpen={isMenuOpen}
         onPress={onOpenMenu}
         buttonRef={buttonRef}
         iconColor={iconColor}

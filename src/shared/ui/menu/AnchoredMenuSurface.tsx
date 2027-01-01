@@ -11,6 +11,7 @@ import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { FocusRingSurfaceProvider } from '../focus-ring/focusRingSurface'
 import { anchoredDropdownStyles } from './anchoredDropdownStyles'
 import { MenuFocusTrap } from './MenuFocusTrap'
+import { MenuGlassBody } from './MenuGlassBody'
 import { MenuTouchGlow } from './MenuTouchGlow'
 
 const CONTENT_TEST_ID = 'anchored-dropdown-content'
@@ -67,6 +68,7 @@ export const AnchoredMenuSurface = ({
       style={[surfaceStyle, animatedStyle]}
       accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
     >
+      <MenuGlassBody />
       <FocusRingSurfaceProvider>
         {isTV ? (
           <MenuFocusTrap hasTVPreferredFocus={isFocusReady}>{children}</MenuFocusTrap>

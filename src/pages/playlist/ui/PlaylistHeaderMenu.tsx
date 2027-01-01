@@ -64,6 +64,7 @@ export const PlaylistHeaderMenu = ({
         iconColor={iconColor}
         beforeMenu={beforeMenu}
         playlistId={playlist.id}
+        isMenuOpen={menuVisible}
         onOpenMenu={handleOpenMenu}
         menuButtonRef={menuButtonRef}
         menuDpadFocus={menuDpadFocus}

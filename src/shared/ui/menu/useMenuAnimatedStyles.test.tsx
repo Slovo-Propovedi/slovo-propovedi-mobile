@@ -16,7 +16,7 @@ type StyleWorklet = () => {
 const shared = (value: number) => ({ value }) as SharedValue<number>
 const worklets: StyleWorklet[] = []
 
-const useStyles = (scaleValue = 1) => {
+const useStyles = (scaleValue = 1, opts?: { menuHeight?: number; startScale?: number }) => {
   const drag = {
     contentY: shared(0),
     dragStart: shared(0),
@@ -34,10 +34,12 @@ const useStyles = (scaleValue = 1) => {
     ...useMenuAnimatedStyles({
       dimOpacity: shared(0),
       drag,
+      menuHeight: opts?.menuHeight ?? 200,
       opacity: shared(1),
       pivotX: shared(0),
       pivotY: shared(0),
       scale: shared(scaleValue),
+      startScale: shared(opts?.startScale ?? 0.2),
     }),
   }
 }
@@ -62,12 +64,12 @@ describe('useMenuAnimatedStyles', () => {
 
     expect(contentAnimatedStyle).toBeDefined()
 
-    // Registration order: menu container, radius, content layer, touch glow, backdrop dim.
+    // Registration order: radius, menu container, content layer, touch glow, backdrop dim.
     const contentWorklet = worklets[2]
-    expect(contentWorklet()).toEqual({ transform: [{ translateY: 0 }] })
+    expect(contentWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 0 }] })
 
     drag.contentY.value = 24
-    expect(contentWorklet()).toEqual({ transform: [{ translateY: 24 }] })
+    expect(contentWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 24 }] })
   })
 
   test('drives the touch glow opacity and centres it on the touched point', async () => {
@@ -111,38 +113,54 @@ describe('useMenuAnimatedStyles', () => {
     ])
   })
 
-  test('applies gooey alternating corner morph at entrance start (scale 0.2)', async () => {
-    await renderHook(() => useStyles(0.2))
+  test('starts as a circle (button state) at entrance start', async () => {
+    // scale == startScale => s=1, circle radius = menuHeight/2 (capped at 60)
+    await renderHook(() => useStyles(0.2, { menuHeight: 200, startScale: 0.2 }))
     const radiusWorklet = worklets[0]
     const menuWorklet = worklets[1]
     const style = menuWorklet()
     const radius = radiusWorklet()
 
-    expect(radius.borderRadius).toBeUndefined()
-    expect(radius.borderTopLeftRadius).toBeCloseTo(42)
-    expect(radius.borderTopRightRadius).toBeCloseTo(28)
-    expect(radius.borderBottomRightRadius).toBeCloseTo(42)
-    expect(radius.borderBottomLeftRadius).toBeCloseTo(28)
+    expect(radius.borderTopLeftRadius).toBeCloseTo(60)
+    expect(radius.borderTopRightRadius).toBeCloseTo(60)
+    expect(radius.borderBottomRightRadius).toBeCloseTo(60)
+    expect(radius.borderBottomLeftRadius).toBeCloseTo(60)
     // wobble at s=1 is sin(2π)=0
     expect(style.transform?.[3]).toEqual({ scaleX: 1 })
     expect(style.transform?.[4]).toEqual({ scaleY: 1 })
   })
 
-  test('applies cross-axis wobble mid-entrance (anti-phase, no new shared values)', async () => {
-    // scale 0.84 => s=0.2, wobble=sin(0.4π)
-    await renderHook(() => useStyles(0.84))
+  test('applies gooey alternating corner bulge mid-entrance', async () => {
+    // scale 0.84, startScale 0.2 => s=0.2
+    await renderHook(() => useStyles(0.84, { menuHeight: 200, startScale: 0.2 }))
     const radiusWorklet = worklets[0]
     const menuWorklet = worklets[1]
     const style = menuWorklet()
     const radius = radiusWorklet()
     const s = (1 - 0.84) / (1 - 0.2)
     const wobble = Math.sin(s * Math.PI * 2)
+    const circle = 60
+    const base = 22 + (circle - 22) * s
+    const bulge = Math.sin(s * Math.PI) * s
 
-    expect(radius.borderTopLeftRadius).toBeCloseTo(22 + 20 * s)
-    expect(radius.borderTopRightRadius).toBeCloseTo(22 + 6 * s)
-    expect(radius.borderBottomRightRadius).toBeCloseTo(22 + 20 * s)
-    expect(radius.borderBottomLeftRadius).toBeCloseTo(22 + 6 * s)
+    expect(radius.borderTopLeftRadius).toBeCloseTo(base + 20 * bulge)
+    expect(radius.borderTopRightRadius).toBeCloseTo(base + 6 * bulge)
+    expect(radius.borderBottomRightRadius).toBeCloseTo(base + 20 * bulge)
+    expect(radius.borderBottomLeftRadius).toBeCloseTo(base + 6 * bulge)
     expect((style.transform?.[3] as { scaleX: number }).scaleX).toBeCloseTo(1 + 0.04 * wobble)
     expect((style.transform?.[4] as { scaleY: number }).scaleY).toBeCloseTo(1 - 0.04 * wobble)
+  })
+
+  test('crossfades content in late in the unfold (one-surface morph)', async () => {
+    // start (s=1, button state) -> content hidden
+    await renderHook(() => useStyles(0.2, { menuHeight: 200, startScale: 0.2 }))
+    const contentStart = worklets[2]()
+    expect(contentStart.opacity).toBe(0)
+
+    worklets.length = 0
+    // settled (s=0) -> content fully visible
+    await renderHook(() => useStyles(1, { menuHeight: 200, startScale: 0.2 }))
+    const contentEnd = worklets[2]()
+    expect(contentEnd.opacity).toBe(1)
   })
 })

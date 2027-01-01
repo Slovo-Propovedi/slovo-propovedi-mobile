@@ -34,7 +34,7 @@
 | `menuConstants.ts` | Константы: радиус 22, стартовый масштаб 0.2, затемнение 0.25, тайминги входа/выхода и touch glow (размер 120, fade 100/150), кэпы rubber-band (контейнер 10 px, контент 30 px), settle-пружина (`damping: 24, stiffness: 380`), лимит 3 плитки |
 | `anchoredDropdownStyles.ts`, `anchorRect.ts` | Стили хрома портала и тип `AnchorRect` |
 
-Публичный API слайса (`index.ts`): `AnchoredDropdown`, `MenuDropdown`, `computeMenuPosition`, `MENU_CORNER_RADIUS`, `useMenuAnimations`, `useMenuPresence` и типы `AnchorRect`, `MenuItem`, `MenuDropdownModel`, `MenuPrimaryAction`.
+Публичный API слайса (`index.ts`): `AnchoredDropdown`, `MenuDropdown`, `MenuGlassBody`, `MenuTouchGlow`, `computeMenuPosition`, `getMenuViewport`, `useMenuAnimations`, `useMenuPresence`, `useMenuTriggerFade` и типы `AnchorRect`, `MenuItem`, `MenuDropdownModel`, `MenuPrimaryAction`.
 
 ## Модель данных
 

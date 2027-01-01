@@ -49,9 +49,9 @@ export const MenuDropdown = ({
       visible={visible}
       anchorRef={anchorRef}
       placement={placement}
+      menuStyle={styles.menu}
       gridItemCount={gridItemCount}
       returnFocusRef={returnFocusRef}
-      menuStyle={[styles.menu, { backgroundColor: currentTheme.surface }]}
     >
       <MenuDropdownContent
         items={items}

@@ -1,11 +1,13 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { type RefObject } from 'react'
-import { type ColorValue, View, type ViewInstance } from 'react-native'
+import { type ColorValue, type ViewInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { PLAYLIST_DOTS_ICON_SIZE } from 'entities/track-list'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { IconButton } from 'shared/ui/icon-button'
+import { useMenuTriggerFade } from 'shared/ui/menu'
 import { resolveColor, useTheme } from 'shared/ui/theme'
 import { headerMenuButtonStyles } from './styles'
 
@@ -18,15 +20,17 @@ import { headerMenuButtonStyles } from './styles'
  * @param props.buttonRef - Ref to the wrapper view used as the dropdown anchor.
  * @param props.dpadFocus - TV: sheet-chain focus routes and registration ref.
  * @param props.iconColor - Icon tint; defaults to the themed row-menu token.
+ * @param props.isOpen - Whether the menu is open (drives trigger fade animation).
  * @param props.menuButtonRef - TV: the actual button view for focus return.
- * @param props.onPress - Opens the menu.
  * @param props.onboardingTargetId - Optional onboarding target id for the trigger.
+ * @param props.onPress - Opens the menu.
  */
 export const PlaylistHeaderMenuButton = ({
   accessibilityLabel,
   buttonRef,
   dpadFocus,
   iconColor,
+  isOpen = false,
   menuButtonRef,
   onboardingTargetId,
   onPress,
@@ -35,6 +39,8 @@ export const PlaylistHeaderMenuButton = ({
   buttonRef: RefObject<null | ViewInstance>
   dpadFocus?: DpadFocusTarget
   iconColor?: ColorValue
+  /** Fades the trigger while its menu is open (iOS-style morph origin). */
+  isOpen?: boolean
   menuButtonRef?: RefObject<null | ViewInstance>
   onboardingTargetId?: string
   onPress: () => void
@@ -42,10 +48,11 @@ export const PlaylistHeaderMenuButton = ({
   const { currentTheme } = useTheme()
   const { ref: focusRef, ...focusProps } = dpadFocus ?? {}
   const setMenuButtonRef = useMergedRef<ViewInstance>(menuButtonRef ?? null, focusRef ?? null)
+  const fadeStyle = useMenuTriggerFade(isOpen)
 
   return (
     <OnboardingTarget id={onboardingTargetId}>
-      <View ref={buttonRef} collapsable={false}>
+      <Animated.View ref={buttonRef} style={fadeStyle} collapsable={false}>
         <IconButton
           {...focusProps}
           onPress={onPress}
@@ -61,7 +68,7 @@ export const PlaylistHeaderMenuButton = ({
             />
           }
         />
-      </View>
+      </Animated.View>
     </OnboardingTarget>
   )
 }

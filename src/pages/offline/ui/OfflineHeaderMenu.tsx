@@ -1,13 +1,14 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useCallback, useRef, useState } from 'react'
-import { StyleSheet, View, type ViewInstance } from 'react-native'
+import { StyleSheet, type ViewInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { activeCacheUrlAtom, cacheQueueAtom, clearAudioCacheAction } from 'entities/offline-cache'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { ErrorDialog, useErrorDialog } from 'shared/ui/error-dialog'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect, MenuDropdown } from 'shared/ui/menu'
+import { type AnchorRect, MenuDropdown, useMenuTriggerFade } from 'shared/ui/menu'
 import { useTheme } from 'shared/ui/theme'
 import { buildOfflineHeaderMenuGroups } from '../lib/buildOfflineHeaderMenuGroups'
 
@@ -68,9 +69,11 @@ export const OfflineHeaderMenu = ({
       })
   }
 
+  const fadeStyle = useMenuTriggerFade(menuVisible)
+
   return (
     <OnboardingTarget id={onboardingTargetId}>
-      <View ref={buttonRef} collapsable={false}>
+      <Animated.View ref={buttonRef} style={fadeStyle} collapsable={false}>
         <IconButton
           style={styles.button}
           onPress={handleOpenMenu}
@@ -83,7 +86,7 @@ export const OfflineHeaderMenu = ({
             />
           }
         />
-      </View>
+      </Animated.View>
 
       <MenuDropdown
         anchor={menuAnchor}

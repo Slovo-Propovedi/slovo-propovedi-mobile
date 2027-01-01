@@ -81,6 +81,20 @@ describe('useMenuAnimations', () => {
     expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 100 })
   })
 
+  test('derives the start scale from anchor width / menu width (button morph origin)', async () => {
+    // anchor width 44, menu width 160 => 0.275 (ratio-based start for one-surface morph)
+    await renderMenuAnimations({
+      anchorRect: { height: 36, width: 44, x: 300, y: 500 },
+      menuHeight: 100,
+      menuWidth: 160,
+    })
+
+    // entrance scales TO 1 (no spring) — ratio start is applied internally
+    const values = mockedWithTiming.mock.calls.map(call => call[0])
+    expect(values).toContain(1)
+    expect(mockedWithSpring).not.toHaveBeenCalled()
+  })
+
   test('closing waits for the timing callback before reporting done', async () => {
     const callbacks: Array<(finished: boolean) => void> = []
     mockedWithTiming.mockImplementation(

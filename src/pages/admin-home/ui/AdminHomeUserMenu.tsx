@@ -3,10 +3,11 @@ import { useAction } from '@reatom/npm-react'
 import { useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { Text, View, type ViewInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { signOut } from 'entities/auth'
 import { type APITypes } from 'shared/api'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect, MenuDropdown, type MenuItem } from 'shared/ui/menu'
+import { type AnchorRect, MenuDropdown, type MenuItem, useMenuTriggerFade } from 'shared/ui/menu'
 import { useTheme } from 'shared/ui/theme'
 import { styles } from './styles'
 
@@ -40,15 +41,17 @@ export const AdminHomeUserMenu = ({ user }: { user: APITypes.UserResponse | null
     })
   }, [])
 
+  const fadeStyle = useMenuTriggerFade(menuVisible)
+
   return (
     <View style={styles.userMenu}>
-      <View ref={buttonRef} collapsable={false}>
+      <Animated.View ref={buttonRef} style={fadeStyle} collapsable={false}>
         <IconButton
           onPress={handleOpenMenu}
           accessibilityLabel='Меню пользователя'
           Icon={<Ionicons size={ICON_SIZE} name='person-outline' color={currentTheme.text} />}
         />
-      </View>
+      </Animated.View>
       {user !== null && (
         <Text style={[styles.userCaption, { color: currentTheme.textMuted }]}>{user.name}</Text>
       )}

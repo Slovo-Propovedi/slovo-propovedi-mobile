@@ -1,6 +1,7 @@
 import { Entypo } from '@expo/vector-icons'
 import { useCallback, useRef, useState } from 'react'
 import { View, type ViewInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -9,7 +10,7 @@ import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { SermonShareModal } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect } from 'shared/ui/menu'
+import { type AnchorRect, useMenuTriggerFade } from 'shared/ui/menu'
 import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenu } from '../PlayerMenu/PlayerMenu'
@@ -18,9 +19,7 @@ import { usePlaylistRemoval } from './usePlaylistRemoval'
 
 const MENU_LABEL = 'Меню плеера'
 
-// The ⋮ anchor of the player menu in the actions row (next to repeat and the
-// playlist toggle), with the popover menu mounted right under the trigger.
-// Dialogs live here too, so they outlive the menu unmount.
+// The ⋮ anchor of the player menu in the actions row; dialogs live here to outlive the menu.
 export const PlayerMenuAnchor = ({
   audio,
   dpadFocus,
@@ -73,33 +72,35 @@ export const PlayerMenuAnchor = ({
     setShowMenu(true)
   }
 
-  const handleShare = () => setShareVisible(true)
+  const fadeStyle = useMenuTriggerFade(showMenu)
 
   return (
     <View style={styles.menuContainer}>
       <OnboardingTarget id={onboardingTargetId}>
-        <IconButton
-          ref={setMenuButtonRef}
-          {...focusProps}
-          onPress={handleOpenMenu}
-          style={styles.menuButton}
-          accessibilityLabel={MENU_LABEL}
-          Icon={
-            <PlayerControlChip visible={showMenu}>
-              <Entypo style={styles.menuIcon} name='dots-three-horizontal' />
-            </PlayerControlChip>
-          }
-        />
+        <Animated.View style={fadeStyle}>
+          <IconButton
+            ref={setMenuButtonRef}
+            {...focusProps}
+            onPress={handleOpenMenu}
+            style={styles.menuButton}
+            accessibilityLabel={MENU_LABEL}
+            Icon={
+              <PlayerControlChip visible={showMenu}>
+                <Entypo style={styles.menuIcon} name='dots-three-horizontal' />
+              </PlayerControlChip>
+            }
+          />
+        </Animated.View>
       </OnboardingTarget>
       <PlayerMenu
         visible={showMenu}
         isCached={isCached}
         anchor={menuAnchor}
-        onShare={handleShare}
         visualState={visualState}
         onToggleCache={onToggleCache}
         onShowDetails={onShowDetails}
         onClose={() => setShowMenu(false)}
+        onShare={() => setShareVisible(true)}
         onOpenSoundSettings={onOpenSoundSettings}
         onRequestRemoveFromPlaylist={requestRemove}
         canRemoveFromPlaylist={canRemoveFromPlaylist}

@@ -1,7 +1,9 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { forwardRef } from 'react'
 import { type FocusEvent, type ViewInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { IconButton } from 'shared/ui/icon-button'
+import { useMenuTriggerFade } from 'shared/ui/menu'
 import { type ThemeColors } from 'shared/ui/theme'
 import { PLAYLIST_DOTS_ICON_SIZE } from './playlistVariantStyles'
 import { createTracksListStyles } from './styles'
@@ -61,25 +63,28 @@ export const TracksListMenuTrigger = forwardRef<
     // itself stays flat (no fill), so the dots are the only open-state cue.
     const color = isMenuOpen ? theme.primary : closedColor
     const size = isPlaylist ? PLAYLIST_DOTS_ICON_SIZE : DEFAULT_DOTS_ICON_SIZE
+    const fadeStyle = useMenuTriggerFade(isMenuOpen)
 
     return (
-      <IconButton
-        ref={ref}
-        onPress={onPress}
-        tabIndex={tabIndex}
-        focusable={focusable}
-        nextFocusUp={nextFocusUp}
-        style={styles.dotsButton}
-        nextFocusDown={nextFocusDown}
-        nextFocusLeft={nextFocusLeft}
-        nextFocusRight={nextFocusRight}
-        accessibilityLabel='Меню трека'
-        Icon={<MaterialCommunityIcons size={size} color={color} name='dots-horizontal' />}
-        onFocus={event => {
-          if (stopFocusPropagation) event?.stopPropagation?.()
-          onFocus?.(event)
-        }}
-      />
+      <Animated.View style={fadeStyle}>
+        <IconButton
+          ref={ref}
+          onPress={onPress}
+          tabIndex={tabIndex}
+          focusable={focusable}
+          nextFocusUp={nextFocusUp}
+          style={styles.dotsButton}
+          nextFocusDown={nextFocusDown}
+          nextFocusLeft={nextFocusLeft}
+          nextFocusRight={nextFocusRight}
+          accessibilityLabel='Меню трека'
+          Icon={<MaterialCommunityIcons size={size} color={color} name='dots-horizontal' />}
+          onFocus={event => {
+            if (stopFocusPropagation) event?.stopPropagation?.()
+            onFocus?.(event)
+          }}
+        />
+      </Animated.View>
     )
   },
 )

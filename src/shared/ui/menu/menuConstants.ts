@@ -3,7 +3,10 @@
 export const MENU_CORNER_RADIUS = 22
 
 // Entrance starts scaled down around the anchor; exit collapses back to it.
+// Fallback when anchor/menu width is unknown (ratio = anchorWidth/menuWidth).
 export const MENU_ENTRANCE_START_SCALE = 0.2
+export const MENU_ENTRANCE_START_SCALE_MIN = 0.15
+export const MENU_ENTRANCE_START_SCALE_MAX = 0.9
 export const MENU_DIM_OPACITY = 0.25
 // Opacity fades fast so the menu is visible while the scale is still growing.
 export const MENU_OPEN_FADE_MS = 100

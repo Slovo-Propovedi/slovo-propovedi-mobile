@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { type ColorValue, StyleSheet, View, type ViewInstance } from 'react-native'
+import { type ColorValue, StyleSheet, type ViewInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { authStatusAtom, authUserAtom, signOut, useAdminEntry } from 'entities/auth'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect, MenuDropdown, type MenuItem } from 'shared/ui/menu'
+import { type AnchorRect, MenuDropdown, type MenuItem, useMenuTriggerFade } from 'shared/ui/menu'
 import { resolveColor, useTheme } from 'shared/ui/theme'
 
 const ICON_SIZE = 24
@@ -54,9 +55,11 @@ export const SettingsHeaderMenu = ({ tintColor }: { tintColor?: ColorValue }) =>
     })
   }, [])
 
+  const fadeStyle = useMenuTriggerFade(menuVisible)
+
   return (
     <>
-      <View ref={buttonRef} collapsable={false}>
+      <Animated.View ref={buttonRef} style={fadeStyle} collapsable={false}>
         <IconButton
           style={styles.button}
           onPress={handleOpenMenu}
@@ -69,7 +72,7 @@ export const SettingsHeaderMenu = ({ tintColor }: { tintColor?: ColorValue }) =>
             />
           }
         />
-      </View>
+      </Animated.View>
 
       <MenuDropdown
         items={items}

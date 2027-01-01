@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef } from 'react'
 import { Easing, useSharedValue, withTiming } from 'react-native-reanimated'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { type AnchorRect } from './anchorRect'
+import { clampMenuStartScale } from './computeMenuEntrance'
 import { type MenuPosition } from './computeMenuPosition'
 import {
   MENU_DIM_FADE_MS,
   MENU_DIM_OPACITY,
   MENU_ENTRANCE_START_SCALE,
+  MENU_ENTRANCE_START_SCALE_MAX,
+  MENU_ENTRANCE_START_SCALE_MIN,
   MENU_OPEN_FADE_MS,
   MENU_OPEN_SCALE_MS,
 } from './menuConstants'
@@ -17,20 +20,18 @@ import { useMenuPanGesture } from './useMenuPanGesture'
 import { useMenuPivot } from './useMenuPivot'
 
 /**
- * Reanimated model of one dropdown menu surface: entrance scale/opacity/dim,
- * exit collapse toward the anchor, and the pinned rubber-band vertical drag.
- * Animations are skipped on TV (values rest at full scale/opacity, close is
- * synchronous). The drag only exists while the menu fits without scrolling.
- * @param params - Anchor, placement, viewport and open phase.
- * @param params.anchorRect - Anchor rect in viewport-corrected coordinates.
- * @param params.gap - Margin kept from the window edges.
- * @param params.visible - Visibility prop; an open transition starts the entrance.
- * @param params.menuHeight - Measured menu height in px (0 until laid out).
- * @param params.menuWidth - Measured menu width in px (0 until laid out).
- * @param params.position - Computed top/right placement, null without an anchor.
- * @param params.viewportHeight - Layout viewport height in px.
- * @param params.viewportWidth - Layout viewport width in px.
- * @returns Animated styles, the pan gesture and the close starter.
+ * Reanimated model of one dropdown menu surface: entrance (button->bubble morph),
+ * exit collapse, and pinned rubber-band drag. TV skips animations.
+ * @param params - Anchor/placement/viewport/open phase.
+ * @param params.anchorRect - Trigger anchor rect in window coordinates.
+ * @param params.gap - Gap between anchor and menu (kept for API symmetry).
+ * @param params.menuHeight - Measured menu height in px.
+ * @param params.menuWidth - Measured menu width in px.
+ * @param params.position - Computed menu placement (right/top).
+ * @param params.viewportHeight - Window height in px.
+ * @param params.viewportWidth - Window width in px.
+ * @param params.visible - Whether the menu is mounted/visible.
+ * @returns Animated styles, pan gesture and close starter.
  */
 export const useMenuAnimations = ({
   anchorRect,
@@ -52,13 +53,12 @@ export const useMenuAnimations = ({
   visible: boolean
 }) => {
   const isTV = isTVPlatform()
+  const startScale = useSharedValue(MENU_ENTRANCE_START_SCALE)
   const scale = useSharedValue(isTV ? 1 : MENU_ENTRANCE_START_SCALE)
   const opacity = useSharedValue(isTV ? 1 : 0)
   const dimOpacity = useSharedValue(isTV ? MENU_DIM_OPACITY : 0)
   const drag = useMenuDragValues()
   const hasOpened = useRef(false)
-  // Pivot delta (anchor center - menu center) keeps the scaling menu visually
-  // pinned to the anchor while `scale` runs from 0.2 to 1.
   const { pivotX, pivotY } = useMenuPivot({
     anchorRect,
     menuHeight,
@@ -70,13 +70,20 @@ export const useMenuAnimations = ({
   useEffect(() => {
     if (isTV || !visible || menuHeight <= 0 || hasOpened.current) return
     hasOpened.current = true
-    scale.value = withTiming(1, {
-      duration: MENU_OPEN_SCALE_MS,
-      easing: Easing.out(Easing.cubic),
-    })
+    // Morph origin = trigger button: start width matches anchor width.
+    const next = clampMenuStartScale(
+      anchorRect?.width ?? 0,
+      menuWidth,
+      MENU_ENTRANCE_START_SCALE,
+      MENU_ENTRANCE_START_SCALE_MIN,
+      MENU_ENTRANCE_START_SCALE_MAX,
+    )
+    startScale.value = next
+    scale.value = next
+    scale.value = withTiming(1, { duration: MENU_OPEN_SCALE_MS, easing: Easing.out(Easing.cubic) })
     opacity.value = withTiming(1, { duration: MENU_OPEN_FADE_MS })
     dimOpacity.value = withTiming(MENU_DIM_OPACITY, { duration: MENU_DIM_FADE_MS })
-  }, [dimOpacity, isTV, menuHeight, opacity, scale, visible])
+  }, [anchorRect, dimOpacity, isTV, menuHeight, menuWidth, opacity, scale, startScale, visible])
 
   const startClose = useCallback(
     (done: () => void) => {
@@ -86,9 +93,9 @@ export const useMenuAnimations = ({
       }
       // Re-arms the entrance for a later reopen.
       hasOpened.current = false
-      runMenuClose({ dimOpacity, drag, opacity, scale }, done)
+      runMenuClose({ dimOpacity, drag, opacity, scale, startScale }, done)
     },
-    [dimOpacity, drag, isTV, opacity, scale],
+    [dimOpacity, drag, isTV, opacity, scale, startScale],
   )
 
   const {
@@ -100,10 +107,12 @@ export const useMenuAnimations = ({
   } = useMenuAnimatedStyles({
     dimOpacity,
     drag,
+    menuHeight,
     opacity,
     pivotX,
     pivotY,
     scale,
+    startScale,
   })
   const panGesture = useMenuPanGesture({ drag, gap, isTV, menuHeight, viewportHeight })
 

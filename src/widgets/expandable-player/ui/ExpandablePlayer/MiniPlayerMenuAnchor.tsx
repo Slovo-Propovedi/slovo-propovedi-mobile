@@ -2,13 +2,14 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useAction, useAtom, useCtx } from '@reatom/npm-react'
 import { useRef, useState } from 'react'
 import { type ViewInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { openPlayerSheetAction } from 'entities/player'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { SermonShareModal } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
-import { AnchoredDropdown, type AnchorRect } from 'shared/ui/menu'
+import { AnchoredDropdown, type AnchorRect, useMenuTriggerFade } from 'shared/ui/menu'
 import { resetQueuePagerToQueue } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
@@ -22,10 +23,8 @@ import { type createWideMiniStyles, MINI_WIDE_ICON_SIZE } from './miniWideStyles
 const MENU_LABEL = 'Меню плеера'
 
 /**
- * ⋯ of the wide mini pill: measures itself, opens the anchored `PlayerMenu`
- * portal, and routes «Подробнее»/«Настройки звука» through the expand-then-show
- * path (the sheets live inside the fullscreen player, so the sheet must be open
- * before the atom flips).
+ * ⋯ of the wide mini pill: measures itself, opens the anchored `PlayerMenu` portal, and routes
+ * «Подробнее»/«Настройки звука» through expand-then-show (the sheet must be open first).
  * @param root0 - Anchor props.
  * @param root0.audio - Current sermon fed to the menu actions.
  * @param root0.dpadFocus - Native D-pad gate props of the trigger.
@@ -78,23 +77,27 @@ export const MiniPlayerMenuAnchor = ({
     void openPlayerSheet().then(() => setShowSoundSettings(true))
   }
 
+  const fadeStyle = useMenuTriggerFade(isMenuOpen)
+
   return (
     <>
-      <IconButton
-        ref={setMenuButtonRef}
-        {...focusProps}
-        onPress={handleOpenMenu}
-        style={styles.iconButton}
-        hitSlop={MINI_PLAY_HIT_SLOP}
-        accessibilityLabel={MENU_LABEL}
-        Icon={
-          <MaterialCommunityIcons
-            style={styles.icon}
-            name='dots-horizontal'
-            size={MINI_WIDE_ICON_SIZE}
-          />
-        }
-      />
+      <Animated.View style={fadeStyle}>
+        <IconButton
+          ref={setMenuButtonRef}
+          {...focusProps}
+          onPress={handleOpenMenu}
+          style={styles.iconButton}
+          hitSlop={MINI_PLAY_HIT_SLOP}
+          accessibilityLabel={MENU_LABEL}
+          Icon={
+            <MaterialCommunityIcons
+              style={styles.icon}
+              name='dots-horizontal'
+              size={MINI_WIDE_ICON_SIZE}
+            />
+          }
+        />
+      </Animated.View>
       <AnchoredDropdown
         anchor={anchor}
         placement='above'

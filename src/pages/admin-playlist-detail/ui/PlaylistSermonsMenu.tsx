@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useCallback, useRef, useState } from 'react'
-import { View, type ViewInstance } from 'react-native'
+import { type ViewInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { type APITypes } from 'shared/api'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect, MenuDropdown } from 'shared/ui/menu'
+import { type AnchorRect, MenuDropdown, useMenuTriggerFade } from 'shared/ui/menu'
 import { useTheme } from 'shared/ui/theme'
 import { useSetArtworkFromPlaylist } from '../lib/useSetArtworkFromPlaylist'
 
@@ -42,9 +43,11 @@ export const PlaylistSermonsMenu = ({
     })
   }, [])
 
+  const fadeStyle = useMenuTriggerFade(isMenuVisible)
+
   return (
     <>
-      <View ref={buttonRef} collapsable={false}>
+      <Animated.View ref={buttonRef} style={fadeStyle} collapsable={false}>
         <IconButton
           onPress={handleOpenMenu}
           accessibilityLabel={MENU_BUTTON_LABEL}
@@ -56,7 +59,7 @@ export const PlaylistSermonsMenu = ({
             />
           }
         />
-      </View>
+      </Animated.View>
       <MenuDropdown
         anchor={anchor}
         anchorRef={buttonRef}
