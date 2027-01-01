@@ -37,6 +37,12 @@ const renderGrid = async (props?: { renderPrimaryAction?: (tile: ReactElement) =
   )
 
 describe('<MenuPrimaryGrid>', () => {
+  test('enables Android hyphenation on tile labels so long labels break cleanly', async () => {
+    await renderGrid()
+
+    expect(screen.getByText(BARE_LABEL).props.android_hyphenationFrequency).toBe('normal')
+  })
+
   test('gives wrapped and bare tiles the same flex cell and a non-flex tile', async () => {
     await renderGrid({ renderPrimaryAction: tile => <View>{tile}</View> })
 

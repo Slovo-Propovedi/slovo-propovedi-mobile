@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native'
+import { MENU_MAX_WIDTH } from 'shared/ui/menu'
 import { COLORS, FONT_SIZES, INDENTS } from 'shared/ui/theme'
 
 const ICON_SIZE = 24
@@ -35,6 +36,8 @@ export const styles = StyleSheet.create({
     width: ICON_SIZE,
   },
   menuContainer: {
+    // Same width cap as the kernel dropdown: long labels wrap at 320.
+    maxWidth: MENU_MAX_WIDTH,
     minWidth: 180,
     // Clips content (and the touch glow) to the animated corner radius; the
     // radius itself is applied by the animated style (droplet/jelly morph).

@@ -1,7 +1,7 @@
 export { AnchoredDropdown } from './AnchoredDropdown'
 export { type AnchorRect, measureAnchorRect } from './anchorRect'
 export { computeMenuPosition } from './computeMenuPosition'
-export { MENU_FOCUS_RING_INSET } from './menuConstants'
+export { MENU_FOCUS_RING_INSET, MENU_MAX_WIDTH } from './menuConstants'
 export { MenuDropdown } from './MenuDropdown'
 export { MenuGlassBody } from './MenuGlassBody'
 export { MenuGroupDivider } from './MenuGroupDivider'

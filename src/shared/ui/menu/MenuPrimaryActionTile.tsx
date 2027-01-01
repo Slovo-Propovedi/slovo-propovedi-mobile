@@ -48,7 +48,13 @@ export const MenuPrimaryActionTile = ({
     ) : (
       <Ionicons size={ICON_SIZE} name={action.icon} color={theme.text} style={styles.icon} />
     )}
-    <Text style={[styles.label, { color: theme.text }]}>{action.label}</Text>
+    <Text
+      // Android-only hyphenation: long tile labels break like Apple Music.
+      android_hyphenationFrequency='normal'
+      style={[styles.label, { color: theme.text }]}
+    >
+      {action.label}
+    </Text>
   </PressableButton>
 )
 

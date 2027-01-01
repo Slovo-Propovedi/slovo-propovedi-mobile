@@ -4,6 +4,10 @@ import { Easing } from 'react-native-reanimated'
 // ~28 step (16 jumps straight to round), so the menu kernel owns its value.
 export const MENU_CORNER_RADIUS = 28
 
+// Apple Music-style width cap: menus stop growing past this width so long
+// labels wrap inside the surface instead of widening it without bound.
+export const MENU_MAX_WIDTH = 320
+
 // Entrance starts scaled down around the anchor; exit collapses back to it.
 // Fallback when anchor/menu width is unknown (ratio = anchorWidth/menuWidth).
 export const MENU_ENTRANCE_START_SCALE = 0.2

@@ -390,6 +390,18 @@ describe('<PlayerMenu> anchored variant', () => {
 
     expect(getByText(SHARE_LABEL)).toBeTruthy()
   })
+
+  test('caps the painted menu width so long labels wrap', async () => {
+    const { container } = await renderAnchoredMenu()
+
+    const painted = container.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+      { includeSelf: true },
+    )
+
+    expect(painted).toHaveLength(1)
+    expect(painted[0]).toHaveStyle({ maxWidth: 320 })
+  })
 })
 
 describe('<PlayerMenu> focus ring on web', () => {

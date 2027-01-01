@@ -7,6 +7,7 @@ import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { spyOnMeasureInWindow } from '../../mocks/measure'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { AnchoredDropdown } from './AnchoredDropdown'
+import { MENU_MAX_WIDTH } from './menuConstants'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
 const CONTENT_TEST_ID = 'anchored-dropdown-content'
@@ -162,6 +163,12 @@ describe('<AnchoredDropdown>', () => {
     await renderMenu()
 
     expect(getMenuStyle()).toMatchObject({ maxHeight: WINDOW_HEIGHT - 2 * 4 })
+  })
+
+  test('caps the menu width at the shared kernel maximum', async () => {
+    await renderMenu()
+
+    expect(getMenuStyle()).toMatchObject({ maxWidth: MENU_MAX_WIDTH })
   })
 
   test('clamps menu right so it stays inside the window on the left edge', async () => {

@@ -1,5 +1,6 @@
 import { StyleSheet, type ViewStyle } from 'react-native'
 import { type MenuPosition } from './computeMenuPosition'
+import { MENU_MAX_WIDTH } from './menuConstants'
 
 export const anchoredDropdownStyles = StyleSheet.create({
   backdrop: { flex: 1 },
@@ -34,6 +35,8 @@ export const getAnchoredSurfaceStyle = ({
   position: MenuPosition
 }): ViewStyle => ({
   maxHeight,
+  // Kernel-wide width cap: every anchored menu wraps long labels at this width.
+  maxWidth: MENU_MAX_WIDTH,
   opacity: isMeasured ? 1 : 0,
   overflow: 'hidden',
   pointerEvents: isOpen && isMeasured ? 'auto' : 'none',

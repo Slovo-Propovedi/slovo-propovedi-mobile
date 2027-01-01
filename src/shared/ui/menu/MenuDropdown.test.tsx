@@ -5,6 +5,7 @@ import { type TestInstance } from 'test-renderer'
 import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { MENU_MAX_WIDTH } from './menuConstants'
 import { MenuDropdown } from './MenuDropdown'
 import { type MenuItem } from './menuTypes'
 
@@ -125,6 +126,14 @@ describe('<MenuDropdown>', () => {
     await measureMenu(container)
 
     expect(getMenuStyle(container)).toMatchObject({ borderRadius: 28 })
+  })
+
+  test('caps the menu width so long labels wrap instead of widening the surface', async () => {
+    const { container } = await renderMenu()
+
+    await measureMenu(container)
+
+    expect(getMenuStyle(container)).toMatchObject({ maxWidth: MENU_MAX_WIDTH })
   })
 
   test('placement below opens the menu under the anchor', async () => {
