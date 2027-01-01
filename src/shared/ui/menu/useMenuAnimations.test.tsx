@@ -1,5 +1,6 @@
 import { act, renderHook as renderHookBase } from '@testing-library/react-native'
 import { Platform } from 'react-native'
+import * as Reanimated from 'react-native-reanimated'
 import { Easing, withSpring, withTiming } from 'react-native-reanimated'
 import { useMenuAnimations } from './useMenuAnimations'
 
@@ -25,6 +26,39 @@ const renderMenuAnimations = async (initialProps: Partial<MenuAnimationParams> =
     (props: Partial<MenuAnimationParams>) => useMenuAnimations({ ...baseParams, ...props }),
     { initialProps },
   )
+
+interface TrackedSharedValue {
+  value: number
+  writes: number[]
+}
+
+// Records every assignment to a shared value so the instant-opacity choreography
+// (write 0.5, then start the timing) is observable in tests.
+const trackSharedValues = () => {
+  const tracked: TrackedSharedValue[] = []
+
+  jest.spyOn(Reanimated, 'useSharedValue').mockImplementation(((init: number) => {
+    const writes = [init]
+    let current = init
+    const record = (next: number) => {
+      writes.push(next)
+      current = next
+    }
+    const mutable = { get: () => current, set: record, writes }
+    Object.defineProperty(mutable, 'value', {
+      configurable: true,
+      enumerable: true,
+      get: () => current,
+      set: record,
+    })
+    const shared = mutable as unknown as TrackedSharedValue
+    tracked.push(shared)
+
+    return shared
+  }) as unknown as typeof Reanimated.useSharedValue)
+
+  return tracked
+}
 
 describe('useMenuAnimations', () => {
   beforeEach(() => {
@@ -64,6 +98,22 @@ describe('useMenuAnimations', () => {
 
       expect(done).toHaveBeenCalledTimes(1)
     })
+
+    test('lands at full opacity immediately and never dips to 0.5', async () => {
+      const sharedValues = trackSharedValues()
+      const { result } = await renderMenuAnimations()
+
+      expect(sharedValues.some(shared => shared.writes.includes(0.5))).toBe(false)
+      expect(result.current.menuAnimatedStyle).toMatchObject({ opacity: 1 })
+
+      const done = jest.fn()
+      await act(async () => {
+        result.current.startClose(done)
+      })
+
+      expect(done).toHaveBeenCalledTimes(1)
+      expect(sharedValues.some(shared => shared.writes.includes(0.5))).toBe(false)
+    })
   })
 
   test('starts the entrance only once the menu is measured', async () => {
@@ -78,7 +128,21 @@ describe('useMenuAnimations', () => {
       duration: 220,
       easing: Easing.out(Easing.cubic),
     })
-    expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 100 })
+    expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 30 })
+  })
+
+  test('pops in as a semi-transparent circle at the button, then snaps opaque in the first 5%', async () => {
+    const sharedValues = trackSharedValues()
+    const { rerender } = await renderMenuAnimations({ menuHeight: 0, menuWidth: 0 })
+    mockedWithTiming.mockClear()
+
+    await rerender({ menuHeight: 100, menuWidth: 160 })
+
+    // Opacity is set to 0.5 immediately (no fade from 0) and the 30ms ramp starts from it.
+    const opacity = sharedValues.find(shared => shared.writes.includes(0.5))
+    expect(opacity?.writes).toEqual([0, 0.5, 1])
+    expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 30 })
+    expect(mockedWithTiming).not.toHaveBeenCalledWith(1, { duration: 100 })
   })
 
   test('drives the corner morph on its own slower timeline than the scale', async () => {
@@ -111,6 +175,21 @@ describe('useMenuAnimations', () => {
     expect(mockedWithSpring).not.toHaveBeenCalled()
   })
 
+  test('holds opacity through the shrink, then fades the bubble to 0.4 in the last 15%', async () => {
+    const withDelaySpy = jest.spyOn(Reanimated, 'withDelay')
+    const { result } = await renderMenuAnimations()
+    mockedWithTiming.mockClear()
+    withDelaySpy.mockClear()
+
+    await act(async () => {
+      result.current.startClose(jest.fn())
+    })
+
+    expect(mockedWithTiming).toHaveBeenCalledWith(0.275, expect.objectContaining({ duration: 220 }))
+    expect(withDelaySpy).toHaveBeenCalledWith(187, 0.4)
+    expect(mockedWithTiming).toHaveBeenCalledWith(0.4, { duration: 33 }, expect.any(Function))
+  })
+
   test('closing waits for the timing callback before reporting done', async () => {
     const callbacks: Array<(finished: boolean) => void> = []
     mockedWithTiming.mockImplementation(
@@ -128,11 +207,7 @@ describe('useMenuAnimations', () => {
     })
 
     expect(done).not.toHaveBeenCalled()
-    expect(mockedWithTiming).toHaveBeenCalledWith(
-      0,
-      expect.objectContaining({ duration: 220 }),
-      expect.any(Function),
-    )
+    expect(mockedWithTiming).toHaveBeenCalledWith(0.4, { duration: 33 }, expect.any(Function))
 
     await act(async () => {
       callbacks.forEach(callback => callback(false))

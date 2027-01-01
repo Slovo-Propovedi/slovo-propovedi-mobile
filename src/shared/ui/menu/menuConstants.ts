@@ -10,13 +10,28 @@ export const MENU_ENTRANCE_START_SCALE = 0.2
 export const MENU_ENTRANCE_START_SCALE_MIN = 0.15
 export const MENU_ENTRANCE_START_SCALE_MAX = 0.9
 export const MENU_DIM_OPACITY = 0.25
-// Opacity fades fast so the menu is visible while the scale is still growing.
-export const MENU_OPEN_FADE_MS = 100
+// Entrance choreography: the bubble appears AT the button as a semi-transparent
+// circle (instant 0.5, no fade from 0), snaps opaque within the first ~5% of the
+// timeline, and the remaining ~95% is the visible opaque growth.
+export const MENU_OPEN_INITIAL_OPACITY = 0.5
+export const MENU_OPEN_OPAQUE_MS = 30
 // Entrance scale growth: a fast ease-out that lands directly on the final
 // position (no spring overshoot at the end).
 export const MENU_OPEN_SCALE_MS = 220
 export const MENU_DIM_FADE_MS = 150
 export const MENU_CLOSE_MS = 220
+// Close mirrors the open blink: opacity holds 1 through the shrink (the first
+// 85%) and only the last stretch turns the bubble semi-transparent before it
+// unmounts and the trigger reappears underneath.
+export const MENU_CLOSE_OPACITY_HOLD_RATIO = 0.85
+export const MENU_CLOSE_FINAL_OPACITY = 0.4
+// Trigger fade retiming: on open the button stays visible until the bubble
+// covers it, then dissolves underneath (delay 25ms, 60ms run); on close it
+// reappears as the collapsing bubble reaches it (delay 150ms of 220ms, 70ms).
+export const MENU_OPEN_TRIGGER_FADE_DELAY_MS = 25
+export const MENU_OPEN_TRIGGER_FADE_MS = 60
+export const MENU_CLOSE_TRIGGER_FADE_DELAY_MS = 150
+export const MENU_CLOSE_TRIGGER_FADE_MS = 70
 
 // Droplet entrance corner morph: alternating corners bulge from the circle to
 // a perfect rounded rect at rest. Corners have their OWN slower driver

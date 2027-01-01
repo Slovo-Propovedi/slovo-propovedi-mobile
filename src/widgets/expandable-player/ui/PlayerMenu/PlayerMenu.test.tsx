@@ -135,8 +135,8 @@ describe('<PlayerMenu>', () => {
       duration: 220,
       easing: Easing.out(Easing.cubic),
     })
-    // Opacity fades faster than scale so the growth is visible (droplet entrance).
-    expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 100 })
+    // Opacity pops in at the button (0.5) and snaps opaque in the first 5% of the growth.
+    expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 30 })
   })
 
   test('renders without crashing', async () => {

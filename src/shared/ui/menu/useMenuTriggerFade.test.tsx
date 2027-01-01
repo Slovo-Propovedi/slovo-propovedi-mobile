@@ -1,4 +1,5 @@
 import { renderHook } from '@testing-library/react-native'
+import { Platform } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue } from 'react-native-reanimated'
 import { useMenuTriggerFade } from './useMenuTriggerFade'
@@ -21,6 +22,7 @@ describe('useMenuTriggerFade', () => {
       return {}
     }) as unknown as typeof Reanimated.useAnimatedStyle)
     jest.spyOn(Reanimated, 'withTiming').mockImplementation(((value: number) => value) as never)
+    jest.spyOn(Reanimated, 'withDelay')
   })
 
   afterEach(() => {
@@ -39,7 +41,7 @@ describe('useMenuTriggerFade', () => {
     expect(worklets[0]()).toEqual({ opacity: 0 })
   })
 
-  test('animates to zero on open and back on close', async () => {
+  test('keeps the button visible until the bubble covers it, then dissolves it underneath', async () => {
     const { rerender } = await renderHook(
       ({ open }: { open: boolean }) => useMenuTriggerFade(open),
       {
@@ -48,9 +50,50 @@ describe('useMenuTriggerFade', () => {
     )
 
     await rerender({ open: true })
-    expect(Reanimated.withTiming).toHaveBeenCalledWith(0, { duration: 100 })
+    expect(Reanimated.withDelay).toHaveBeenCalledWith(25, 0)
+    expect(Reanimated.withTiming).toHaveBeenCalledWith(0, { duration: 60 })
+  })
+
+  test('brings the button back as the collapsing bubble reaches it', async () => {
+    const { rerender } = await renderHook(
+      ({ open }: { open: boolean }) => useMenuTriggerFade(open),
+      {
+        initialProps: { open: true },
+      },
+    )
 
     await rerender({ open: false })
-    expect(Reanimated.withTiming).toHaveBeenCalledWith(1, { duration: 180 })
+    expect(Reanimated.withDelay).toHaveBeenCalledWith(150, 1)
+    expect(Reanimated.withTiming).toHaveBeenCalledWith(1, { duration: 70 })
+  })
+
+  describe('on TV', () => {
+    let isTvSpy: jest.SpyInstance
+
+    beforeEach(() => {
+      isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    })
+
+    afterEach(() => {
+      isTvSpy.mockRestore()
+    })
+
+    test('hides and shows the trigger instantly without animation', async () => {
+      jest.mocked(Reanimated.withTiming).mockClear()
+      const { rerender } = await renderHook(
+        ({ open }: { open: boolean }) => useMenuTriggerFade(open),
+        {
+          initialProps: { open: false },
+        },
+      )
+
+      await rerender({ open: true })
+      expect(worklets.at(-1)?.()).toEqual({ opacity: 0 })
+
+      await rerender({ open: false })
+      expect(worklets.at(-1)?.()).toEqual({ opacity: 1 })
+      expect(Reanimated.withTiming).not.toHaveBeenCalled()
+      expect(Reanimated.withDelay).not.toHaveBeenCalled()
+    })
   })
 })

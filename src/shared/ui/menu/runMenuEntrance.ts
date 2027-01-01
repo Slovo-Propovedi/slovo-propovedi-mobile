@@ -9,7 +9,8 @@ import {
   MENU_ENTRANCE_START_SCALE,
   MENU_ENTRANCE_START_SCALE_MAX,
   MENU_ENTRANCE_START_SCALE_MIN,
-  MENU_OPEN_FADE_MS,
+  MENU_OPEN_INITIAL_OPACITY,
+  MENU_OPEN_OPAQUE_MS,
   MENU_OPEN_SCALE_MS,
 } from './menuConstants'
 
@@ -59,6 +60,9 @@ export const runMenuEntrance = ({
     duration: MENU_ENTRANCE_CORNER_MS,
     easing: MENU_ENTRANCE_CORNER_EASING,
   })
-  opacity.value = withTiming(1, { duration: MENU_OPEN_FADE_MS })
+  // Bubble pops in AT the button as a semi-transparent circle (no fade from 0),
+  // then snaps opaque so ~95% of the timeline is visible opaque growth.
+  opacity.value = MENU_OPEN_INITIAL_OPACITY
+  opacity.value = withTiming(1, { duration: MENU_OPEN_OPAQUE_MS })
   dimOpacity.value = withTiming(MENU_DIM_OPACITY, { duration: MENU_DIM_FADE_MS })
 }
