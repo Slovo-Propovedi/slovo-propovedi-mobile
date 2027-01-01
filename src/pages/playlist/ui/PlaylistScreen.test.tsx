@@ -272,6 +272,7 @@ jest.mock('shared/ui/menu', () => {
         </MockView>
       )
     },
+    useMenuTriggerFade: () => ({}),
   }
 })
 
