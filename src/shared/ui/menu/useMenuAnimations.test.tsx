@@ -78,7 +78,7 @@ describe('useMenuAnimations', () => {
       duration: 220,
       easing: Easing.out(Easing.cubic),
     })
-    expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 160 })
+    expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 100 })
   })
 
   test('closing waits for the timing callback before reporting done', async () => {

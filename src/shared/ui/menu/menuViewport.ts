@@ -21,7 +21,8 @@ const isWebKit = () => {
 // Chrome/Firefox agree on both spaces, so the correction is WebKit-only (the
 // same approach floating-ui's getVisualOffsets takes).
 export const getMenuViewport = (): MenuViewport => {
-  if (typeof window === 'undefined') return { dx: 0, dy: 0, height: 0, width: 0 }
+  if (typeof window === 'undefined' || typeof document === 'undefined')
+    return { dx: 0, dy: 0, height: 0, width: 0 }
 
   const { clientHeight: height, clientWidth: width } = document.documentElement
   const visualViewport = window.visualViewport

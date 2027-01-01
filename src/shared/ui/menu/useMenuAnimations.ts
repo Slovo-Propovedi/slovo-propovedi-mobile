@@ -18,7 +18,7 @@ import { useMenuPivot } from './useMenuPivot'
 
 /**
  * Reanimated model of one dropdown menu surface: entrance scale/opacity/dim,
- * exit collapse toward the anchor, and the rubber-band vertical drag.
+ * exit collapse toward the anchor, and the pinned rubber-band vertical drag.
  * Animations are skipped on TV (values rest at full scale/opacity, close is
  * synchronous). The drag only exists while the menu fits without scrolling.
  * @param params - Anchor, placement, viewport and open phase.
@@ -91,29 +91,28 @@ export const useMenuAnimations = ({
     [dimOpacity, drag, isTV, opacity, scale],
   )
 
-  const { backdropDimStyle, contentAnimatedStyle, glowAnimatedStyle, menuAnimatedStyle } =
-    useMenuAnimatedStyles({
-      dimOpacity,
-      drag,
-      opacity,
-      pivotX,
-      pivotY,
-      scale,
-    })
-  const panGesture = useMenuPanGesture({
+  const {
+    backdropDimStyle,
+    contentAnimatedStyle,
+    glowAnimatedStyle,
+    menuAnimatedStyle,
+    menuRadiusStyle,
+  } = useMenuAnimatedStyles({
+    dimOpacity,
     drag,
-    gap,
-    isTV,
-    menuHeight,
-    top: position?.top ?? 0,
-    viewportHeight,
+    opacity,
+    pivotX,
+    pivotY,
+    scale,
   })
+  const panGesture = useMenuPanGesture({ drag, gap, isTV, menuHeight, viewportHeight })
 
   return {
     backdropDimStyle,
     contentAnimatedStyle,
     glowAnimatedStyle,
     menuAnimatedStyle,
+    menuRadiusStyle,
     panGesture,
     startClose,
   }

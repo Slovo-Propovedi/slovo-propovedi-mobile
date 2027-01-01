@@ -6,14 +6,14 @@ const JELLY_MAX_RADIUS_GROWTH = 0.5
 const RUBBER_BAND_DAMPING = 0.3
 
 /**
- * Rubber-band deformation while the menu is dragged past its free space.
+ * Rubber-band deformation while the menu is dragged.
  * Progress is `clamp(overDrag / 60, 0, 1)`; height and corner radius always
  * grow (`scaleY = 1 + 0.08p`, `borderRadius = baseRadius * (1 + 0.5p)`), while
  * the width follows the pull direction: pulling down narrows the container
  * (`scaleX = 1 - 0.08p`), pulling up widens it (`scaleX = 1 + 0.08p`).
  * @param params - Over-drag distance, resting corner radius and pull direction.
  * @param params.baseRadius - Resting corner radius of the menu.
- * @param params.overDrag - Distance dragged past the free-space limit in px.
+ * @param params.overDrag - Distance dragged from rest in px.
  * @param params.pull - Finger pull direction: `down` or `up`.
  * @returns Squash/stretch scale factors and the grown corner radius.
  */
@@ -38,73 +38,37 @@ export const computeJelly = ({
 }
 
 /**
- * Free-drag travel before rubber-banding, identical in shape for both
- * directions: the menu translates 1:1 until its edge reaches the viewport edge
- * gap, so `upLimit = top - gap` and `downLimit = viewportHeight - top -
- * menuHeight - gap`, each clamped to 0. Equal gaps up and down yield equal
- * limits.
- * @param params - Menu placement and viewport geometry.
- * @param params.gap - Margin kept from the window edges.
- * @param params.menuHeight - Measured menu height in px.
- * @param params.top - Computed menu top position in px.
- * @param params.viewportHeight - Layout viewport height in px.
- * @returns Free travel toward the top and bottom edges in px.
- */
-export const computeMenuDragLimits = ({
-  gap,
-  menuHeight,
-  top,
-  viewportHeight,
-}: {
-  gap: number
-  menuHeight: number
-  top: number
-  viewportHeight: number
-}): { downLimit: number; upLimit: number } => {
-  'worklet'
-  return {
-    downLimit: Math.max(0, viewportHeight - top - menuHeight - gap),
-    upLimit: Math.max(0, top - gap),
-  }
-}
-
-/**
- * Container drag with rubber-band damping: 1:1 within `±limitPx`, beyond it
- * the offset grows by 30% of the overshoot, capped at 10px of extra travel so
- * the menu barely moves past the edge.
+ * Pinned container drag: every movement is rubber-band from rest (no 1:1 free
+ * travel). The offset grows by 30% of the raw drag distance and is capped at
+ * 10px, so the menu stays visually pinned like an iOS sheet.
  * @param dragPx - Raw drag translation in px.
- * @param limitPx - Free space toward that edge (negative values clamp to 0).
  * @returns Damped container offset with the same sign as the drag.
  */
-export const rubberBandOffset = (dragPx: number, limitPx: number): number => {
+export const rubberBandOffset = (dragPx: number): number => {
   'worklet'
-  const limit = Math.max(0, limitPx)
-  const overshoot = Math.abs(dragPx) - limit
+  const distance = Math.abs(dragPx)
 
-  if (overshoot <= 0) return dragPx
+  if (distance <= 0) return 0
 
-  const damped = Math.min(overshoot * RUBBER_BAND_DAMPING, MENU_RUBBER_BAND_CONTAINER_PX)
+  const damped = Math.min(distance * RUBBER_BAND_DAMPING, MENU_RUBBER_BAND_CONTAINER_PX)
 
-  return Math.sign(dragPx) * (limit + damped)
+  return Math.sign(dragPx) * damped
 }
 
 /**
- * Content slide inside the menu during an over-drag: 0 within the free space,
- * then 30% of the overshoot in the pull direction, capped at 30px. With the
- * smaller container cap this makes the content lead the finger past the edge
- * (two-layer rubber-band).
+ * Content slide inside a pinned menu: 30% of the raw drag distance in the pull
+ * direction, capped at 30px. Content leads the barely-moving container
+ * (two-layer rubber-band) from the very first pixel of drag.
  * @param dragPx - Raw drag translation in px.
- * @param limitPx - Free space toward that edge (negative values clamp to 0).
- * @returns Extra content offset with the same sign as the drag.
+ * @returns Content offset with the same sign as the drag.
  */
-export const contentRubberBandOffset = (dragPx: number, limitPx: number): number => {
+export const contentRubberBandOffset = (dragPx: number): number => {
   'worklet'
-  const limit = Math.max(0, limitPx)
-  const overshoot = Math.abs(dragPx) - limit
+  const distance = Math.abs(dragPx)
 
-  if (overshoot <= 0) return 0
+  if (distance <= 0) return 0
 
-  const damped = Math.min(overshoot * RUBBER_BAND_DAMPING, MENU_RUBBER_BAND_CONTENT_PX)
+  const damped = Math.min(distance * RUBBER_BAND_DAMPING, MENU_RUBBER_BAND_CONTENT_PX)
 
   return Math.sign(dragPx) * damped
 }

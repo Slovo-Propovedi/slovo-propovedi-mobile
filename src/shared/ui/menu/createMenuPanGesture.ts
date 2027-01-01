@@ -2,7 +2,8 @@ import { Gesture, type GestureType } from 'react-native-gesture-handler'
 import { withSpring, withTiming } from 'react-native-reanimated'
 import { computeJelly, contentRubberBandOffset, rubberBandOffset } from './computeMenuAnimation'
 import {
-  MENU_SETTLE_SPRING,
+  MENU_SETTLE_DEFORM_SPRING,
+  MENU_SETTLE_OFFSETS_SPRING,
   MENU_TOUCH_GLOW_FADE_IN_MS,
   MENU_TOUCH_GLOW_FADE_OUT_MS,
 } from './menuConstants'
@@ -13,34 +14,28 @@ import { type MenuDragValues } from './useMenuDragValues'
 const DRAG_OFFSET = 15
 
 /**
- * Vertical drag of the open menu with a two-layer rubber-band: the finger
- * tracks the container 1:1 inside the free space toward that edge; past it the
- * container is capped at `MENU_RUBBER_BAND_CONTAINER_PX` extra travel while
- * the content layer slides inside it up to `MENU_RUBBER_BAND_CONTENT_PX` in
- * the same direction, and `computeJelly` narrows the width on a pull down or
- * widens it on a pull up while growing the height. Releasing springs
- * drag, content and jelly back to rest together. A soft touch glow follows the
- * finger (surface-local coordinates) while the pan is active.
- * @param params - Drag shared values, free-space limits and drag enablement.
+ * Vertical drag of the open menu with a pinned iOS-style rubber-band: from the
+ * very first pixel the container barely moves (capped at
+ * `MENU_RUBBER_BAND_CONTAINER_PX`) while the content layer slides inside it up
+ * to `MENU_RUBBER_BAND_CONTENT_PX` in the same direction, and `computeJelly`
+ * narrows the width on a pull down or widens it on a pull up while growing the
+ * height. Releasing returns offsets immediately with a tiny follow-through and
+ * lets the deform cross rest once (size-compensation arc) before settling — no
+ * back-and-forth wobble. A soft touch glow follows the finger while active.
+ * @param params - Drag shared values and drag enablement.
  * @param params.baseRadius - Resting corner radius of the menu.
  * @param params.canDrag - False when the menu scrolls internally (or on TV).
- * @param params.downLimit - Free space toward the bottom edge in px.
  * @param params.drag - Shared values driven by the drag.
- * @param params.upLimit - Free space toward the top edge in px.
  * @returns The pan gesture to attach over the menu container.
  */
 export const createMenuPanGesture = ({
   baseRadius,
   canDrag,
-  downLimit,
   drag,
-  upLimit,
 }: {
   baseRadius: number
   canDrag: boolean
-  downLimit: number
   drag: MenuDragValues
-  upLimit: number
 }): GestureType =>
   Gesture.Pan()
     .enabled(canDrag)
@@ -57,10 +52,9 @@ export const createMenuPanGesture = ({
       'worklet'
       const raw = drag.dragStart.value + event.translationY
       const pull = raw < 0 ? 'up' : 'down'
-      const limit = pull === 'up' ? upLimit : downLimit
-      const overDrag = Math.max(0, Math.abs(raw) - limit)
-      drag.dragY.value = rubberBandOffset(raw, limit)
-      drag.contentY.value = contentRubberBandOffset(raw, limit)
+      const overDrag = Math.abs(raw)
+      drag.dragY.value = rubberBandOffset(raw)
+      drag.contentY.value = contentRubberBandOffset(raw)
       drag.glowX.value = event.x
       drag.glowY.value = event.y
       const jelly = computeJelly({ baseRadius, overDrag, pull })
@@ -70,10 +64,12 @@ export const createMenuPanGesture = ({
     })
     .onFinalize(() => {
       'worklet'
-      drag.dragY.value = withSpring(0, MENU_SETTLE_SPRING)
-      drag.contentY.value = withSpring(0, MENU_SETTLE_SPRING)
-      drag.jellyScaleX.value = withSpring(1, MENU_SETTLE_SPRING)
-      drag.jellyScaleY.value = withSpring(1, MENU_SETTLE_SPRING)
-      drag.jellyRadius.value = withSpring(baseRadius, MENU_SETTLE_SPRING)
+      // Offsets: near-critically damped — fast return, tiny follow-through.
+      drag.dragY.value = withSpring(0, MENU_SETTLE_OFFSETS_SPRING)
+      drag.contentY.value = withSpring(0, MENU_SETTLE_OFFSETS_SPRING)
+      // Deform: softer spring overshoots rest once (size compensation), then settles.
+      drag.jellyScaleX.value = withSpring(1, MENU_SETTLE_DEFORM_SPRING)
+      drag.jellyScaleY.value = withSpring(1, MENU_SETTLE_DEFORM_SPRING)
+      drag.jellyRadius.value = withSpring(baseRadius, MENU_SETTLE_DEFORM_SPRING)
       drag.glowOpacity.value = withTiming(0, { duration: MENU_TOUCH_GLOW_FADE_OUT_MS })
     })

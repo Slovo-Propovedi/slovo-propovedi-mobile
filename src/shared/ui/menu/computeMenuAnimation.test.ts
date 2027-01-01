@@ -1,9 +1,4 @@
-import {
-  computeJelly,
-  computeMenuDragLimits,
-  contentRubberBandOffset,
-  rubberBandOffset,
-} from './computeMenuAnimation'
+import { computeJelly, contentRubberBandOffset, rubberBandOffset } from './computeMenuAnimation'
 
 describe('computeJelly', () => {
   test('stays undeformed without over-drag in either pull direction', () => {
@@ -50,68 +45,40 @@ describe('computeJelly', () => {
   })
 })
 
-describe('computeMenuDragLimits', () => {
-  test('gives equal free travel up and down for equal gaps', () => {
-    expect(
-      computeMenuDragLimits({ gap: 4, menuHeight: 300, top: 104, viewportHeight: 508 }),
-    ).toEqual({ downLimit: 100, upLimit: 100 })
-  })
-
-  test('clamps each limit to zero when the menu touches that edge', () => {
-    expect(computeMenuDragLimits({ gap: 4, menuHeight: 100, top: 0, viewportHeight: 400 })).toEqual(
-      { downLimit: 296, upLimit: 0 },
-    )
-    expect(
-      computeMenuDragLimits({ gap: 4, menuHeight: 100, top: 300, viewportHeight: 400 }),
-    ).toEqual({ downLimit: 0, upLimit: 296 })
-  })
-})
-
 describe('rubberBandOffset', () => {
-  test('follows the finger 1:1 within the free-space limit', () => {
-    expect(rubberBandOffset(40, 100)).toBe(40)
-    expect(rubberBandOffset(-100, 100)).toBe(-100)
+  test('damps every drag from rest (no 1:1 free travel)', () => {
+    expect(rubberBandOffset(10)).toBe(3)
+    expect(rubberBandOffset(-10)).toBe(-3)
   })
 
-  test('damps the overshoot beyond the limit at 30% of the extra distance', () => {
-    expect(rubberBandOffset(120, 100)).toBe(106)
-    expect(rubberBandOffset(-120, 100)).toBe(-106)
+  test('keeps 30% damping shape over raw drag distance', () => {
+    expect(rubberBandOffset(20)).toBe(6)
+    expect(rubberBandOffset(-20)).toBe(-6)
   })
 
-  test('caps the container extra travel at 10px in both directions', () => {
-    expect(rubberBandOffset(200, 100)).toBe(110)
-    expect(rubberBandOffset(-200, 100)).toBe(-110)
-    expect(rubberBandOffset(1000, 100)).toBe(110)
-    expect(rubberBandOffset(-1000, 100)).toBe(-110)
-  })
-
-  test('damps from zero when the edge leaves no free space', () => {
-    expect(rubberBandOffset(10, 0)).toBe(3)
-    expect(rubberBandOffset(-10, -5)).toBe(-3)
+  test('caps the container travel at 10px in both directions', () => {
+    expect(rubberBandOffset(40)).toBe(10)
+    expect(rubberBandOffset(-40)).toBe(-10)
+    expect(rubberBandOffset(1000)).toBe(10)
+    expect(rubberBandOffset(-1000)).toBe(-10)
   })
 })
 
 describe('contentRubberBandOffset', () => {
-  test('stays at rest within the free-space limit', () => {
-    expect(typeof contentRubberBandOffset).toBe('function')
-    expect(contentRubberBandOffset(40, 100)).toBe(0)
-    expect(contentRubberBandOffset(-100, 100)).toBe(0)
+  test('damps every drag from rest (no 1:1 free travel)', () => {
+    expect(contentRubberBandOffset(10)).toBe(3)
+    expect(contentRubberBandOffset(-10)).toBe(-3)
   })
 
-  test('slides the content past the edge at 30% of the overshoot', () => {
-    expect(contentRubberBandOffset(150, 100)).toBe(15)
-    expect(contentRubberBandOffset(-150, 100)).toBe(-15)
+  test('slides content at 30% of raw drag distance', () => {
+    expect(contentRubberBandOffset(50)).toBe(15)
+    expect(contentRubberBandOffset(-50)).toBe(-15)
   })
 
   test('caps the content slide at 30px in both directions', () => {
-    expect(contentRubberBandOffset(200, 100)).toBe(30)
-    expect(contentRubberBandOffset(-200, 100)).toBe(-30)
-    expect(contentRubberBandOffset(1000, 100)).toBe(30)
-    expect(contentRubberBandOffset(-1000, 100)).toBe(-30)
-  })
-
-  test('slides immediately when the edge leaves no free space', () => {
-    expect(contentRubberBandOffset(10, 0)).toBe(3)
-    expect(contentRubberBandOffset(-10, -5)).toBe(-3)
+    expect(contentRubberBandOffset(200)).toBe(30)
+    expect(contentRubberBandOffset(-200)).toBe(-30)
+    expect(contentRubberBandOffset(1000)).toBe(30)
+    expect(contentRubberBandOffset(-1000)).toBe(-30)
   })
 })
