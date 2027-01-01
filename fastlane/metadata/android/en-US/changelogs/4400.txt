@@ -5,3 +5,5 @@ Updates: landing+mirrors; right TV APK; −Codeberg
 Tablets/PC: right queue; wheel=history
 Web Tab: pill before bar; wide Back→bar; TV More→pill
 Menus: gap+hyphen tiles, dots-glyph align, dividers, glass one-surface morph (wheel/keys/TV); no dim; focus scrolls
+
+Full changelog: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md

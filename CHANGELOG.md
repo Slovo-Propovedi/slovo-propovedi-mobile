@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.0] - 2027-01-01
+
 ### Added
 
 - The fullscreen player now has a wide-screen layout on tablets, desktop web and Android TV: the queue opens as a right-side panel while the cover, title and transport shift left, the panel keeps the two-page history/queue pager without the compact cover row, the controls column and cover are capped more compactly, and the playlist toggle reads «Скрыть плейлист» while the panel is open
@@ -2325,6 +2327,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add AGENTS.md
 - Remove old packages and notifications for correct app running
 
+[0.44.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.44.0
 [0.43.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.43.0
 [0.42.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.42.0
 [0.41.2]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.41.2
