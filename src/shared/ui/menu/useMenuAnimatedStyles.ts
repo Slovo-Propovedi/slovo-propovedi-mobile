@@ -1,10 +1,7 @@
 import { useAnimatedStyle } from 'react-native-reanimated'
+import { computeContentEnterOffset } from './computeContentEnterOffset'
 import { computeMenuStartDiameter } from './computeMenuEntrance'
-import {
-  getMenuTouchGlowSize,
-  MENU_CONTENT_ENTER_PARALLAX,
-  MENU_ENTRANCE_CIRCLE_CAP,
-} from './menuConstants'
+import { getMenuTouchGlowSize, MENU_ENTRANCE_CIRCLE_CAP } from './menuConstants'
 import { computeMenuCornerRadii, computeMenuShapeStyle } from './menuShapeStyle'
 import { computeMenuSurfaceTransform } from './menuSurfaceTransform'
 import { type MenuAnimatedStylesParams } from './useMenuAnimatedStyles.types'
@@ -79,15 +76,20 @@ export const useMenuAnimatedStyles = ({
     // the surface is still close to the button, fully visible once settled.
     const p = Math.min(Math.max(progress.value, 0), 1)
     const contentOpacity = Math.min(Math.max((p - 0.45) / 0.35, 0), 1)
-    // Content starts displaced toward the anchor (pivot = anchor centre − menu
-    // centre) and travels in with the surface; the jelly offset composes.
-    const approach = (1 - p) * MENU_CONTENT_ENTER_PARALLAX
+    // Content starts displaced toward the anchor along the dominant axis
+    // (pivot = anchor centre − menu centre, so the menu centre is the origin)
+    // and travels in with the surface; the jelly offset composes.
+    const enterOffset = computeContentEnterOffset(
+      { x: pivotX.value, y: pivotY.value },
+      { x: 0, y: 0 },
+      p,
+    )
 
     return {
       opacity: contentOpacity,
       transform: [
-        { translateX: pivotX.value * approach || 0 },
-        { translateY: drag.contentY.value + pivotY.value * approach || 0 },
+        { translateX: enterOffset.translateX },
+        { translateY: drag.contentY.value + enterOffset.translateY || 0 },
       ],
     }
   })

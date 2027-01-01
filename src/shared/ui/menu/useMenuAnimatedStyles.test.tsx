@@ -108,7 +108,7 @@ describe('useMenuAnimatedStyles', () => {
     })
   })
 
-  test('starts the content displaced toward an above-menu anchor (downward offset)', async () => {
+  test('starts the content displaced downward for an above-menu anchor', async () => {
     // Anchor above the menu: pivot (anchor − menu centre) has a positive Y.
     await renderHook(() => useStyles(0, { pivotX: 0, pivotY: 72 }))
     const content = worklets[CONTENT_WORKLET]()
@@ -120,7 +120,7 @@ describe('useMenuAnimatedStyles', () => {
     ])
   })
 
-  test('starts the content displaced toward a below-menu anchor (upward offset)', async () => {
+  test('starts the content displaced upward for a below-menu anchor', async () => {
     // Header menu opening downward: the anchor sits above → negative pivot Y.
     await renderHook(() => useStyles(0, { pivotX: 0, pivotY: -72 }))
     const content = worklets[CONTENT_WORKLET]()
@@ -131,29 +131,41 @@ describe('useMenuAnimatedStyles', () => {
     ])
   })
 
-  test('starts the content displaced along the diagonal for a side-opening menu', async () => {
+  test('drops the side offset for an above-menu whose anchor is far to the right', async () => {
+    // Row trigger ⋯ at the right edge, menu above it: the horizontal pivot is
+    // ignored so the content enters straight down instead of from the side.
+    await renderHook(() => useStyles(0, { pivotX: 152, pivotY: 220 }))
+    const content = worklets[CONTENT_WORKLET]()
+
+    expect(content.transform).toEqual([
+      { translateX: 0 },
+      { translateY: 220 * MENU_CONTENT_ENTER_PARALLAX },
+    ])
+  })
+
+  test('starts the content displaced horizontally for a side-opening menu', async () => {
     await renderHook(() => useStyles(0, { pivotX: 100, pivotY: -50 }))
     const content = worklets[CONTENT_WORKLET]()
 
     expect(content.transform).toEqual([
       { translateX: 100 * MENU_CONTENT_ENTER_PARALLAX },
-      { translateY: -50 * MENU_CONTENT_ENTER_PARALLAX },
+      { translateY: 0 },
     ])
   })
 
   test('settles the content direction to zero and composes the jelly offset additively', async () => {
-    const { result } = await renderHook(() => useStyles(1, { pivotX: 100, pivotY: 72 }))
+    const { result } = await renderHook(() => useStyles(1, { pivotX: 72, pivotY: 100 }))
     const contentWorklet = worklets[CONTENT_WORKLET]
     result.current.drag.contentY.value = 24
 
     expect(contentWorklet().transform).toEqual([{ translateX: 0 }, { translateY: 24 }])
 
-    // Partial progress: the anchor vector scales by (1 − progress) × parallax.
+    // Partial progress: the dominant offset scales by (1 − progress) × parallax.
     worklets.length = 0
-    await renderHook(() => useStyles(0.5, { pivotX: 100, pivotY: 72 }))
+    await renderHook(() => useStyles(0.5, { pivotX: 72, pivotY: 100 }))
     expect(worklets[CONTENT_WORKLET]().transform).toEqual([
-      { translateX: 100 * MENU_CONTENT_ENTER_PARALLAX * 0.5 },
-      { translateY: 72 * MENU_CONTENT_ENTER_PARALLAX * 0.5 },
+      { translateX: 0 },
+      { translateY: 100 * MENU_CONTENT_ENTER_PARALLAX * 0.5 },
     ])
   })
 
