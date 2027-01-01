@@ -15,15 +15,18 @@ import { createWideMiniStyles } from './miniWideStyles'
  * @param root0 - Row props.
  * @param root0.audio - Current sermon (transport and menu source).
  * @param root0.miniStyles - Pill styles built for the active theme.
+ * @param root0.onAddToPlaylist - Opens the add-to-playlist picker from the pill menu.
  * @param root0.playlist - Playlist context for the subtitle fallback chain.
  */
 export const MiniPlayerWideRow = ({
   audio,
   miniStyles,
+  onAddToPlaylist,
   playlist,
 }: {
   audio: AudioPlayerData
   miniStyles: ReturnType<typeof createMiniStyles>
+  onAddToPlaylist?: (sermon: AudioPlayerData) => void
   playlist: null | PlaylistData
 }) => {
   const { currentTheme } = useTheme()
@@ -33,7 +36,12 @@ export const MiniPlayerWideRow = ({
     <View style={styles.controlsRow}>
       <MiniPlayerTransportCluster audio={audio} styles={styles} />
       <MiniPlayerTrackInfo miniStyles={miniStyles} style={styles.trackInfo} />
-      <MiniPlayerMenuCluster audio={audio} styles={styles} playlist={playlist} />
+      <MiniPlayerMenuCluster
+        audio={audio}
+        styles={styles}
+        playlist={playlist}
+        onAddToPlaylist={onAddToPlaylist}
+      />
     </View>
   )
 }

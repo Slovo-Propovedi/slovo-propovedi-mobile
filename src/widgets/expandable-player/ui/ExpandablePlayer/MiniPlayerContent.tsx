@@ -25,6 +25,7 @@ import { useMiniPillContentStyle } from './useMiniPillContentStyle'
  * @param root0.currentTheme - Active theme colors.
  * @param root0.isWideLayout - Whether the wide toolbar layout is active.
  * @param root0.miniStyles - Pill styles built for the active theme.
+ * @param root0.onAddToPlaylist - Opens the add-to-playlist picker from the pill menu.
  * @param root0.onExpand - Compact-pill expand handler (non-touch platforms).
  * @param root0.playlist - Current playlist, if any.
  * @param root0.progress - Expand/collapse progress driving the early pill-content fade.
@@ -34,6 +35,7 @@ export const MiniPlayerContent = ({
   currentTheme,
   isWideLayout,
   miniStyles,
+  onAddToPlaylist,
   onExpand,
   playlist,
   progress,
@@ -42,6 +44,7 @@ export const MiniPlayerContent = ({
   currentTheme: ThemeColors
   isWideLayout: boolean
   miniStyles: ReturnType<typeof createMiniStyles>
+  onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onExpand?: () => void
   playlist: null | PlaylistData
   progress: SharedValue<number>
@@ -55,7 +58,12 @@ export const MiniPlayerContent = ({
   return (
     <Animated.View style={[styles.content, contentStyle]}>
       {isWideLayout ? (
-        <MiniPlayerWideRow audio={audio} playlist={playlist} miniStyles={miniStyles} />
+        <MiniPlayerWideRow
+          audio={audio}
+          playlist={playlist}
+          miniStyles={miniStyles}
+          onAddToPlaylist={onAddToPlaylist}
+        />
       ) : (
         <>
           <MiniPlayerTrackInfo miniStyles={miniStyles} />

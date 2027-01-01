@@ -24,6 +24,8 @@ export interface MiniPlayerProps {
   miniBarStyle: AnimatedStyle<ViewStyle>
   miniPan: GestureType
   miniStyles: ReturnType<typeof createMiniStyles>
+  /** Opens the add-to-playlist picker from the pill's player menu. */
+  onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onPress: () => void
   playlist: null | PlaylistData
   /** Expand/collapse progress driving the early pill-content fade. */

@@ -6,12 +6,17 @@ export interface PlayerMenuProps {
   anchor?: AnchorRect | null
   canRemoveFromPlaylist: boolean
   isCached?: boolean
+  /** Whether the current sermon already sits in «Избранное» (filled tile icon). */
+  isFavorite?: boolean
+  /** Opens the add-to-playlist picker for the current sermon (first grid tile). */
+  onAddToPlaylist?: () => void
   onClose: () => void
   onOpenSoundSettings: () => void
   onRequestRemoveFromPlaylist?: () => void
   onShare: () => void
   onShowDetails: () => void
   onToggleCache: () => void
+  onToggleFavorite?: () => void
   /** `sheet` — fullscreen popover with its own backdrop; `anchored` — content for an `AnchoredDropdown` portal. */
   variant?: 'anchored' | 'sheet'
   /** Sheet only: drives the shared menu presence (open phase and exit animation). */

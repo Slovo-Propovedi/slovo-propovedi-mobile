@@ -59,6 +59,8 @@ jest.mock('@expo/vector-icons', () => {
 })
 
 const mockTogglePlaylistSermon = jest.fn()
+const mockToggleFavorite = jest.fn()
+const mockOnAddToPlaylist = jest.fn()
 const mockPlayNewSermon = jest.fn()
 const mockResetPlaybackAction = jest.fn()
 const mockFlushHistoryProgress = jest.fn()
@@ -114,6 +116,7 @@ jest.mock('entities/playlist', () => {
   return {
     myPlaylistsAtom: atom([], 'testMyPlaylistsAtom'),
     togglePlaylistSermon: (...args: unknown[]) => mockTogglePlaylistSermon(...args),
+    useFavoriteSermon: () => ({ isFavorite: false, toggleFavorite: mockToggleFavorite }),
   }
 })
 
@@ -232,6 +235,7 @@ const Harness = () => {
       onShowDetails={jest.fn()}
       onToggleCache={jest.fn()}
       onOpenSoundSettings={jest.fn()}
+      onAddToPlaylist={mockOnAddToPlaylist}
     />
   )
 }
@@ -290,6 +294,28 @@ describe('<PlayerMenuAnchor>', () => {
     const { queryByText } = await renderAnchor({ isLocal: false })
 
     expect(queryByText(REMOVE_MENU_TEXT)).toBeNull()
+  })
+
+  test('wires the grid tiles with the favorite toggle and add-to-playlist for the current sermon', async () => {
+    await renderAnchor()
+
+    expect(mockPlayerMenuProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        isFavorite: false,
+        onAddToPlaylist: expect.any(Function),
+        onToggleFavorite: expect.any(Function),
+      }),
+    )
+
+    const menuProps = mockPlayerMenuProps.mock.calls.at(-1)?.[0] as {
+      onAddToPlaylist: () => void
+      onToggleFavorite: () => void
+    }
+    menuProps.onAddToPlaylist()
+    menuProps.onToggleFavorite()
+
+    expect(mockOnAddToPlaylist).toHaveBeenCalledWith(MOCK_AUDIO)
+    expect(mockToggleFavorite).toHaveBeenCalledTimes(1)
   })
 
   test('share item opens the share modal and the backdrop closes it', async () => {

@@ -5,6 +5,7 @@ export { MENU_FOCUS_RING_INSET, MENU_MAX_WIDTH } from './menuConstants'
 export { MenuDropdown } from './MenuDropdown'
 export { MenuGlassBody } from './MenuGlassBody'
 export { MenuGroupDivider } from './MenuGroupDivider'
+export { MenuPrimaryGrid } from './MenuPrimaryGrid'
 export { MenuTouchGlow } from './MenuTouchGlow'
 export type { MenuItem } from './menuTypes'
 // MenuDropdownModel is a spare public type pending its first external consumer;

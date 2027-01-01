@@ -65,6 +65,7 @@ export const ExpandablePlayerStage = ({
             progress={animation.progress}
             barCollapsed={isBarCollapsed}
             onPress={gesture.handleMiniTap}
+            onAddToPlaylist={onAddToPlaylist}
             miniBarStyle={animation.miniBarStyle}
             miniBarRestingStyle={animation.miniBarRestingStyle}
           />

@@ -5,33 +5,41 @@ import { sermonCachingEnabledAtom, type TrackCacheVisualState } from 'entities/o
 import { type PlaybackRate } from 'entities/player'
 import { formatPlaybackRate } from 'shared/lib/player'
 import { isOnlineAtom } from 'shared/model'
-import { MenuGroupDivider } from 'shared/ui/menu'
+import { MenuGroupDivider, MenuPrimaryGrid } from 'shared/ui/menu'
 import { useTheme } from 'shared/ui/theme'
 import { getCacheActionIcon, getCacheActionLabel } from '../../lib/getCacheActionLabel'
+import { buildPlayerMenuPrimaryActions } from './playerMenuPrimaryActions'
 import { PlayerMenuRow } from './PlayerMenuRow'
 
 const SOUND_SETTINGS_TEXT = 'Настройки звука'
-const SHARE_TEXT = 'Поделиться проповедью'
 const SPEED_TEXT = 'Скорость воспроизведения'
 
 export const PlayerMenuItems = ({
   isCached,
+  isFavorite,
+  onAddToPlaylist,
+  onClose,
   onDetails,
   onOpenSoundSettings,
   onRemoveFromPlaylist,
   onShare,
   onShowSpeed,
   onToggleCache,
+  onToggleFavorite,
   rate,
   visualState,
 }: {
   isCached?: boolean
+  isFavorite?: boolean
+  onAddToPlaylist?: () => void
+  onClose?: () => void
   onDetails: () => void
   onOpenSoundSettings: () => void
   onRemoveFromPlaylist?: () => void
   onShare: () => void
   onShowSpeed: () => void
   onToggleCache: () => void
+  onToggleFavorite?: () => void
   rate: PlaybackRate
   visualState: TrackCacheVisualState
 }) => {
@@ -41,6 +49,12 @@ export const PlayerMenuItems = ({
   // Stop/remove-from-queue actions must stay enabled; only the cloud branch
   // (starting a download) is disabled while offline.
   const isCacheDisabled = !isOnline && !isCached && visualState === 'cloud'
+  const primaryActions = buildPlayerMenuPrimaryActions({
+    isFavorite,
+    onAddToPlaylist,
+    onShare,
+    onToggleFavorite,
+  })
 
   const rows: ReactNode[] = [
     <OnboardingTarget key='details' id='player-fullscreen.menu-details'>
@@ -92,13 +106,12 @@ export const PlayerMenuItems = ({
         accessibilityLabel={SOUND_SETTINGS_TEXT}
       />
     </OnboardingTarget>,
-    <OnboardingTarget key='share' id='player-fullscreen.menu-share'>
-      <PlayerMenuRow onPress={onShare} title={SHARE_TEXT} icon={{ name: 'share-outline' }} />
-    </OnboardingTarget>,
   )
 
   return (
     <>
+      <MenuPrimaryGrid theme={currentTheme} actions={primaryActions} onClose={() => onClose?.()} />
+      <MenuGroupDivider color={currentTheme.text} />
       {rows.map((row, index) => (
         <Fragment key={index}>
           {index > 0 ? <MenuGroupDivider color={currentTheme.text} /> : null}

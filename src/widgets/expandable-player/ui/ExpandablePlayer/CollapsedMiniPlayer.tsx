@@ -31,6 +31,7 @@ import { useMiniPillTuck } from './useMiniPillTuck'
  * @param root0.miniBarRestingStyle - React-committed resting pill geometry for the current bar state.
  * @param root0.miniBarStyle - Animated pill geometry during the bar morph.
  * @param root0.miniPan - Pan gesture that expands the player.
+ * @param root0.onAddToPlaylist - Opens the add-to-playlist picker from the pill menu.
  * @param root0.onPress - Tap handler that expands the player.
  * @param root0.playlist - Current playlist, if any.
  * @param root0.progress - Expand/collapse progress driving the early pill-content fade.
@@ -46,6 +47,7 @@ export const CollapsedMiniPlayer = ({
   miniBarRestingStyle,
   miniBarStyle,
   miniPan,
+  onAddToPlaylist,
   onPress,
   playlist,
   progress,
@@ -60,6 +62,7 @@ export const CollapsedMiniPlayer = ({
   miniBarRestingStyle: ViewStyle
   miniBarStyle: AnimatedStyle<ViewStyle>
   miniPan: GestureType
+  onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onPress: () => void
   playlist: null | PlaylistData
   /** Expand/collapse progress driving the early pill-content fade. */
@@ -111,6 +114,7 @@ export const CollapsedMiniPlayer = ({
         barCollapsed={barCollapsed}
         miniBarStyle={miniBarStyle}
         currentTheme={currentTheme}
+        onAddToPlaylist={onAddToPlaylist}
         miniBarRestingStyle={miniBarRestingStyle}
       />
     </Animated.View>

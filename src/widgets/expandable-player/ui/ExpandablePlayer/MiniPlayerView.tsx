@@ -32,6 +32,7 @@ export const MiniPlayerView = forwardRef<
       miniBarStyle,
       miniPan,
       miniStyles,
+      onAddToPlaylist,
       onPress,
       playlist,
       progress,
@@ -111,6 +112,7 @@ export const MiniPlayerView = forwardRef<
                 miniStyles={miniStyles}
                 currentTheme={currentTheme}
                 isWideLayout={isWideLayout}
+                onAddToPlaylist={onAddToPlaylist}
               />
             </GlassIsland>
           </GestureDetector>

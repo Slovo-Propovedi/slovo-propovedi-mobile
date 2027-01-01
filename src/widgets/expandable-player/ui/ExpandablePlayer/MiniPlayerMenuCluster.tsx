@@ -33,15 +33,18 @@ const EXPAND_PLAYER_LABEL = 'Развернуть плеер'
  * `showPlaylistAtom` flag the fullscreen content renders as list mode.
  * @param root0 - Cluster props.
  * @param root0.audio - Current sermon (menu source).
+ * @param root0.onAddToPlaylist - Opens the add-to-playlist picker from the pill menu.
  * @param root0.playlist - Current playlist context, if known.
  * @param root0.styles - Wide-pill styles built for the active theme.
  */
 export const MiniPlayerMenuCluster = ({
   audio,
+  onAddToPlaylist,
   playlist,
   styles,
 }: {
   audio: AudioPlayerData
+  onAddToPlaylist?: (sermon: AudioPlayerData) => void
   playlist?: null | PlaylistData
   styles: ReturnType<typeof createWideMiniStyles>
 }) => {
@@ -68,7 +71,12 @@ export const MiniPlayerMenuCluster = ({
 
   return (
     <View style={styles.rightCluster}>
-      <MiniPlayerMenuAnchor audio={audio} styles={styles} dpadFocus={menuFocus} />
+      <MiniPlayerMenuAnchor
+        audio={audio}
+        styles={styles}
+        dpadFocus={menuFocus}
+        onAddToPlaylist={onAddToPlaylist}
+      />
       <PressableButton
         ref={textRef}
         {...textFocus}

@@ -4,8 +4,8 @@ import { View, type ViewInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
+import { useFavoriteSermon } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { TracksListItemContextMenu } from 'entities/track-list'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { SermonShareModal } from 'shared/ui'
@@ -14,7 +14,7 @@ import { type AnchorRect, measureAnchorRect, useMenuTriggerFade } from 'shared/u
 import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenu } from '../PlayerMenu/PlayerMenu'
-import { usePlayingSermonContextMenu } from './usePlayingSermonContextMenu'
+import { PlayingSermonContextMenu } from './PlayingSermonContextMenu'
 import { usePlaylistRemoval } from './usePlaylistRemoval'
 
 const MENU_LABEL = 'Меню плеера'
@@ -50,6 +50,7 @@ export const PlayerMenuAnchor = ({
 }) => {
   const { canRemoveFromPlaylist, confirmDialog, dialog, requestRemove, snapshotMembership } =
     usePlaylistRemoval(audio)
+  const { isFavorite, toggleFavorite } = useFavoriteSermon(audio)
   const [isShareVisible, setShareVisible] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<AnchorRect | null>(null)
   const menuButtonRef = useRef<ViewInstance>(null)
@@ -59,11 +60,6 @@ export const PlayerMenuAnchor = ({
     (onMeasured: (rect: AnchorRect) => void) => measureAnchorRect(menuButtonRef, onMeasured),
     [],
   )
-  const playingSermonMenu = usePlayingSermonContextMenu({
-    audio,
-    measureAnchor: measureMenuButton,
-    onAddToPlaylist,
-  })
 
   const handleOpenMenu = () => {
     snapshotMembership()
@@ -96,32 +92,28 @@ export const PlayerMenuAnchor = ({
         visible={showMenu}
         isCached={isCached}
         anchor={menuAnchor}
+        isFavorite={isFavorite}
         visualState={visualState}
         onToggleCache={onToggleCache}
         onShowDetails={onShowDetails}
+        onToggleFavorite={toggleFavorite}
         onClose={() => setShowMenu(false)}
         onShare={() => setShareVisible(true)}
         onOpenSoundSettings={onOpenSoundSettings}
         onRequestRemoveFromPlaylist={requestRemove}
         canRemoveFromPlaylist={canRemoveFromPlaylist}
+        onAddToPlaylist={onAddToPlaylist ? () => onAddToPlaylist(audio) : undefined}
       />
       <SermonShareModal
         sermon={audio}
         isVisible={isShareVisible}
         onClose={() => setShareVisible(false)}
       />
-      <TracksListItemContextMenu
-        shareSermon={audio}
+      <PlayingSermonContextMenu
+        audio={audio}
         returnFocusRef={menuButtonRef}
-        anchor={playingSermonMenu.anchor}
-        onClose={playingSermonMenu.closeMenu}
-        isMenuOpen={playingSermonMenu.isMenuOpen}
-        menuActions={playingSermonMenu.menuActions}
-        isCached={playingSermonMenu.cacheState.isCached}
-        onToggleCache={playingSermonMenu.handleToggleCache}
-        visualState={playingSermonMenu.cacheState.visualState}
-        isCacheDisabled={playingSermonMenu.cacheState.isCacheDisabled}
-        isSermonCachingEnabled={playingSermonMenu.cacheState.isSermonCachingEnabled}
+        onAddToPlaylist={onAddToPlaylist}
+        measureAnchor={measureMenuButton}
       />
       {confirmDialog}
       {dialog}

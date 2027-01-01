@@ -35,6 +35,8 @@ const mockOnSelect = jest.fn()
 const mockOnBack = jest.fn()
 const mockOnRequestRemoveFromPlaylist = jest.fn()
 const mockOnShare = jest.fn()
+const mockOnAddToPlaylist = jest.fn()
+const mockOnToggleFavorite = jest.fn()
 const mockUseMenuArrowFocus = jest.fn((_options: { visible?: boolean }) => ({
   containerRef: { current: null },
   menuProps: { onKeyDown: jest.fn(), ref: jest.fn() },
@@ -75,7 +77,10 @@ jest.mock('@expo/vector-icons', () => {
 })
 
 const SPEED_LABEL = 'Скорость воспроизведения'
-const SHARE_LABEL = 'Поделиться проповедью'
+const ADD_TILE_LABEL = 'Добавить'
+const FAVORITE_TILE_LABEL = 'Избранное'
+const SHARE_TILE_LABEL = 'Поделиться'
+const SHARE_ROW_TEXT = 'Поделиться проповедью'
 const SOUND_SETTINGS_LABEL = 'Настройки звука'
 const REMOVE_FROM_PLAYLIST_LABEL = 'Удалить из текущего плейлиста и открыть в другом'
 const DETAILS_TARGET_ID = 'player-fullscreen.menu-details'
@@ -97,11 +102,14 @@ const renderMenu = async ({
 } = {}) =>
   renderWithProviders(
     <PlayerMenu
+      isFavorite={false}
       onClose={mockOnClose}
       onShare={mockOnShare}
       visualState={CLOUD_STATE}
       onShowDetails={mockOnShowDetails}
       onToggleCache={mockOnToggleCache}
+      onAddToPlaylist={mockOnAddToPlaylist}
+      onToggleFavorite={mockOnToggleFavorite}
       canRemoveFromPlaylist={canRemoveFromPlaylist}
       onOpenSoundSettings={mockOnOpenSoundSettings}
       onRequestRemoveFromPlaylist={mockOnRequestRemoveFromPlaylist}
@@ -247,7 +255,7 @@ describe('<PlayerMenu>', () => {
     await triggerOnLayout(container)
 
     await act(async () => {
-      fireEvent.press(getByText(SHARE_LABEL))
+      fireEvent.press(getByText(SHARE_TILE_LABEL))
     })
 
     expect(mockOnShare).toHaveBeenCalledTimes(1)
@@ -255,6 +263,56 @@ describe('<PlayerMenu>', () => {
     const shareOrder = mockOnShare.mock.invocationCallOrder[0]
     const onCloseOrder = mockOnClose.mock.invocationCallOrder[0]
     expect(shareOrder).toBeLessThan(onCloseOrder)
+  })
+
+  test('renders the primary grid tiles in the order Добавить, Избранное, Поделиться', async () => {
+    const { container } = await renderMenu()
+
+    await triggerOnLayout(container)
+
+    const GRID_LABELS = [ADD_TILE_LABEL, FAVORITE_TILE_LABEL, SHARE_TILE_LABEL]
+    const rendered = (
+      screen.root?.queryAll(
+        node =>
+          typeof node.props.children === 'string' && GRID_LABELS.includes(node.props.children),
+      ) ?? []
+    ).map(node => node.props.children)
+
+    expect(rendered).toEqual(GRID_LABELS)
+  })
+
+  test('pressing the add tile opens add-to-playlist, then closes the menu', async () => {
+    const { container, getByText } = await renderMenu()
+
+    await triggerOnLayout(container)
+
+    await act(async () => {
+      fireEvent.press(getByText(ADD_TILE_LABEL))
+    })
+
+    expect(mockOnAddToPlaylist).toHaveBeenCalledTimes(1)
+    expect(mockOnClose).toHaveBeenCalledTimes(1)
+
+    const addOrder = mockOnAddToPlaylist.mock.invocationCallOrder[0]
+    const onCloseOrder = mockOnClose.mock.invocationCallOrder[0]
+    expect(addOrder).toBeLessThan(onCloseOrder)
+  })
+
+  test('pressing the favorite tile toggles favorite, then closes the menu', async () => {
+    const { container, getByText } = await renderMenu()
+
+    await triggerOnLayout(container)
+
+    await act(async () => {
+      fireEvent.press(getByText(FAVORITE_TILE_LABEL))
+    })
+
+    expect(mockOnToggleFavorite).toHaveBeenCalledTimes(1)
+    expect(mockOnClose).toHaveBeenCalledTimes(1)
+
+    const favoriteOrder = mockOnToggleFavorite.mock.invocationCallOrder[0]
+    const onCloseOrder = mockOnClose.mock.invocationCallOrder[0]
+    expect(favoriteOrder).toBeLessThan(onCloseOrder)
   })
 })
 
@@ -295,13 +353,13 @@ describe('<PlayerMenu> sheet close animation', () => {
       )
     })
 
-    expect(getByText(SHARE_LABEL)).toBeTruthy()
+    expect(getByText(SHARE_TILE_LABEL)).toBeTruthy()
 
     await act(async () => {
       callbacks.forEach(callback => callback(true))
     })
 
-    expect(queryByText(SHARE_LABEL)).toBeNull()
+    expect(queryByText(SHARE_TILE_LABEL)).toBeNull()
   })
 
   test('disarms arrow focus while the sheet is closing', async () => {
@@ -368,7 +426,7 @@ describe('<PlayerMenu> anchored variant', () => {
     const { getByText, queryByTestId } = await renderAnchoredMenu()
 
     expect(queryByTestId(WRAPPER_TEST_ID)).toBeNull()
-    expect(getByText(SHARE_LABEL)).toBeTruthy()
+    expect(getByText(SHARE_TILE_LABEL)).toBeTruthy()
   })
 
   test('keeps the kernel-animated wrapper in the sheet variant', async () => {
@@ -388,7 +446,7 @@ describe('<PlayerMenu> anchored variant', () => {
   test('shows the share item, so the mini pill can share too', async () => {
     const { getByText } = await renderAnchoredMenu()
 
-    expect(getByText(SHARE_LABEL)).toBeTruthy()
+    expect(getByText(SHARE_TILE_LABEL)).toBeTruthy()
   })
 
   test('caps the painted menu width so long labels wrap', async () => {
@@ -592,7 +650,7 @@ describe('<PlayerMenuItems>', () => {
         onOpenSoundSettings={mockOnOpenSoundSettings}
       />,
     )
-    fireEvent.press(getByText(SHARE_LABEL))
+    fireEvent.press(getByText(SHARE_TILE_LABEL))
     expect(mockOnShare).toHaveBeenCalledTimes(1)
   })
 
@@ -610,6 +668,105 @@ describe('<PlayerMenuItems>', () => {
     )
     fireEvent.press(getByText('Подробнее'))
     expect(mockOnShowDetails).toHaveBeenCalledTimes(1)
+  })
+
+  test('renders the grid tiles Добавить, Избранное, Поделиться in order before the rows', async () => {
+    await renderWithProviders(
+      <PlayerMenuItems
+        rate={1}
+        isFavorite
+        onShare={mockOnShare}
+        visualState={CLOUD_STATE}
+        onDetails={mockOnShowDetails}
+        onShowSpeed={mockOnShowSpeed}
+        onToggleCache={mockOnToggleCache}
+        onAddToPlaylist={mockOnAddToPlaylist}
+        onToggleFavorite={mockOnToggleFavorite}
+        onOpenSoundSettings={mockOnOpenSoundSettings}
+      />,
+    )
+
+    const GRID_LABELS = [ADD_TILE_LABEL, FAVORITE_TILE_LABEL, SHARE_TILE_LABEL]
+    const rendered = (
+      screen.root?.queryAll(
+        node =>
+          typeof node.props.children === 'string' && GRID_LABELS.includes(node.props.children),
+      ) ?? []
+    ).map(node => node.props.children)
+
+    expect(rendered).toEqual(GRID_LABELS)
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'heart' }))
+  })
+
+  test('draws the first divider between the grid and the first row', async () => {
+    await renderWithProviders(
+      <PlayerMenuItems
+        rate={1}
+        onShare={mockOnShare}
+        visualState={CLOUD_STATE}
+        onDetails={mockOnShowDetails}
+        onShowSpeed={mockOnShowSpeed}
+        onToggleCache={mockOnToggleCache}
+        onOpenSoundSettings={mockOnOpenSoundSettings}
+      />,
+    )
+
+    const nodes = screen.root?.queryAll(
+      node =>
+        node.props.testID === DIVIDER_TEST_ID ||
+        node.props.children === SHARE_TILE_LABEL ||
+        node.props.children === 'Подробнее',
+    )
+    const sequence = (nodes ?? []).map(node =>
+      node.props.testID === DIVIDER_TEST_ID ? 'divider' : node.props.children,
+    )
+
+    expect(sequence.slice(0, 3)).toEqual([SHARE_TILE_LABEL, 'divider', 'Подробнее'])
+  })
+
+  test('no longer renders the duplicated share and add-to-playlist rows', async () => {
+    await renderWithProviders(
+      <PlayerMenuItems
+        rate={1}
+        onShare={mockOnShare}
+        visualState={CLOUD_STATE}
+        onDetails={mockOnShowDetails}
+        onShowSpeed={mockOnShowSpeed}
+        onToggleCache={mockOnToggleCache}
+        onAddToPlaylist={mockOnAddToPlaylist}
+        onToggleFavorite={mockOnToggleFavorite}
+        onOpenSoundSettings={mockOnOpenSoundSettings}
+      />,
+    )
+
+    expect(screen.queryByText(SHARE_ROW_TEXT)).toBeNull()
+    expect(screen.queryByText('Добавить в плейлист')).toBeNull()
+  })
+
+  test('pressing the grid tiles calls their handlers', async () => {
+    await renderWithProviders(
+      <PlayerMenuItems
+        rate={1}
+        onShare={mockOnShare}
+        visualState={CLOUD_STATE}
+        onDetails={mockOnShowDetails}
+        onShowSpeed={mockOnShowSpeed}
+        onToggleCache={mockOnToggleCache}
+        onAddToPlaylist={mockOnAddToPlaylist}
+        onToggleFavorite={mockOnToggleFavorite}
+        onOpenSoundSettings={mockOnOpenSoundSettings}
+      />,
+    )
+
+    await act(async () => {
+      fireEvent.press(screen.getByText(ADD_TILE_LABEL))
+    })
+    await act(async () => {
+      fireEvent.press(screen.getByText(FAVORITE_TILE_LABEL))
+    })
+
+    expect(mockOnAddToPlaylist).toHaveBeenCalledTimes(1)
+    expect(mockOnToggleFavorite).toHaveBeenCalledTimes(1)
   })
 
   test('does not call onToggleCache when offline and not cached', async () => {
@@ -786,7 +943,7 @@ describe('<PlayerMenuItems>', () => {
         { includeSelf: true },
       )
 
-      expect(wrappers).toHaveLength(4)
+      expect(wrappers).toHaveLength(3)
       for (const wrapper of wrappers) {
         expect(wrapper.queryAll(node => node.props.accessibilityRole === 'button')).toHaveLength(1)
         expect(wrapper.queryAll(node => node.props.testID === DIVIDER_TEST_ID)).toHaveLength(0)

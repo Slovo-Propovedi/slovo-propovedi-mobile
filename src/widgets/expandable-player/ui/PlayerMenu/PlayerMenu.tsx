@@ -13,12 +13,15 @@ export const PlayerMenu = ({
   anchor,
   canRemoveFromPlaylist,
   isCached,
+  isFavorite,
+  onAddToPlaylist,
   onClose,
   onOpenSoundSettings,
   onRequestRemoveFromPlaylist,
   onShare,
   onShowDetails,
   onToggleCache,
+  onToggleFavorite,
   variant = 'sheet',
   visible = true,
   visualState,
@@ -61,9 +64,13 @@ export const PlayerMenu = ({
     view === 'main' ? (
       <PlayerMenuItems
         rate={rate}
+        onClose={onClose}
+        onShare={onShare}
         isCached={isCached}
+        isFavorite={isFavorite}
         visualState={visualState}
-        onShare={closeAfter(onShare)}
+        onAddToPlaylist={onAddToPlaylist}
+        onToggleFavorite={onToggleFavorite}
         onShowSpeed={() => setView('speed')}
         onDetails={closeAfter(onShowDetails)}
         onToggleCache={closeAfter(onToggleCache)}
