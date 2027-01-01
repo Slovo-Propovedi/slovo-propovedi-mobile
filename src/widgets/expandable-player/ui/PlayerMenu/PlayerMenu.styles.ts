@@ -38,10 +38,9 @@ export const styles = StyleSheet.create({
     width: ICON_SIZE,
   },
   menuContainer: {
-    // Width/height caps are applied dynamically from the viewport by
-    // PlayerMenuContent (same 70%-of-width cap + height ceiling as
-    // the kernel dropdown), so long labels wrap inside the surface.
-    minWidth: 180,
+    // Width/height are applied dynamically from the viewport by
+    // PlayerMenuContent (uniform width = 70%-of-width cap, height ceiling),
+    // so long labels wrap inside the surface.
     // Clips content (and the touch glow) to the animated corner radius; the
     // radius itself is applied by the animated style (droplet/jelly morph).
     overflow: 'hidden',
@@ -73,8 +72,8 @@ export const styles = StyleSheet.create({
   menuWrapper: {
     alignSelf: 'flex-end',
     bottom: '100%',
-    // Follows the painted surface (its own minWidth 180) so the shape morph
-    // keeps the wrapper box equal to the animated surface box.
+    // Follows the painted surface (uniform width pinned to its cap) so the
+    // shape morph keeps the wrapper box equal to the animated surface box.
     // Clip content while the surface morphs. 'hidden' (not 'scroll') — on web
     // 'scroll' forces permanent empty scrollbars on both axes.
     overflow: 'hidden',

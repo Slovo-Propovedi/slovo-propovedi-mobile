@@ -7,8 +7,6 @@ import { MENU_CORNER_RADIUS, MENU_MAX_PRIMARY_ACTIONS } from './menuConstants'
 import { MenuDropdownContent } from './MenuDropdownContent'
 import { type MenuDropdownModel, type MenuItem, type MenuPrimaryAction } from './menuTypes'
 
-const MENU_MIN_WIDTH = 180
-
 export const MenuDropdown = ({
   anchor,
   anchorContentInset,
@@ -78,7 +76,6 @@ const styles = StyleSheet.create({
     borderRadius: MENU_CORNER_RADIUS,
     boxShadow: '0px 0px 8px rgba(0,0,0,0.25)',
     elevation: 101,
-    minWidth: MENU_MIN_WIDTH,
     zIndex: 101,
   },
 })

@@ -62,6 +62,9 @@ export const PlayerMenuContent = ({
 }) => {
   const insets = useSafeAreaInsets()
   const { height, width } = useWindowDimensions()
+  // Uniform menu width: the viewport cap is also the floor, so short-label
+  // menus stay as wide as long-label ones (labels wrap inside).
+  const widthCap = maxWidth ?? getMenuMaxWidth({ height, width })
 
   return (
     <Animated.View
@@ -72,7 +75,8 @@ export const PlayerMenuContent = ({
         styles.menuContainer,
         {
           maxHeight: maxHeight ?? getMenuEffectiveMaxHeight({ height }, MENU_GAP, insets),
-          maxWidth: maxWidth ?? getMenuMaxWidth({ height, width }),
+          maxWidth: widthCap,
+          minWidth: widthCap,
         },
         shapeStyle,
       ]}

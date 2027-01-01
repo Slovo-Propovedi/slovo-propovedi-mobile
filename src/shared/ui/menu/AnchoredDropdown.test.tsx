@@ -7,6 +7,7 @@ import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { spyOnMeasureInWindow } from '../../mocks/measure'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { AnchoredDropdown } from './AnchoredDropdown'
+import { getAnchoredSurfaceStyle } from './anchoredDropdownStyles'
 import { MENU_MAX_HEIGHT_ABSOLUTE } from './computeMenuPosition'
 import { MENU_MAX_WIDTH, MENU_TOUCH_GLOW_SIZE_RATIO } from './menuConstants'
 
@@ -690,5 +691,41 @@ describe('<AnchoredDropdown> TV menu focus', () => {
     })
 
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('getAnchoredSurfaceStyle width floor', () => {
+  const baseStyleParams = {
+    isMeasured: true,
+    isOpen: true,
+    maxHeight: 400,
+    position: { right: 0, top: 0 },
+  }
+
+  test('pins the surface minWidth to the dynamic cap on a phone viewport', () => {
+    const style = getAnchoredSurfaceStyle({
+      ...baseStyleParams,
+      viewport: { dx: 0, dy: 0, height: 844, width: 390 },
+    })
+
+    expect(style).toMatchObject({ maxWidth: 273, minWidth: 273 })
+  })
+
+  test('pins the surface minWidth to the absolute ceiling on a desktop viewport', () => {
+    const style = getAnchoredSurfaceStyle({
+      ...baseStyleParams,
+      viewport: { dx: 0, dy: 0, height: 900, width: 1440 },
+    })
+
+    expect(style).toMatchObject({ maxWidth: MENU_MAX_WIDTH, minWidth: MENU_MAX_WIDTH })
+  })
+
+  test('drops the legacy fixed 180px minimum width', () => {
+    const style = getAnchoredSurfaceStyle({
+      ...baseStyleParams,
+      viewport: { dx: 0, dy: 0, height: 844, width: 390 },
+    })
+
+    expect(style.minWidth).not.toBe(180)
   })
 })

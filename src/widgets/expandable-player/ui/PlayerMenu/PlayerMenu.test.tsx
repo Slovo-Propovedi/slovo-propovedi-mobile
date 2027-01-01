@@ -449,7 +449,7 @@ describe('<PlayerMenu> sheet close animation', () => {
       )
 
       const painted = container.queryAll(
-        node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+        node => StyleSheet.flatten(node.props.style)?.maxWidth !== undefined,
         { includeSelf: true },
       )
 
@@ -463,10 +463,10 @@ describe('<PlayerMenu> sheet close animation', () => {
   test('caps the sheet menu height at the absolute ceiling on a tall viewport', async () => {
     const { container } = await renderMenu()
 
-    // The sheet has two minWidth:180 nodes (absolute wrapper first, painted
-    // surface second); the cap lands on the painted surface.
+    // The painted surface carries the dynamic width cap; the height cap lands
+    // on the same node.
     const painted = container.queryAll(
-      node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+      node => StyleSheet.flatten(node.props.style)?.maxWidth !== undefined,
       { includeSelf: true },
     )
 
@@ -484,7 +484,7 @@ describe('<PlayerMenu> sheet close animation', () => {
       const { container } = await renderMenu()
 
       const painted = container.queryAll(
-        node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+        node => StyleSheet.flatten(node.props.style)?.maxWidth !== undefined,
         { includeSelf: true },
       )
 
@@ -572,19 +572,45 @@ describe('<PlayerMenu> anchored variant', () => {
     expect(getByText(SHARE_TILE_LABEL)).toBeTruthy()
   })
 
-  test('caps the painted menu width so long labels wrap', async () => {
+  test('pins the painted menu width to its cap so long labels wrap', async () => {
     const { container } = await renderAnchoredMenu()
 
     const painted = container.queryAll(
-      node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+      node => StyleSheet.flatten(node.props.style)?.maxWidth !== undefined,
       { includeSelf: true },
     )
 
     expect(painted).toHaveLength(1)
-    expect(painted[0]).toHaveStyle({ maxWidth: 525 })
+    expect(painted[0]).toHaveStyle({ maxWidth: 525, minWidth: 525 })
+    expect(
+      container.queryAll(node => StyleSheet.flatten(node.props.style)?.minWidth === 180, {
+        includeSelf: true,
+      }),
+    ).toHaveLength(0)
   })
 
-  test('caps the painted menu width at 70% of the screen width on a phone viewport', async () => {
+  test('pins the painted menu width to the absolute ceiling on a desktop viewport', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 1,
+      height: 900,
+      scale: 1,
+      width: 1440,
+    })
+    try {
+      const { container } = await renderAnchoredMenu()
+
+      const painted = container.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.maxWidth !== undefined,
+        { includeSelf: true },
+      )
+
+      expect(painted[0]).toHaveStyle({ maxWidth: 600, minWidth: 600 })
+    } finally {
+      jest.restoreAllMocks()
+    }
+  })
+
+  test('pins the painted menu width to 70% of the screen width on a phone viewport', async () => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({
       fontScale: 1,
       height: 844,
@@ -595,11 +621,11 @@ describe('<PlayerMenu> anchored variant', () => {
       const { container } = await renderAnchoredMenu()
 
       const painted = container.queryAll(
-        node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+        node => StyleSheet.flatten(node.props.style)?.maxWidth !== undefined,
         { includeSelf: true },
       )
 
-      expect(painted[0]).toHaveStyle({ maxWidth: 273 })
+      expect(painted[0]).toHaveStyle({ maxWidth: 273, minWidth: 273 })
     } finally {
       jest.restoreAllMocks()
     }
@@ -609,7 +635,7 @@ describe('<PlayerMenu> anchored variant', () => {
     const { container } = await renderAnchoredMenu()
 
     const painted = container.queryAll(
-      node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+      node => StyleSheet.flatten(node.props.style)?.maxWidth !== undefined,
       { includeSelf: true },
     )
 
@@ -622,7 +648,7 @@ describe('<PlayerMenu> anchored variant', () => {
     const { container } = await renderAnchoredMenu()
 
     const painted = container.queryAll(
-      node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+      node => StyleSheet.flatten(node.props.style)?.maxWidth !== undefined,
       { includeSelf: true },
     )
 

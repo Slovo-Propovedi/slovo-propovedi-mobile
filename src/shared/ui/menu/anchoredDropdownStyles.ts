@@ -37,14 +37,20 @@ export const getAnchoredSurfaceStyle = ({
   maxHeight: number
   position: MenuPosition
   viewport: MenuViewport
-}): ViewStyle => ({
-  maxHeight,
-  // Kernel-wide width cap: 70% of the screen width, ceiling MENU_MAX_WIDTH.
-  maxWidth: getMenuMaxWidth(viewport),
-  opacity: isMeasured ? 1 : 0,
-  overflow: 'hidden',
-  pointerEvents: isOpen && isMeasured ? 'auto' : 'none',
-  position: 'absolute',
-  right: position.right,
-  top: position.top,
-})
+}): ViewStyle => {
+  // Uniform menu width (iOS-style): the 70%-of-width cap (ceiling 600) is also
+  // the floor, so short-label menus stay as wide as long-label ones.
+  const width = getMenuMaxWidth(viewport)
+
+  return {
+    maxHeight,
+    maxWidth: width,
+    minWidth: width,
+    opacity: isMeasured ? 1 : 0,
+    overflow: 'hidden',
+    pointerEvents: isOpen && isMeasured ? 'auto' : 'none',
+    position: 'absolute',
+    right: position.right,
+    top: position.top,
+  }
+}
