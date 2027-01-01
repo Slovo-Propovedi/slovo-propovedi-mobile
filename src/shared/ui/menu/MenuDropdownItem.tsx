@@ -7,10 +7,14 @@ import { type MenuItem } from './menuTypes'
 
 const ICON_SIZE = 24
 const ICON_MARGIN_RIGHT = 12
+// Compact single-line row: 24px icon + 10px padding top/bottom = 44px target.
+const COMPACT_ROW_PADDING_VERTICAL = 10
+const MIN_TOUCH_TARGET = 44
 
 /**
  * One pressable row of a menu dropdown: fixed-width icon column, title and an
- * optional muted subtitle line (iOS-style inset row).
+ * optional muted subtitle line (iOS-style inset row). Rows without a subtitle
+ * render compact single-line; rows with one keep the taller two-line padding.
  * @param props - Menu item, close callback and active theme.
  * @param props.item - Menu entry text, optional subtitle, icon and action.
  * @param props.onClose - Closes the menu after the item action runs.
@@ -27,9 +31,13 @@ export const MenuDropdownItem = ({
 }) => (
   <PressableButton
     disabled={item.disabled}
-    style={[styles.item, item.disabled && styles.itemDisabled]}
     accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
     accessibilityState={item.disabled ? { disabled: true } : undefined}
+    style={[
+      styles.item,
+      item.subtitle ? undefined : styles.itemCompact,
+      item.disabled && styles.itemDisabled,
+    ]}
     onPress={
       item.disabled
         ? undefined
@@ -66,7 +74,12 @@ const styles = StyleSheet.create({
   item: {
     alignItems: 'center',
     flexDirection: 'row',
-    padding: INDENTS.medium,
+    paddingHorizontal: INDENTS.medium,
+    paddingVertical: INDENTS.medium,
+  },
+  itemCompact: {
+    minHeight: MIN_TOUCH_TARGET,
+    paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
   },
   itemDisabled: { opacity: 0.5 },
   itemSubtitle: {
