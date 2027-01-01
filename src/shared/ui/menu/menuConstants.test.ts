@@ -16,7 +16,7 @@ describe('getMenuMaxWidth', () => {
   })
 
   test('measures the screen width, not the narrow side', () => {
-    expect(getMenuMaxWidth({ height: 500, width: 500 })).toBe(MENU_MAX_WIDTH)
-    expect(getMenuMaxWidth({ height: 900, width: 400 })).toBe(280)
+    expect(getMenuMaxWidth({ height: 500, width: 500 })).toBe(350)
+    expect(getMenuMaxWidth({ height: 400, width: 900 })).toBe(MENU_MAX_WIDTH)
   })
 })

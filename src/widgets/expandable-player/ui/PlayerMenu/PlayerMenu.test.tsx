@@ -581,7 +581,7 @@ describe('<PlayerMenu> anchored variant', () => {
     )
 
     expect(painted).toHaveLength(1)
-    expect(painted[0]).toHaveStyle({ maxWidth: 320 })
+    expect(painted[0]).toHaveStyle({ maxWidth: 525 })
   })
 
   test('caps the painted menu width at 70% of the screen width on a phone viewport', async () => {

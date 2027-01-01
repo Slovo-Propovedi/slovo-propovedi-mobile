@@ -5,7 +5,6 @@ import { type TestInstance } from 'test-renderer'
 import { createKeyDownEvent, createKeyEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
-import { MENU_MAX_WIDTH } from './menuConstants'
 import { MenuDropdown } from './MenuDropdown'
 import { type MenuItem } from './menuTypes'
 
@@ -174,7 +173,7 @@ describe('<MenuDropdown>', () => {
 
     await measureMenu(container)
 
-    expect(getMenuStyle(container)).toMatchObject({ maxWidth: MENU_MAX_WIDTH })
+    expect(getMenuStyle(container)).toMatchObject({ maxWidth: 525 })
   })
 
   test('drops the edge vertical padding on the first and last rows', async () => {

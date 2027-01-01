@@ -6,12 +6,12 @@ export const MENU_CORNER_RADIUS = 28
 
 // Apple Music-style absolute width ceiling: on large screens menus stop
 // growing past this width so long labels wrap inside the surface.
-export const MENU_MAX_WIDTH = 320
+export const MENU_MAX_WIDTH = 600
 
-// User ref: menu ≤ 70% of the screen width (1440×900 → 320, 390×844 → 273).
+// User ref: menu ≤ 70% of the screen width (1440×900 → 600, 390×844 → 273).
 const MENU_MAX_WIDTH_RATIO = 0.7
 
-// Dynamic width cap for a viewport: 70% of the width, ceiling 320.
+// Dynamic width cap for a viewport: 70% of the width, ceiling 600.
 export const getMenuMaxWidth = (viewport: { height: number; width: number }): number =>
   Math.min(MENU_MAX_WIDTH, MENU_MAX_WIDTH_RATIO * viewport.width)
 
