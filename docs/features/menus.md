@@ -19,7 +19,7 @@
 | `MenuDropdownContent.tsx` | Раскладка: закреплённая `MenuPrimaryGrid` сверху (под ней hairline-разделитель, если ниже есть строки) + `ScrollView` строк с `MenuGroupDivider` между КАЖДОЙ парой соседних строк (N−1, границы секций — один разделитель, без двойных); плоский `items` идёт перед группами |
 | `MenuDropdownItem.tsx` | Строка меню: колонка иконки, заголовок, опциональный `subtitle`; без `subtitle` — компактная однострочная (вертикальный padding 10, `minHeight` 44), с `subtitle` — двухстрочная (padding 16); на web `role='menuitem'` |
 | `MenuPrimaryGrid.tsx`, `MenuPrimaryActionTile.tsx` | Сетка до 3 плиток в ряд (лишние отбрасываются) с иконкой над подписью; каждая плитка рендерится в uniform-ячейке `flex: 1` (плитка сама без `flex`), поэтому любая обёртка `renderPrimaryAction` сохраняет равную ширину; плитка — `PressableButton` с `role='menuitem'` на web |
-| `MenuGroupDivider.tsx` | Hairline-разделитель между строками: сдвиг 52 (выровнен с заголовками строк), цвет `theme.text` при `opacity` 0.15 |
+| `MenuGroupDivider.tsx` | Hairline-разделитель между строками: слева сдвиг 52 (выровнен с заголовками строк), справа отступ 16 (равен горизонтальному padding строк — линия заканчивается там же, где контент), цвет `theme.text` при `opacity` 0.15 |
 | `menuTypes.ts` | `MenuDropdownModel`, `MenuItem`, `MenuPrimaryAction` (иконки разветвлены по семейству: `ionicons` vs `material-community`) |
 | `computeMenuPosition.ts` | Чистая геометрия: `computeMenuPosition` (выше/ниже, клампы в окно с зазором `gap`) и `getMenuMaxHeight` (`height − 2*gap`) |
 | `computeMenuEntrance.ts` | Чистые формулы входа: `computeEntranceTransform`, `computeMenuPivot` (пивот у якоря) |

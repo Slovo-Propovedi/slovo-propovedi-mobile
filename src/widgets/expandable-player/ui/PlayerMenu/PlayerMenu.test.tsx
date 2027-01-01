@@ -758,12 +758,12 @@ describe('<PlayerMenuItems>', () => {
       expect(screen.getAllByTestId(DIVIDER_TEST_ID)).toHaveLength(3)
     })
 
-    test('draws dividers as left-inset hairlines in the theme text colour', async () => {
+    test('draws dividers as symmetric hairlines in the theme text colour', async () => {
       await renderItems()
 
       const [divider] = screen.getAllByTestId(DIVIDER_TEST_ID)
 
-      expect(divider).toHaveStyle({ marginLeft: 52, opacity: 0.15 })
+      expect(divider).toHaveStyle({ marginLeft: 52, marginRight: 16, opacity: 0.15 })
     })
 
     test('keeps dividers outside the onboarding target wrappers', async () => {

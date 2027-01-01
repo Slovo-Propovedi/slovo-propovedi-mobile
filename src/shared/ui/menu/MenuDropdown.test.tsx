@@ -246,7 +246,7 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
     expect(screen.queryByTestId('menu-group-divider')).toBeNull()
   })
 
-  test('draws the divider as a left-inset hairline in the theme text colour', async () => {
+  test('draws the divider as a symmetric hairline in the theme text colour', async () => {
     await renderMenu({
       items: [
         { onPress: jest.fn(), text: 'Первый' },
@@ -258,6 +258,7 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
 
     expect(divider).toHaveStyle({
       marginLeft: 52,
+      marginRight: 16,
       opacity: 0.15,
     })
   })
