@@ -26,6 +26,17 @@ jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
 }))
 
+let mockTopInset = 0
+
+jest.mock('react-native-safe-area-context', () => {
+  const actual = jest.requireActual('react-native-safe-area-context')
+
+  return {
+    ...actual,
+    useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: mockTopInset }),
+  }
+})
+
 const mockOnClose = jest.fn()
 const mockOnShowDetails = jest.fn()
 const mockOnToggleCache = jest.fn()
@@ -418,6 +429,35 @@ describe('<PlayerMenu> sheet close animation', () => {
     expect(mockUseMenuArrowFocus).toHaveBeenLastCalledWith(
       expect.objectContaining({ visible: false }),
     )
+  })
+
+  test('caps the sheet height above the trigger so the menu stays below the safe-area top', async () => {
+    mockTopInset = 43
+    try {
+      const { container } = await renderWithProviders(
+        <PlayerMenu
+          isFavorite={false}
+          onClose={mockOnClose}
+          onShare={mockOnShare}
+          visualState={CLOUD_STATE}
+          canRemoveFromPlaylist={false}
+          onShowDetails={mockOnShowDetails}
+          onToggleCache={mockOnToggleCache}
+          onOpenSoundSettings={mockOnOpenSoundSettings}
+          anchor={{ height: 36, width: 44, x: 300, y: 400 }}
+        />,
+      )
+
+      const painted = container.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.minWidth === 180,
+        { includeSelf: true },
+      )
+
+      // Available above the trigger down to gap + safe-area top: 400 - (4 + 43) = 353.
+      expect(painted[painted.length - 1]).toHaveStyle({ maxHeight: 353 })
+    } finally {
+      mockTopInset = 0
+    }
   })
 
   test('caps the sheet menu height at the absolute ceiling on a tall viewport', async () => {

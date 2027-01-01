@@ -2,13 +2,12 @@ import { type ReactNode, useState } from 'react'
 import { type LayoutChangeEvent, Platform, useWindowDimensions } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   type AnchorRect,
-  getMenuEffectiveMaxHeight,
   getMenuMaxWidth,
   getMenuTouchGlowSize,
   getMenuViewport,
-  MENU_GRID_HORIZONTAL_PADDING,
   MenuTouchGlow,
   useMenuAnimations,
   useMenuPresence,
@@ -17,6 +16,7 @@ import {
 import { MENU_GAP, styles } from './PlayerMenu.styles'
 import { PlayerMenuBackdrop } from './PlayerMenuBackdrop'
 import { PlayerMenuContent } from './PlayerMenuContent'
+import { getPlayerMenuSheetGeometry } from './playerMenuSheetGeometry'
 
 const WRAPPER_TEST_ID = 'player-menu-wrapper'
 
@@ -35,6 +35,7 @@ export const PlayerMenuSheet = ({
 }) => {
   // Use the same layout/visual viewport contract as AnchoredDropdown so drag
   // limits and clamps agree (web visual viewport differs from window dims).
+  const insets = useSafeAreaInsets()
   const { height: windowHeight, width: windowWidth } = useWindowDimensions()
   const webViewport = Platform.OS === 'web' ? getMenuViewport() : null
   const viewportHeight = webViewport?.height || windowHeight
@@ -47,15 +48,13 @@ export const PlayerMenuSheet = ({
     ? { ...anchorRect, x: anchorRect.x + dx, y: anchorRect.y + dy }
     : null
   const viewport = { dx, dy, height: viewportHeight, width: viewportWidth }
-  // Sheet sits above the anchor (pinned bottom), shifted by glyph inset minus
-  // grid padding so the grid right edge lands on the trigger glyph edge.
-  const rightOffset = anchorContentInset - MENU_GRID_HORIZONTAL_PADDING
-  const position = adjustedAnchor
-    ? {
-        right: viewportWidth - adjustedAnchor.x - adjustedAnchor.width + rightOffset,
-        top: adjustedAnchor.y - menuSize.height,
-      }
-    : null
+  const { maxHeight, position, rightOffset } = getPlayerMenuSheetGeometry({
+    adjustedAnchor,
+    anchorContentInset,
+    insets,
+    menuHeight: menuSize.height,
+    viewport,
+  })
   const {
     contentAnimatedStyle,
     glowAnimatedStyle,
@@ -113,11 +112,11 @@ export const PlayerMenuSheet = ({
               wrapper would never morph; the wrapper has no background). */}
           <PlayerMenuContent
             menuProps={menuProps}
+            maxHeight={maxHeight}
             onLayout={handleLayout}
             shapeStyle={menuShapeStyle}
             radiusStyle={menuRadiusStyle}
             maxWidth={getMenuMaxWidth(viewport)}
-            maxHeight={getMenuEffectiveMaxHeight(viewport, MENU_GAP)}
             accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
           >
             <Animated.View style={contentAnimatedStyle}>{children}</Animated.View>

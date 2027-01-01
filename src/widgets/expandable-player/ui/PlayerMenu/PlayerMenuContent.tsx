@@ -7,6 +7,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FocusRingSurfaceProvider } from 'shared/ui'
 import {
   getMenuEffectiveMaxHeight,
@@ -59,6 +60,7 @@ export const PlayerMenuContent = ({
   radiusStyle?: StyleProp<AnimatedStyle<ViewStyle>>
   shapeStyle?: StyleProp<AnimatedStyle<ViewStyle>>
 }) => {
+  const insets = useSafeAreaInsets()
   const { height, width } = useWindowDimensions()
 
   return (
@@ -69,7 +71,7 @@ export const PlayerMenuContent = ({
       style={[
         styles.menuContainer,
         {
-          maxHeight: maxHeight ?? getMenuEffectiveMaxHeight({ height }, MENU_GAP),
+          maxHeight: maxHeight ?? getMenuEffectiveMaxHeight({ height }, MENU_GAP, insets),
           maxWidth: maxWidth ?? getMenuMaxWidth({ height, width }),
         },
         shapeStyle,

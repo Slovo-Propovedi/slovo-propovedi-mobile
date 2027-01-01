@@ -4,22 +4,21 @@ import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
 import { AnchoredDropdownContent } from './AnchoredDropdownContent'
 import { type AnchorRect, measureAnchorRect } from './anchorRect'
-import { computeMenuPosition, getMenuEffectiveMaxHeight } from './computeMenuPosition'
+import { MENU_DEFAULT_GAP } from './computeMenuPosition'
 import { getMenuTouchGlowSize } from './menuConstants'
+import { useAnchoredMenuGeometry } from './useAnchoredMenuGeometry'
 import { useMenuAnimations } from './useMenuAnimations'
 import { useMenuPresence } from './useMenuPresence'
 import { useMenuSurfaceInputs } from './useMenuSurfaceInputs'
 import { useTvMenuFocus } from './useTvMenuFocus'
 import { useViewportSync } from './useViewportSync'
 
-const DEFAULT_GAP = 4
-
 export const AnchoredDropdown = ({
   anchor,
   anchorContentInset = 0,
   anchorRef,
   children,
-  gap = DEFAULT_GAP,
+  gap = MENU_DEFAULT_GAP,
   gridItemCount,
   menuStyle,
   onClose,
@@ -46,12 +45,14 @@ export const AnchoredDropdown = ({
     setAnchorRect(anchor)
   }
 
-  const adjustedAnchor = anchorRect
-    ? { ...anchorRect, x: anchorRect.x + viewport.dx, y: anchorRect.y + viewport.dy }
-    : null
-  const position = adjustedAnchor
-    ? computeMenuPosition(adjustedAnchor, menuSize, viewport, gap, placement, anchorContentInset)
-    : null
+  const { adjustedAnchor, maxHeight, position } = useAnchoredMenuGeometry({
+    anchorContentInset,
+    anchorRect,
+    gap,
+    menuSize,
+    placement,
+    viewport,
+  })
   const {
     contentAnimatedStyle,
     glowAnimatedStyle,
@@ -112,6 +113,7 @@ export const AnchoredDropdown = ({
       viewport={viewport}
       menuProps={menuProps}
       menuStyle={menuStyle}
+      maxHeight={maxHeight}
       onClose={requestClose}
       onLayout={handleLayout}
       panGesture={panGesture}
@@ -121,7 +123,6 @@ export const AnchoredDropdown = ({
       isMeasured={menuSize.height > 0}
       animatedStyle={menuAnimatedStyle}
       contentAnimatedStyle={contentAnimatedStyle}
-      maxHeight={getMenuEffectiveMaxHeight(viewport, gap)}
     >
       {children}
     </AnchoredDropdownContent>

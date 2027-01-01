@@ -21,6 +21,17 @@ const WINDOW_WIDTH = 390
 
 const baseAnchor = { height: 36, width: 44, x: 300, y: 500 }
 
+let mockTopInset = 0
+
+jest.mock('react-native-safe-area-context', () => {
+  const actual = jest.requireActual('react-native-safe-area-context')
+
+  return {
+    ...actual,
+    useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: mockTopInset }),
+  }
+})
+
 const mockArrowFocusResult: {
   current: {
     menuProps: { onKeyDown: (event: unknown) => void; ref: (node: null | ViewInstance) => void }
@@ -164,12 +175,27 @@ describe('<AnchoredDropdown>', () => {
     expect(getMenuStyle()).toMatchObject({ right: 46 })
   })
 
-  test('flips BELOW when the anchor is near the screen top', async () => {
+  test('clamps to the top gap when the anchor is near the screen top', async () => {
     await renderMenu({ anchor: { height: 36, width: 44, x: 300, y: 50 } })
 
     await measureMenu(100)
 
-    expect(getMenuStyle()).toMatchObject({ right: 30, top: 90 })
+    // No down-flip: the menu stays above and sits as high as possible (gap).
+    expect(getMenuStyle()).toMatchObject({ right: 30, top: 4 })
+  })
+
+  test('clamps the menu top below the safe-area status bar', async () => {
+    mockTopInset = 43
+    try {
+      await renderMenu({ anchor: { height: 36, width: 44, x: 300, y: 50 } })
+
+      await measureMenu(100)
+
+      // Clamp minimum is gap (4) + safe-area top (43): 47.
+      expect(getMenuStyle()).toMatchObject({ right: 30, top: 47 })
+    } finally {
+      mockTopInset = 0
+    }
   })
 
   test('clamps menu top to the gap at the exact above/below boundary', async () => {
@@ -185,8 +211,8 @@ describe('<AnchoredDropdown>', () => {
 
     await measureMenu(800)
 
-    // 500 < 804 → flips below: 500+36+4 = 540; clamp max = 844-800-4 = 40
-    expect(getMenuStyle()).toMatchObject({ top: 40 })
+    // Above placement always: preferred = 500-800-4 = -304 → clamp to top gap 4.
+    expect(getMenuStyle()).toMatchObject({ top: 4 })
   })
 
   test('caps the menu height to the window minus both gap margins on a short viewport', async () => {

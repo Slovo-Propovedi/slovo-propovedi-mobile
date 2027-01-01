@@ -32,7 +32,7 @@ describe('computeMenuPosition', () => {
     expect(position).toEqual({ right: ANCHOR_RIGHT, top: 396 })
   })
 
-  test('flips below the anchor when there is no room above', () => {
+  test('clamps to the top gap when there is no room above (as high as possible)', () => {
     const position = computeMenuPosition(
       { height: 36, width: 44, x: 300, y: 50 },
       { height: 100, width: 160 },
@@ -40,10 +40,12 @@ describe('computeMenuPosition', () => {
       GAP,
     )
 
-    expect(position).toEqual({ right: ANCHOR_RIGHT, top: 90 })
+    // No down-flip: the menu is an overlay and may cover the content above the
+    // trigger, so it stays above and sits at the top gap.
+    expect(position).toEqual({ right: ANCHOR_RIGHT, top: GAP })
   })
 
-  test('flips a capped-tall menu below the anchor instead of pinning it at the top', () => {
+  test('clamps a capped-tall menu to the top gap instead of flipping below', () => {
     const position = computeMenuPosition(
       { height: 36, width: 44, x: 300, y: 50 },
       { height: MENU_MAX_HEIGHT_ABSOLUTE, width: 160 },
@@ -51,7 +53,7 @@ describe('computeMenuPosition', () => {
       GAP,
     )
 
-    expect(position).toEqual({ right: ANCHOR_RIGHT, top: 90 })
+    expect(position).toEqual({ right: ANCHOR_RIGHT, top: GAP })
   })
 
   test('clamps top so the menu never leaves the window', () => {
@@ -62,7 +64,22 @@ describe('computeMenuPosition', () => {
       GAP,
     )
 
-    expect(position.top).toBe(40)
+    expect(position.top).toBe(GAP)
+  })
+
+  test('clamps top to gap plus the safe-area top when there is no room above', () => {
+    const position = computeMenuPosition(
+      { height: 36, width: 44, x: 300, y: 50 },
+      { height: 100, width: 160 },
+      WINDOW,
+      GAP,
+      'above',
+      0,
+      { top: 43 },
+    )
+
+    // Clamp minimum is gap (4) + safe-area top (43): the menu stays below the status bar.
+    expect(position).toEqual({ right: ANCHOR_RIGHT, top: 47 })
   })
 
   test('clamps right so the menu never leaves the window horizontally', () => {
@@ -165,6 +182,10 @@ describe('getMenuEffectiveMaxHeight', () => {
       MENU_MAX_HEIGHT_ABSOLUTE,
     )
   })
+
+  test('trims the top and bottom safe-area insets from the viewport cap', () => {
+    expect(getMenuEffectiveMaxHeight({ height: 600 }, GAP, { bottom: 20, top: 40 })).toBe(532)
+  })
 })
 
 describe('computeMenuPosition below placement', () => {
@@ -202,6 +223,21 @@ describe('computeMenuPosition below placement', () => {
     )
 
     expect(position.top).toBe(740)
+  })
+
+  test('keeps the bottom safe-area inset in the top clamp', () => {
+    const position = computeMenuPosition(
+      { height: 36, width: 44, x: 300, y: 690 },
+      { height: 100, width: 160 },
+      WINDOW,
+      GAP,
+      'below',
+      0,
+      { bottom: 34 },
+    )
+
+    // Below preferred = 690+36+4 = 730; max = 844-100-4-34 = 706.
+    expect(position).toEqual({ right: ANCHOR_RIGHT, top: 706 })
   })
 
   test('clamps right exactly like the default placement', () => {

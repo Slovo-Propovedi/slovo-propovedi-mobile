@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useEffect, useMemo } from 'react'
 import { Platform } from 'react-native'
+import { useIsKeyboardFocus } from '../focus-visibility/useIsKeyboardFocus'
 import { useListFocusNavigation } from '../list-navigation/useListFocusNavigation'
 import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
 import { createRovedRowScroller, type ListFocusScrollHandle } from './createRovedRowScroller'
@@ -68,13 +69,14 @@ export const useListFocusRows = ({
   const isDpadGated = enableDpadGate && isDpadNavigationPlatform()
   const { tags: nativeTags, trackNode } = useNativeFocusTags(isDpadGated)
   const { getElementRef, nodesRef } = useListElementRefs(trackNode)
+  const isKeyboardFocus = useIsKeyboardFocus()
 
   useEffect(() => () => scroller.dispose(), [scroller])
 
   const handleFocusedIndexChange = useCallback(
     (elementIndex: number) => {
-      // `-1` is the resting state: there is nothing to focus or scroll to.
-      if (elementIndex < 0) return
+      // Only keyboard/D-pad roving moves the list; a pointer click just re-anchors the rove.
+      if (elementIndex < 0 || !isKeyboardFocus) return
 
       const node = nodesRef.current.get(elementIndex)
       if (node != null && 'focus' in node && typeof node.focus === 'function') node.focus()
@@ -85,7 +87,7 @@ export const useListFocusRows = ({
 
       scroller.scrollToRow(rowLayout.getRowIndex(elementIndex) + rowIndexOffset)
     },
-    [isScrollSuppressed, nodesRef, rowIndexOffset, rowLayout, scroller],
+    [isKeyboardFocus, isScrollSuppressed, nodesRef, rowIndexOffset, rowLayout, scroller],
   )
 
   const { containerProps, getElementBindings, model } = useListFocusNavigation({

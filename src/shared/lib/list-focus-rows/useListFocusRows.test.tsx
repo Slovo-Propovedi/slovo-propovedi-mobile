@@ -327,7 +327,7 @@ describe('useListFocusRows', () => {
       })
     })
 
-    test('a click on the menu while entered re-anchors the rove to its ordinal and scrolls', async () => {
+    test('a click on the menu while entered re-anchors the rove without scrolling the list', async () => {
       const listRef = createListRef()
       const { ctx, result } = await renderRows({ listRef })
 
@@ -336,6 +336,11 @@ describe('useListFocusRows', () => {
       })
       await act(async () => {
         result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+      listRef.current.scrollToIndex.mockClear()
+      // A pointer press disarms keyboard modality before the browser moves focus.
+      await act(async () => {
+        isKeyboardFocusAtom(ctx, false)
       })
       await act(async () => {
         result.current.getRowFocus(1)?.menuOnFocus?.()
@@ -349,11 +354,8 @@ describe('useListFocusRows', () => {
         menuTabIndex: 0,
         tabIndex: -1,
       })
-      expect(listRef.current.scrollToIndex).toHaveBeenLastCalledWith({
-        animated: true,
-        index: 1,
-        viewPosition: 0.5,
-      })
+      // Opening a menu from a click must not move the list: no centering scroll.
+      expect(listRef.current.scrollToIndex).not.toHaveBeenCalled()
     })
 
     test('defers the scroll while the owner reports a scroll in control', async () => {
