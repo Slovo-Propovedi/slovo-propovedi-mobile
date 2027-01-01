@@ -477,7 +477,7 @@ describe('onboarding scenario data', () => {
     expect(playlistMenu.steps[9].targetId).toBe(FIRST_ROW_TARGET_ID)
     expect(playlistMenu.steps[9].areaTargetIds).toEqual([FIRST_ROW_TARGET_ID])
     expect(playlistMenu.steps[9].actionOnEnterId).toBe('close-playlist-menu')
-    expect(playlistMenu.steps[9].text).toContain('плитки «Избранное»')
+    expect(playlistMenu.steps[9].text).toContain('плитки «Добавить», «Избранное» и «Поделиться»')
   })
 
   test('favorites tour explains the favorite tile and where the playlist lives', () => {
@@ -565,17 +565,17 @@ describe('onboarding scenario data', () => {
     expect(playlistOffline.steps[4].actionOnEnterId).toBe('close-playlist-menu')
     expect(playlistOffline.steps[4].tapTargetId).toBe(FIRST_ROW_TARGET_ID)
     expect(playlistOffline.steps[4].tapActionId).toBe(OPEN_PLAYLIST_ROW_MENU_ACTION_ID)
-    // The cache tile is a toggle: the add card names «В офлайн» (and the
-    // downloading row), the removal card names «Из офлайна».
+    // The cache action is a menu row toggle: the add card names «Добавить в офлайн»
+    // (and the downloading row), the removal card names «Удалить из офлайн».
     expect(playlistOffline.steps[5].targetId).toBe('playlist.row-menu-offline-add')
     expect(playlistOffline.steps[5].skipIfMissing).toBe(true)
-    expect(playlistOffline.steps[5].text).toContain('«В офлайн»')
+    expect(playlistOffline.steps[5].text).toContain('«Добавить в офлайн»')
     expect(playlistOffline.steps[5].text).toContain('Остановить добавление в офлайн')
-    expect(playlistOffline.steps[5].text).toContain('«Из офлайна»')
+    expect(playlistOffline.steps[5].text).toContain('«Удалить из офлайн»')
     expect(playlistOffline.steps[6].targetId).toBe('playlist.row-menu-offline-remove')
     expect(playlistOffline.steps[6].skipIfMissing).toBe(true)
     expect(playlistOffline.steps[6].title).toBe('Убрать из офлайна')
-    expect(playlistOffline.steps[6].text).toContain('Плитка «Из офлайна»')
+    expect(playlistOffline.steps[6].text).toContain('Пункт «Удалить из офлайн»')
     // The tour stays on the playlist screen (its tab bar is visible) and only blinks
     // the «Ещё» tab before navigating: an entry transition, no /listen return.
     expect(playlistOffline.steps[7].route).toBe('/more')

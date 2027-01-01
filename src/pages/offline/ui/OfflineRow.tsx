@@ -9,6 +9,7 @@ import { type MenuActionItem, TracksListItem } from 'entities/track-list'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
 
 const ADD_TO_PLAYLIST_TEXT = 'Добавить в плейлист'
+const ADD_TO_PLAYLIST_TILE_LABEL = 'Добавить'
 
 export const OfflineRow = memo(
   ({
@@ -37,6 +38,7 @@ export const OfflineRow = memo(
         {
           icon: 'add-circle',
           onPress: () => onAddToPlaylist(item.sermon),
+          primaryLabel: ADD_TO_PLAYLIST_TILE_LABEL,
           section: 'playlist',
           text: ADD_TO_PLAYLIST_TEXT,
         },

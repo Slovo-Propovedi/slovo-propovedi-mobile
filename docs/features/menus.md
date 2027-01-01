@@ -45,12 +45,12 @@ import { MenuDropdown, type MenuDropdownModel } from 'shared/ui/menu'
 
 const menu: MenuDropdownModel = {
   primaryActions: [
+    { icon: 'add-circle', label: 'Добавить', onPress: addToPlaylist },
     { icon: 'heart-outline', label: 'Избранное', onPress: toggleFavorite },
     { icon: 'share-outline', label: 'Поделиться', onPress: openShare },
-    { icon: 'cloud-download-outline', label: 'В офлайн', onPress: toggleCache },
   ],
   groups: [
-    [{ icon: 'add-outline', text: 'Добавить в плейлист', onPress: addToPlaylist }],
+    [{ icon: 'cloud-download', text: 'Добавить в офлайн', onPress: toggleCache }],
     [
       {
         icon: 'time-outline',
@@ -116,7 +116,7 @@ const menu: MenuDropdownModel = {
 
 | Потребитель | Что открывает |
 | --- | --- |
-| `src/entities/track-list/ui/TracksListItemContextMenu.tsx` (раскладка — `trackMenuLayout.ts`) | Контекстное меню строки трека (долгий тап / правый клик на десктоп-вебе / `MENU` на TV): сетка «Избранное / Поделиться / В офлайн», секции с подзаголовками, модалка «Поделиться» |
+| `src/entities/track-list/ui/TracksListItemContextMenu.tsx` (раскладка — `trackMenuLayout.ts`) | Контекстное меню строки трека (долгий тап / правый клик на десктоп-вебе / `MENU` на TV): сетка «Добавить / Избранное / Поделиться», секции с подзаголовками, кэш-действие всегда строкой, модалка «Поделиться» |
 | `src/pages/playlist/ui/PlaylistHeaderMenuDropdown.tsx` | Меню шапки плейлиста: группы пунктов, строки с `OnboardingTarget` для тура |
 | `src/pages/offline/ui/OfflineHeaderMenu.tsx` | Меню офлайн-библиотеки: «Воспроизвести всё», очистка кэша (с подтверждением) |
 | `src/pages/history/ui/HistoryHeaderMenuDropdown.tsx` | Меню истории: «Очистить историю» (легаси-`items`) |

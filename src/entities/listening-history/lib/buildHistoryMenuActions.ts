@@ -18,6 +18,7 @@ interface BuildHistoryMenuActionsParams {
 }
 
 const ADD_TO_PLAYLIST_TEXT = 'Добавить в плейлист'
+const ADD_TO_PLAYLIST_TILE_LABEL = 'Добавить'
 
 export const buildHistoryMenuActions = ({
   inHistory,
@@ -37,6 +38,7 @@ export const buildHistoryMenuActions = ({
     actions.push({
       icon: 'add-circle',
       onPress: () => onAddToPlaylist(sermon),
+      primaryLabel: ADD_TO_PLAYLIST_TILE_LABEL,
       section: 'playlist',
       text: ADD_TO_PLAYLIST_TEXT,
     })

@@ -3,13 +3,12 @@ import { type TrackCacheVisualState } from './trackCacheState'
 
 export interface CacheActionItem {
   icon?: Extract<MenuItem, { iconFamily?: 'ionicons' }>['icon']
-  primaryLabel?: string
   text: string
 }
 
 const CACHE_ACTION_ITEMS: Record<Exclude<TrackCacheVisualState, 'playing'>, CacheActionItem> = {
-  cached: { icon: 'cloud-offline-outline', primaryLabel: 'Из офлайна', text: 'Удалить из офлайн' },
-  cloud: { icon: 'cloud-download', primaryLabel: 'В офлайн', text: 'Добавить в офлайн' },
+  cached: { icon: 'cloud-offline-outline', text: 'Удалить из офлайн' },
+  cloud: { icon: 'cloud-download', text: 'Добавить в офлайн' },
   downloading: { text: 'Остановить добавление в офлайн' },
   queued: { text: 'Убрать из очереди' },
 }

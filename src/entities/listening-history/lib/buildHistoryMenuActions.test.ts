@@ -117,6 +117,7 @@ describe('buildHistoryMenuActions', () => {
 
     expect(actions[0].icon).toBe('add-circle')
     expect(actions[0].text).toBe(ADD_TO_PLAYLIST_TEXT)
+    expect(actions[0].primaryLabel).toBe('Добавить')
 
     actions[0].onPress()
     expect(onAddToPlaylist).toHaveBeenCalledWith(mockSermon)

@@ -24,7 +24,7 @@ export const playlistAddScenario: OnboardingScenario = {
     },
     {
       targetId: ADD_MENU_TARGET_ID,
-      text: 'Пункт «Добавить в плейлист» открывает выбор плейлистов.',
+      text: 'Плитка «Добавить» открывает выбор плейлистов.',
       title: 'Добавить в плейлист',
     },
     {

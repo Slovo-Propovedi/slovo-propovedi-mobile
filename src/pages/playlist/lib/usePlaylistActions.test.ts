@@ -5,7 +5,12 @@ import { usePlaylistActions } from './usePlaylistActions'
 
 jest.mock('entities/listening-history', () => ({
   buildHistoryMenuActions: jest.fn(() => [
-    { icon: 'add-circle', onPress: jest.fn(), text: 'Добавить в плейлист' },
+    {
+      icon: 'add-circle',
+      onPress: jest.fn(),
+      primaryLabel: 'Добавить',
+      text: 'Добавить в плейлист',
+    },
     { icon: 'checkmark-done', onPress: jest.fn(), text: 'Пометить прослушанной' },
   ]),
 }))
@@ -104,6 +109,28 @@ describe('usePlaylistActions', () => {
     expect(buildHistoryMenuActions).toHaveBeenCalledWith(
       expect.objectContaining({ onAddToPlaylist }),
     )
+  })
+
+  test('tags only the first row add-to-playlist action with the onboarding target', async () => {
+    const secondPlayable = { ...SERMON_1, id: 'sermon-3' }
+
+    const { result } = await renderHookWithProviders(
+      () => usePlaylistActions([SERMON_1, secondPlayable], PLAYLIST, new Set(), new Map()),
+      {},
+    )
+
+    const firstRowAdd = result.current
+      .buildMenuActions(0)
+      ?.find(action => action.text === ADD_TO_PLAYLIST_TEXT)
+    const secondRowAdd = result.current
+      .buildMenuActions(1)
+      ?.find(action => action.text === ADD_TO_PLAYLIST_TEXT)
+
+    expect(firstRowAdd).toMatchObject({
+      onboardingTargetId: 'playlist.row-menu-add',
+      primaryLabel: 'Добавить',
+    })
+    expect(secondRowAdd?.onboardingTargetId).toBeUndefined()
   })
 
   test('buildMenuActions returns undefined for sermon without audioUrl', async () => {

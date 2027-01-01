@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native'
+import { type ReactElement } from 'react'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { PlaylistRowFocusContext } from './playlistRowFocusContext'
 import { PlaylistTrackItem } from './PlaylistTrackItem'
@@ -26,6 +27,7 @@ jest.mock('entities/offline-cache', () => ({
 }))
 
 let mockLeadingMenuActions: Array<{ primaryLabel?: string; text: string }> | undefined
+let mockRenderPrimaryAction: ((tile: ReactElement, action: unknown) => ReactElement) | undefined
 
 jest.mock('entities/track-list', () => {
   const { Pressable, Text, View } = jest.requireActual('react-native')
@@ -37,10 +39,12 @@ jest.mock('entities/track-list', () => {
       menuActions?: Array<{ text: string }>
       menuKeyPriority?: number
       progress?: number
+      renderPrimaryAction?: (tile: ReactElement, action: unknown) => ReactElement
       textColor?: string
       title: string
     }) => {
       mockLeadingMenuActions = props.leadingMenuActions
+      mockRenderPrimaryAction = props.renderPrimaryAction
       return (
         <View testID='tracks-list-item'>
           <Text>{props.title}</Text>
@@ -198,6 +202,14 @@ describe('<PlaylistTrackItem>', () => {
     await renderItem({ sermon: SERMON })
 
     expect(mockLeadingMenuActions).toEqual([expect.objectContaining({ primaryLabel: 'Избранное' })])
+  })
+
+  test('forwards the primary-tile wrapper so the add tile can be wrapped for onboarding', async () => {
+    const renderPrimaryAction = jest.fn((tile: ReactElement) => tile)
+
+    await renderItem({ renderPrimaryAction, sermon: SERMON })
+
+    expect(mockRenderPrimaryAction).toBe(renderPrimaryAction)
   })
 
   test('pressing the favorite menu item toggles favorites with the row sermon snapshot', async () => {

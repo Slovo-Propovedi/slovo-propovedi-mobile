@@ -33,6 +33,9 @@ const groupMenuActions = (actions: MenuActionItem[]): MenuActionItem[][] => {
 
 /**
  * Lays out the track-row context menu: primary tiles first, then sectioned rows.
+ * Primary-labeled actions of the row lead the grid (add-to-playlist, favorite)
+ * so the tiles read Добавить · Избранное · Поделиться; the offline cache action
+ * is always a row.
  * @param input - Menu sources (actions, cache action, share) and their handlers.
  * @param input.cacheAction - Resolved cache action copy.
  * @param input.cacheActionOnboardingTargetId - Onboarding target of the cache action.
@@ -72,6 +75,15 @@ export const buildTrackMenuLayout = ({
     primaryActions.push(action)
     return true
   }
+
+  // Section actions lead the grid (add-to-playlist); an overflow action keeps
+  // its row in its section below.
+  const promotedMenuActions = new Set<MenuActionItem>()
+  ;(menuActions ?? []).forEach(action => {
+    const primary = toPrimaryAction(action)
+    if (primary !== undefined && addPrimary(primary)) promotedMenuActions.add(action)
+  })
+
   const leadingRows: MenuActionItem[] = []
   ;(leadingMenuActions ?? []).forEach(action => {
     const primary = toPrimaryAction(action)
@@ -90,28 +102,17 @@ export const buildTrackMenuLayout = ({
   }
 
   const cacheRows: MenuActionItem[] = []
-  if (isSermonCachingEnabled) {
-    const cachePrimary: MenuPrimaryActionItem | undefined =
-      cacheAction.icon !== undefined && cacheAction.primaryLabel !== undefined
-        ? {
-            disabled: isCacheDisabled,
-            icon: cacheAction.icon,
-            label: cacheAction.primaryLabel,
-            onboardingTargetId: cacheActionOnboardingTargetId,
-            onPress: onToggleCache,
-          }
-        : undefined
-    if (cachePrimary === undefined || !addPrimary(cachePrimary))
-      cacheRows.push({
-        disabled: isCacheDisabled,
-        icon: cacheAction.icon,
-        onboardingTargetId: cacheActionOnboardingTargetId,
-        onPress: onToggleCache,
-        text: cacheAction.text,
-      })
-  }
+  if (isSermonCachingEnabled)
+    cacheRows.push({
+      disabled: isCacheDisabled,
+      icon: cacheAction.icon,
+      onboardingTargetId: cacheActionOnboardingTargetId,
+      onPress: onToggleCache,
+      text: cacheAction.text,
+    })
 
-  const groups = [leadingRows, ...groupMenuActions(menuActions ?? []), shareRows, cacheRows].filter(
+  const rowMenuActions = (menuActions ?? []).filter(action => !promotedMenuActions.has(action))
+  const groups = [leadingRows, ...groupMenuActions(rowMenuActions), shareRows, cacheRows].filter(
     group => group.length > 0,
   )
   return { groups, primaryActions }

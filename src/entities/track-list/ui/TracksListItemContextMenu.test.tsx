@@ -11,6 +11,8 @@ const CACHE_ADD_TARGET_ID = 'row.cache-add'
 const CACHE_REMOVE_TARGET_ID = 'row.cache-remove'
 const FAVORITE_TARGET_ID = 'row.favorite'
 
+const ADD_TO_PLAYLIST_ROW_TEXT = 'Добавить в плейлист'
+const ADD_TILE_LABEL = 'Добавить'
 const ADD_TO_OFFLINE_ROW_TEXT = 'Добавить в офлайн'
 const REMOVE_CACHE_ROW_TEXT = 'Удалить из офлайн'
 const STOP_CACHING_TEXT = 'Остановить добавление в офлайн'
@@ -85,6 +87,15 @@ const favoriteAction = (onPress = jest.fn(), onboardingTargetId?: string): MenuA
   text: 'Добавить в избранное',
 })
 
+const addToPlaylistAction = (onPress = jest.fn(), onboardingTargetId?: string): MenuActionItem => ({
+  icon: 'add-circle',
+  onboardingTargetId,
+  onPress,
+  primaryLabel: ADD_TILE_LABEL,
+  section: 'playlist',
+  text: ADD_TO_PLAYLIST_ROW_TEXT,
+})
+
 describe('<TracksListItemContextMenu>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -94,25 +105,26 @@ describe('<TracksListItemContextMenu>', () => {
     await renderWithProviders(<TracksListItemContextMenu {...baseProps} isMenuOpen={false} />)
 
     expect(screen.queryByText(OFFLINE_ADD_TILE_LABEL)).toBeNull()
+    expect(screen.queryByText(ADD_TO_OFFLINE_ROW_TEXT)).toBeNull()
   })
 
-  test('renders the offline add tile when visualState is cloud', async () => {
+  test('renders the offline add row when visualState is cloud', async () => {
     await renderWithProviders(<TracksListItemContextMenu {...baseProps} visualState='cloud' />)
 
-    expect(screen.getByText(OFFLINE_ADD_TILE_LABEL)).toBeTruthy()
-    expect(screen.queryByText(ADD_TO_OFFLINE_ROW_TEXT)).toBeNull()
+    expect(screen.getByText(ADD_TO_OFFLINE_ROW_TEXT)).toBeTruthy()
+    expect(screen.queryByText(OFFLINE_ADD_TILE_LABEL)).toBeNull()
     expect(mockIoniconsSpy).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'cloud-download' }),
     )
   })
 
-  test('renders the offline remove tile when visualState is cached', async () => {
+  test('renders the offline remove row when visualState is cached', async () => {
     await renderWithProviders(
       <TracksListItemContextMenu {...baseProps} isCached={true} visualState='cached' />,
     )
 
-    expect(screen.getByText(OFFLINE_REMOVE_TILE_LABEL)).toBeTruthy()
-    expect(screen.queryByText(REMOVE_CACHE_ROW_TEXT)).toBeNull()
+    expect(screen.getByText(REMOVE_CACHE_ROW_TEXT)).toBeTruthy()
+    expect(screen.queryByText(OFFLINE_REMOVE_TILE_LABEL)).toBeNull()
     expect(mockIoniconsSpy).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'cloud-offline-outline' }),
     )
@@ -134,34 +146,34 @@ describe('<TracksListItemContextMenu>', () => {
     expect(screen.queryByText(OFFLINE_ADD_TILE_LABEL)).toBeNull()
   })
 
-  test('renders the offline add tile when playing and not cached', async () => {
+  test('renders the offline add row when playing and not cached', async () => {
     await renderWithProviders(
       <TracksListItemContextMenu {...baseProps} isCached={false} visualState='playing' />,
     )
 
-    expect(screen.getByText(OFFLINE_ADD_TILE_LABEL)).toBeTruthy()
+    expect(screen.getByText(ADD_TO_OFFLINE_ROW_TEXT)).toBeTruthy()
   })
 
-  test('renders the offline remove tile when playing and cached', async () => {
+  test('renders the offline remove row when playing and cached', async () => {
     await renderWithProviders(
       <TracksListItemContextMenu {...baseProps} isCached={true} visualState='playing' />,
     )
 
-    expect(screen.getByText(OFFLINE_REMOVE_TILE_LABEL)).toBeTruthy()
+    expect(screen.getByText(REMOVE_CACHE_ROW_TEXT)).toBeTruthy()
   })
 
-  test('pressing the cache tile calls onToggleCache and closes the menu', async () => {
+  test('pressing the offline row calls onToggleCache and closes the menu', async () => {
     const { container } = await renderWithProviders(<TracksListItemContextMenu {...baseProps} />)
 
     await measureMenu(container)
 
-    fireEvent.press(screen.getByText(OFFLINE_ADD_TILE_LABEL))
+    fireEvent.press(screen.getByText(ADD_TO_OFFLINE_ROW_TEXT))
 
     expect(baseProps.onToggleCache).toHaveBeenCalledTimes(1)
     expect(baseProps.onClose).toHaveBeenCalledTimes(1)
   })
 
-  test('renders menuActions rows in addition to the cache tile', async () => {
+  test('renders menuActions rows in addition to the cache row', async () => {
     const customActions: MenuActionItem[] = [
       { onPress: jest.fn(), text: 'Custom Action 1' },
       { onPress: jest.fn(), text: 'Custom Action 2' },
@@ -173,7 +185,7 @@ describe('<TracksListItemContextMenu>', () => {
 
     expect(screen.getByText('Custom Action 1')).toBeTruthy()
     expect(screen.getByText('Custom Action 2')).toBeTruthy()
-    expect(screen.getByText(OFFLINE_ADD_TILE_LABEL)).toBeTruthy()
+    expect(screen.getByText(ADD_TO_OFFLINE_ROW_TEXT)).toBeTruthy()
   })
 
   test('keeps a leading action without a primary label as the first row', async () => {
@@ -195,6 +207,7 @@ describe('<TracksListItemContextMenu>', () => {
     expect(renderMenuItem.mock.calls.map(([, item]) => item.text)).toEqual([
       'В избранное',
       'Custom Action',
+      ADD_TO_OFFLINE_ROW_TEXT,
     ])
   })
 
@@ -227,23 +240,54 @@ describe('<TracksListItemContextMenu>', () => {
     expect(favoriteOnPress).toHaveBeenCalledTimes(1)
   })
 
-  test('orders the primary tiles favorite, share, then offline', async () => {
+  test('orders the primary tiles add-to-playlist, favorite, share', async () => {
     const renderPrimaryAction = jest.fn((tile: ReactElement, _action: { label: string }) => tile)
 
     await renderWithProviders(
       <TracksListItemContextMenu
         {...baseProps}
         shareSermon={SHARE_SERMON}
+        menuActions={[addToPlaylistAction()]}
         leadingMenuActions={[favoriteAction()]}
         renderPrimaryAction={renderPrimaryAction}
       />,
     )
 
     expect(renderPrimaryAction.mock.calls.map(([, action]) => action.label)).toEqual([
+      ADD_TILE_LABEL,
       FAVORITE_TILE_LABEL,
       SHARE_TILE_LABEL,
-      OFFLINE_ADD_TILE_LABEL,
     ])
+    expect(screen.queryByText(ADD_TO_PLAYLIST_ROW_TEXT)).toBeNull()
+  })
+
+  test('promotes the add-to-playlist action into the tile grid with its onboarding target', async () => {
+    const addOnPress = jest.fn()
+    const renderPrimaryAction = jest.fn((tile: ReactElement) => tile)
+
+    const { container } = await renderWithProviders(
+      <TracksListItemContextMenu
+        {...baseProps}
+        renderPrimaryAction={renderPrimaryAction}
+        menuActions={[addToPlaylistAction(addOnPress, 'row.add-to-playlist')]}
+      />,
+    )
+
+    await measureMenu(container)
+
+    expect(screen.getByText(ADD_TILE_LABEL)).toBeTruthy()
+    expect(screen.queryByText(ADD_TO_PLAYLIST_ROW_TEXT)).toBeNull()
+    expect(renderPrimaryAction).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        label: ADD_TILE_LABEL,
+        onboardingTargetId: 'row.add-to-playlist',
+      }),
+    )
+
+    fireEvent.press(screen.getByText(ADD_TILE_LABEL))
+
+    expect(addOnPress).toHaveBeenCalledTimes(1)
   })
 
   test('renders a divider below the grid and between section rows', async () => {
@@ -337,10 +381,10 @@ describe('<TracksListItemContextMenu>', () => {
     )
   })
 
-  test('renders cache item when menuActions is absent', async () => {
+  test('renders the cache item when menuActions is absent', async () => {
     await renderWithProviders(<TracksListItemContextMenu {...baseProps} />)
 
-    expect(screen.getByText(OFFLINE_ADD_TILE_LABEL)).toBeTruthy()
+    expect(screen.getByText(ADD_TO_OFFLINE_ROW_TEXT)).toBeTruthy()
   })
 
   test('wraps every dropdown row through renderMenuItem with its own item', async () => {
@@ -367,15 +411,15 @@ describe('<TracksListItemContextMenu>', () => {
     )
   })
 
-  test('wraps the cache tile with the add target id while the row is not cached', async () => {
-    const renderPrimaryAction = jest.fn((tile: ReactElement) => tile)
+  test('wraps the cache row with the add target id while the row is not cached', async () => {
+    const renderMenuItem = jest.fn((row: ReactElement) => row)
 
     await renderWithProviders(
       <TracksListItemContextMenu
         {...baseProps}
         isCached={false}
         visualState='cloud'
-        renderPrimaryAction={renderPrimaryAction}
+        renderMenuItem={renderMenuItem}
         cacheActionOnboardingTargetIds={{
           add: CACHE_ADD_TARGET_ID,
           remove: CACHE_REMOVE_TARGET_ID,
@@ -383,24 +427,24 @@ describe('<TracksListItemContextMenu>', () => {
       />,
     )
 
-    expect(renderPrimaryAction).toHaveBeenCalledWith(
+    expect(renderMenuItem).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
-        label: OFFLINE_ADD_TILE_LABEL,
         onboardingTargetId: CACHE_ADD_TARGET_ID,
+        text: ADD_TO_OFFLINE_ROW_TEXT,
       }),
     )
   })
 
-  test('wraps the cache tile with the remove target id while the row is cached', async () => {
-    const renderPrimaryAction = jest.fn((tile: ReactElement) => tile)
+  test('wraps the cache row with the remove target id while the row is cached', async () => {
+    const renderMenuItem = jest.fn((row: ReactElement) => row)
 
     await renderWithProviders(
       <TracksListItemContextMenu
         {...baseProps}
         isCached={true}
         visualState='cached'
-        renderPrimaryAction={renderPrimaryAction}
+        renderMenuItem={renderMenuItem}
         cacheActionOnboardingTargetIds={{
           add: CACHE_ADD_TARGET_ID,
           remove: CACHE_REMOVE_TARGET_ID,
@@ -408,11 +452,11 @@ describe('<TracksListItemContextMenu>', () => {
       />,
     )
 
-    expect(renderPrimaryAction).toHaveBeenCalledWith(
+    expect(renderMenuItem).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
-        label: OFFLINE_REMOVE_TILE_LABEL,
         onboardingTargetId: CACHE_REMOVE_TARGET_ID,
+        text: REMOVE_CACHE_ROW_TEXT,
       }),
     )
   })
@@ -442,7 +486,7 @@ describe('<TracksListItemContextMenu>', () => {
     )
   })
 
-  test('disables the cache tile when isCacheDisabled is true', async () => {
+  test('disables the cache row when isCacheDisabled is true', async () => {
     await renderWithProviders(<TracksListItemContextMenu {...baseProps} isCacheDisabled={true} />)
 
     const cacheButton = screen.getByRole('button')
@@ -457,6 +501,7 @@ describe('<TracksListItemContextMenu>', () => {
     )
 
     expect(screen.queryByText(OFFLINE_ADD_TILE_LABEL)).toBeNull()
+    expect(screen.queryByText(ADD_TO_OFFLINE_ROW_TEXT)).toBeNull()
   })
 
   test('keeps custom menuActions when sermon caching is disabled', async () => {
