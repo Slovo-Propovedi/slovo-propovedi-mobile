@@ -180,7 +180,10 @@ jest.mock('../FullscreenContent/usePlaylistRemoval', () => ({
 
 jest.mock('../PlayerMenu/PlayerMenu', () => ({ PlayerMenu: () => null }))
 
-jest.mock('shared/ui/menu', () => ({ AnchoredDropdown: () => null }))
+jest.mock('shared/ui/menu', () => ({
+  AnchoredDropdown: () => null,
+  useMenuTriggerFade: () => ({}),
+}))
 
 const AUDIO = {
   artist: 'Автор',
