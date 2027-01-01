@@ -39,9 +39,9 @@ describe('buildTrackMenuLayout', () => {
     const { groups, primaryActions } = buildLayout()
 
     expect(primaryActions.map(action => action.label)).toEqual([
-      'Добавить',
-      'Избранное',
-      'Поделиться',
+      'До\u00ADба\u00ADвить',
+      'Из\u00ADбран\u00ADное',
+      'По\u00ADде\u00ADлить\u00ADся',
     ])
     expect(groups.flat().map(action => action.text)).not.toContain(ADD_TO_PLAYLIST_TEXT)
   })
@@ -57,7 +57,7 @@ describe('buildTrackMenuLayout', () => {
     const { primaryActions } = buildLayout({ menuActions: [addAction] })
 
     expect(primaryActions[0]).toMatchObject({
-      label: 'Добавить',
+      label: 'До\u00ADба\u00ADвить',
       onboardingTargetId: 'playlist.row-menu-add',
     })
     primaryActions[0].onPress()

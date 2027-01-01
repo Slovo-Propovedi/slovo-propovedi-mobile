@@ -1,8 +1,9 @@
+import { hyphenateMenuTileLabel } from 'shared/ui/menu'
 import { type CacheActionItem } from './trackMenuCacheAction'
 import { type MenuActionItem, type MenuPrimaryActionItem, type MenuSection } from './types'
 
 const SHARE_ICON = 'share-outline' as const
-const SHARE_TILE_LABEL = 'Поделиться'
+const SHARE_TILE_LABEL = hyphenateMenuTileLabel('Поделиться')
 const SHARE_ROW_TEXT = 'Поделиться проповедью'
 // iOS-style primary grid shows at most three tiles; overflow falls back to rows.
 const MAX_PRIMARY_ACTIONS = 3
@@ -11,7 +12,7 @@ const toPrimaryAction = (action: MenuActionItem): MenuPrimaryActionItem | undefi
   if (action.primaryLabel === undefined || action.icon === undefined) return undefined
   const base = {
     disabled: action.disabled,
-    label: action.primaryLabel,
+    label: hyphenateMenuTileLabel(action.primaryLabel),
     onboardingTargetId: action.onboardingTargetId,
     onPress: action.onPress,
   }

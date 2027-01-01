@@ -125,5 +125,6 @@ export const MENU_PULSE_JELLY_RAMP_RATIO = 0.6
 // TV D-pad fallback pulses at most once per this window while keys repeat.
 export const MENU_TV_PULSE_THROTTLE_MS = 250
 
-// iOS-style primary action grid shows at most three tiles in a row.
+// iOS-style primary grid: at most three tiles, 10px gap (cells stay flex: 1).
 export const MENU_MAX_PRIMARY_ACTIONS = 3
+export const MENU_GRID_GAP = 10

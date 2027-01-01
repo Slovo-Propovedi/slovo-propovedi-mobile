@@ -5,6 +5,7 @@ import { INDENTS } from '../theme/themed'
 import { type ThemeColors } from '../theme/types'
 import { MENU_CONTENT_INSET, MENU_ITEM_CONTENT_EXTRA_INSET } from './menuConstants'
 import { MENU_TILE_LABEL_FONT_SIZE } from './menuFontSizes'
+import { stripSoftHyphens } from './menuLabelHyphens'
 import { type MenuPrimaryAction } from './menuTypes'
 
 const ICON_SIZE = 24
@@ -31,6 +32,8 @@ export const MenuPrimaryActionTile = ({
 }) => (
   <PressableButton
     disabled={action.disabled}
+    // Soft hyphens are line-break hints only; screen readers get the plain word.
+    accessibilityLabel={stripSoftHyphens(action.label)}
     accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
     accessibilityState={action.disabled ? { disabled: true } : undefined}
     style={[styles.tile, isLast && styles.tileLast, action.disabled && styles.tileDisabled]}

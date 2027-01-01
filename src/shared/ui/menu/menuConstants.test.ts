@@ -1,4 +1,10 @@
-import { getMenuMaxWidth, MENU_MAX_WIDTH } from './menuConstants'
+import { getMenuMaxWidth, MENU_GRID_GAP, MENU_MAX_WIDTH } from './menuConstants'
+
+describe('MENU_GRID_GAP', () => {
+  test('is the 10px horizontal gap between primary grid tiles', () => {
+    expect(MENU_GRID_GAP).toBe(10)
+  })
+})
 
 describe('getMenuMaxWidth', () => {
   test('uses the absolute ceiling on a large desktop viewport', () => {

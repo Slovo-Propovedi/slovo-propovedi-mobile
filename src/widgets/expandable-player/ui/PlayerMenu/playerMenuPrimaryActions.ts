@@ -1,8 +1,8 @@
-import { type MenuPrimaryAction } from 'shared/ui/menu'
+import { hyphenateMenuTileLabel, type MenuPrimaryAction } from 'shared/ui/menu'
 
-const ADD_TILE_LABEL = 'Добавить'
-const FAVORITE_TILE_LABEL = 'Избранное'
-const SHARE_TILE_LABEL = 'Поделиться'
+const ADD_TILE_LABEL = hyphenateMenuTileLabel('Добавить')
+const FAVORITE_TILE_LABEL = hyphenateMenuTileLabel('Избранное')
+const SHARE_TILE_LABEL = hyphenateMenuTileLabel('Поделиться')
 
 /**
  * Primary grid of the player menu: add-to-playlist, favorite and share, in
