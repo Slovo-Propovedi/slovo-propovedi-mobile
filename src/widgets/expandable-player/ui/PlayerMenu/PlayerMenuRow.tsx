@@ -17,6 +17,8 @@ export const PlayerMenuRow = ({
   disabled = false,
   highlighted = false,
   icon,
+  isFirst = false,
+  isLast = false,
   onPress,
   secondary,
   title,
@@ -26,6 +28,8 @@ export const PlayerMenuRow = ({
   disabled?: boolean
   highlighted?: boolean
   icon?: RowIcon
+  isFirst?: boolean
+  isLast?: boolean
   onPress: () => void
   secondary?: string
   title: string
@@ -43,6 +47,8 @@ export const PlayerMenuRow = ({
       style={[
         styles.menuRow,
         secondary ? undefined : styles.menuRowCompact,
+        isFirst && styles.menuRowFirst,
+        isLast && styles.menuRowLast,
         disabled && styles.menuRowDisabled,
       ]}
     >

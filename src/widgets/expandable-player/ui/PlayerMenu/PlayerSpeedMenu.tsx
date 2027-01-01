@@ -22,13 +22,15 @@ export const PlayerSpeedMenu = ({
 
   return (
     <OnboardingTarget id='player-fullscreen.speed-menu'>
+      {/* First row of the speed menu: the container inset is the top edge gap. */}
       <PlayerMenuRow
+        isFirst
         onPress={onBack}
         title={SPEED_TEXT}
         accessibilityLabel={BACK_LABEL}
         icon={{ name: 'chevron-back' }}
       />
-      {PLAYBACK_RATES.map(rate => {
+      {PLAYBACK_RATES.map((rate, index) => {
         const isActive = rate === currentRate
         return (
           <Fragment key={rate}>
@@ -38,6 +40,7 @@ export const PlayerSpeedMenu = ({
               onPress={() => onSelect(rate)}
               title={formatPlaybackRate(rate)}
               accessibilityState={{ selected: isActive }}
+              isLast={index === PLAYBACK_RATES.length - 1}
               icon={isActive ? { name: 'checkmark' } : undefined}
               accessibilityLabel={`Скорость ${formatPlaybackRate(rate)}`}
             />

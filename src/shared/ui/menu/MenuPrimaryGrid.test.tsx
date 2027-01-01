@@ -32,7 +32,10 @@ const findTileByLabel = (label: string) => {
   return current
 }
 
-const renderGrid = async (props?: { renderPrimaryAction?: (tile: ReactElement) => ReactElement }) =>
+const renderGrid = async (props?: {
+  isLast?: boolean
+  renderPrimaryAction?: (tile: ReactElement) => ReactElement
+}) =>
   renderWithProviders(
     <MenuPrimaryGrid actions={actions} theme={LightTheme} onClose={jest.fn()} {...props} />,
   )
@@ -56,11 +59,24 @@ describe('<MenuPrimaryGrid>', () => {
 
     // The grid carries the divider inset (24); the tile adds no extra
     // horizontal inset, so its content spans the full divider width. Top has
-    // no extra (grid is the first element); bottom keeps the extra above the
-    // grid's bottom divider.
+    // no padding (the container inset is the menu's top gap — grid is the
+    // first element); bottom keeps 24+12 above the grid's bottom divider.
     expect(gridStyle).toMatchObject({ paddingHorizontal: 24 })
     expect(tileStyle.paddingHorizontal).toBeUndefined()
-    expect(tileStyle).toMatchObject({ paddingBottom: 36, paddingTop: 24 })
+    expect(tileStyle).toMatchObject({ paddingBottom: 36, paddingTop: 0 })
+  })
+
+  test('drops the tile bottom padding when the grid is the last element', async () => {
+    await renderGrid({ isLast: true })
+
+    const tile = findTileByLabel(BARE_LABEL)
+
+    expect(tile).not.toBeNull()
+    if (tile === null) return
+    expect(StyleSheet.flatten(tile.props.style)).toMatchObject({
+      paddingBottom: 0,
+      paddingTop: 0,
+    })
   })
 
   test('enables Android hyphenation on tile labels so long labels break cleanly', async () => {

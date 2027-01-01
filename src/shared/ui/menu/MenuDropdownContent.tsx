@@ -47,13 +47,25 @@ export const MenuDropdownContent = ({
           onClose={onClose}
           theme={currentTheme}
           actions={primaryActions}
+          isLast={rows.length === 0}
           renderPrimaryAction={renderPrimaryAction}
         />
       ) : null}
       {hasGrid && rows.length > 0 ? <MenuGroupDivider color={currentTheme.text} /> : null}
       <ScrollView style={styles.list}>
         {rows.map((item, index) => {
-          const row = <MenuDropdownItem item={item} onClose={onClose} theme={currentTheme} />
+          // User ref: the edge gap is the container inset alone — the first
+          // rendered element (grid or first row) drops its top padding and the
+          // last element drops its bottom padding; interior spacing stays.
+          const row = (
+            <MenuDropdownItem
+              item={item}
+              onClose={onClose}
+              theme={currentTheme}
+              isFirst={!hasGrid && index === 0}
+              isLast={index === rows.length - 1}
+            />
+          )
           return (
             <Fragment key={`${item.text}-${index}`}>
               {index > 0 ? <MenuGroupDivider color={currentTheme.text} /> : null}
@@ -67,8 +79,8 @@ export const MenuDropdownContent = ({
 }
 
 const styles = StyleSheet.create({
-  // Vertical inset matches the divider inset (top/bottom); rows carry the
-  // horizontal one.
+  // Vertical inset matches the divider inset (top/bottom) and is the menu's
+  // edge gap: edge items drop their own side padding so nothing stacks.
   // The menu container is auto-height and only capped by maxHeight, so the
   // wrapper keeps its content height and shrinks (flexShrink) at the cap;
   // flex: 1 would collapse to zero in an indefinite-height column.

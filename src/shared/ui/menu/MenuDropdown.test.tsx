@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
 import { Dimensions, Platform, StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
@@ -54,6 +54,15 @@ const getMenuStyle = (container: TestInstance) => {
   })[0]
 
   return StyleSheet.flatten(layoutView.props.style)
+}
+
+const controlStyle = (label: string) => {
+  const control = screen
+    .getAllByRole('button')
+    .find(button => within(button).queryByText(label) !== null)
+  if (!control) throw new Error(`No menu control labelled ${label}`)
+
+  return StyleSheet.flatten(control.props.style)
 }
 
 describe('<MenuDropdown>', () => {
@@ -138,6 +147,33 @@ describe('<MenuDropdown>', () => {
     expect(getMenuStyle(container)).toMatchObject({ maxWidth: MENU_MAX_WIDTH })
   })
 
+  test('drops the edge vertical padding on the first and last rows', async () => {
+    await renderMenu({
+      items: [
+        { onPress: jest.fn(), text: 'Первый' },
+        { onPress: jest.fn(), text: 'Второй' },
+        { onPress: jest.fn(), text: 'Третий' },
+      ],
+    })
+
+    expect(controlStyle('Первый')).toMatchObject({ paddingTop: 0, paddingVertical: 22 })
+    expect(controlStyle('Второй')).toMatchObject({ paddingVertical: 22 })
+    expect(controlStyle('Второй').paddingTop).toBeUndefined()
+    expect(controlStyle('Третий')).toMatchObject({ paddingBottom: 0, paddingVertical: 22 })
+  })
+
+  test('drops only the edge side on two-line first and last rows', async () => {
+    await renderMenu({
+      items: [
+        { onPress: jest.fn(), subtitle: 'Подпись', text: 'Первый' },
+        { onPress: jest.fn(), subtitle: 'Подпись', text: 'Второй' },
+      ],
+    })
+
+    expect(controlStyle('Первый')).toMatchObject({ paddingTop: 0, paddingVertical: 28 })
+    expect(controlStyle('Второй')).toMatchObject({ paddingBottom: 0, paddingVertical: 28 })
+  })
+
   test('caps the menu width at 70% of the screen width on a phone viewport', async () => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({
       fontScale: 1,
@@ -217,6 +253,26 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
     await renderMenu({ items: [], primaryActions: [primaryAction(SHARE_LABEL)] })
 
     expect(screen.queryByTestId(DIVIDER_TEST_ID)).toBeNull()
+  })
+
+  test('starts the grid at the container inset and keeps its divider spacing', async () => {
+    await renderMenu({
+      items: [{ onPress: jest.fn(), text: 'Первый' }],
+      primaryActions: [primaryAction(SHARE_LABEL)],
+    })
+
+    // Grid is the first element: no tile top padding (container 24 is the edge
+    // gap); its bottom 36 stays above the grid's divider. The row below the
+    // grid keeps its interior top padding and drops only the bottom edge side.
+    expect(controlStyle(SHARE_LABEL)).toMatchObject({ paddingBottom: 36, paddingTop: 0 })
+    expect(controlStyle('Первый')).toMatchObject({ paddingBottom: 0, paddingVertical: 22 })
+    expect(controlStyle('Первый').paddingTop).toBeUndefined()
+  })
+
+  test('drops the grid bottom padding when no rows follow it', async () => {
+    await renderMenu({ items: [], primaryActions: [primaryAction(SHARE_LABEL)] })
+
+    expect(controlStyle(SHARE_LABEL)).toMatchObject({ paddingBottom: 0, paddingTop: 0 })
   })
 
   test('truncates primary actions to three', async () => {

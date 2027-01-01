@@ -16,16 +16,24 @@ const MIN_TOUCH_TARGET = 44
  * One pressable row of a menu dropdown: fixed-width icon column, title and an
  * optional muted subtitle line (iOS-style inset row). Rows without a subtitle
  * render compact single-line; rows with one keep the taller two-line padding.
- * @param props - Menu item, close callback and active theme.
+ * First/last rows drop their own edge padding so the container's vertical
+ * inset is the menu's edge gap (no stacking).
+ * @param props - Menu item, close callback, edge flags and active theme.
+ * @param props.isFirst - First rendered element: drop the top padding.
+ * @param props.isLast - Last rendered element: drop the bottom padding.
  * @param props.item - Menu entry text, optional subtitle, icon and action.
  * @param props.onClose - Closes the menu after the item action runs.
  * @param props.theme - Active theme colors.
  */
 export const MenuDropdownItem = ({
+  isFirst = false,
+  isLast = false,
   item,
   onClose,
   theme,
 }: {
+  isFirst?: boolean
+  isLast?: boolean
   item: MenuItem
   onClose: () => void
   theme: ThemeColors
@@ -34,11 +42,6 @@ export const MenuDropdownItem = ({
     disabled={item.disabled}
     accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
     accessibilityState={item.disabled ? { disabled: true } : undefined}
-    style={[
-      styles.item,
-      item.subtitle ? undefined : styles.itemCompact,
-      item.disabled && styles.itemDisabled,
-    ]}
     onPress={
       item.disabled
         ? undefined
@@ -47,6 +50,13 @@ export const MenuDropdownItem = ({
             onClose()
           }
     }
+    style={[
+      styles.item,
+      item.subtitle ? undefined : styles.itemCompact,
+      isFirst && styles.itemFirst,
+      isLast && styles.itemLast,
+      item.disabled && styles.itemDisabled,
+    ]}
   >
     <View style={styles.iconColumn}>
       {item.icon &&
@@ -85,6 +95,10 @@ const styles = StyleSheet.create({
     paddingVertical: COMPACT_ROW_PADDING_VERTICAL + MENU_ITEM_CONTENT_EXTRA_INSET,
   },
   itemDisabled: { opacity: 0.5 },
+  // User ref: menu edge gap equals MENU_CONTENT_INSET only — the container's
+  // vertical inset covers it, so an edge row drops its own side padding.
+  itemFirst: { paddingTop: 0 },
+  itemLast: { paddingBottom: 0 },
   itemSubtitle: {
     fontSize: FONT_SIZES.sm,
     marginTop: 2,

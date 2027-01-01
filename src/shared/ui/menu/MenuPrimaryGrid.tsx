@@ -10,17 +10,20 @@ import { type MenuPrimaryAction } from './menuTypes'
  * tiles in one row, each optionally wrapped by the consumer's render wrapper.
  * @param props - Actions, close callback, optional wrapper and active theme.
  * @param props.actions - Primary actions; extra entries past three are dropped.
+ * @param props.isLast - Grid is the last rendered element (no rows below it).
  * @param props.onClose - Closes the menu after a tile action runs.
  * @param props.renderPrimaryAction - Wraps each rendered tile (e.g. Onboarding).
  * @param props.theme - Active theme colors.
  */
 export const MenuPrimaryGrid = ({
   actions,
+  isLast = false,
   onClose,
   renderPrimaryAction,
   theme,
 }: {
   actions: ReadonlyArray<MenuPrimaryAction>
+  isLast?: boolean
   onClose: () => void
   renderPrimaryAction?: (tile: ReactElement, action: MenuPrimaryAction) => ReactElement
   theme: ThemeColors
@@ -29,7 +32,9 @@ export const MenuPrimaryGrid = ({
     {
       // Types cannot cap a ReadonlyArray; truncate at render.
       actions.slice(0, MENU_MAX_PRIMARY_ACTIONS).map((action, index) => {
-        const tile = <MenuPrimaryActionTile theme={theme} action={action} onClose={onClose} />
+        const tile = (
+          <MenuPrimaryActionTile theme={theme} isLast={isLast} action={action} onClose={onClose} />
+        )
         return (
           <View style={styles.cell} key={`${action.label}-${index}`}>
             {renderPrimaryAction ? renderPrimaryAction(tile, action) : tile}

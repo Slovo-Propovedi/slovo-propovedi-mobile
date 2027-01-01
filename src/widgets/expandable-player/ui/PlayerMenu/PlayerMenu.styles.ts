@@ -62,6 +62,10 @@ export const styles = StyleSheet.create({
     paddingVertical: COMPACT_ROW_PADDING_VERTICAL + MENU_ITEM_CONTENT_EXTRA_INSET,
   },
   menuRowDisabled: { opacity: 0.5 },
+  // User ref: the menu edge gap equals MENU_CONTENT_INSET only — the painted
+  // container's vertical inset covers it, so an edge row drops its own side.
+  menuRowFirst: { paddingTop: 0 },
+  menuRowLast: { paddingBottom: 0 },
   menuRowSecondary: {
     fontSize: FONT_SIZES.sm,
     marginTop: SECONDARY_MARGIN_TOP,

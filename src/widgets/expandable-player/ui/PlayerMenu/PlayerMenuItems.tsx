@@ -99,7 +99,10 @@ export const PlayerMenuItems = ({
     )
   rows.push(
     <OnboardingTarget key='sound' id='player-fullscreen.menu-sound'>
+      {/* Always the last row: drops its bottom padding so the painted
+          container's vertical inset is the menu's bottom edge gap. */}
       <PlayerMenuRow
+        isLast
         title={SOUND_SETTINGS_TEXT}
         onPress={onOpenSoundSettings}
         icon={{ name: 'volume-high-outline' }}
