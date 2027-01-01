@@ -460,6 +460,14 @@ describe('<PlayerMenu> anchored variant', () => {
     expect(getByTestId(BACKDROP_TEST_ID)).toBeTruthy()
   })
 
+  test('paints no dim over the content — the backdrop stays transparent', async () => {
+    const { getByTestId } = await renderMenu()
+
+    expect(StyleSheet.flatten(getByTestId(BACKDROP_TEST_ID).props.style)).not.toHaveProperty(
+      'backgroundColor',
+    )
+  })
+
   test('keeps the invisible backdrop press surface out of D-pad focus', async () => {
     const { getByTestId } = await renderMenu()
     const backdropSurface = getByTestId(BACKDROP_TEST_ID).queryAll(

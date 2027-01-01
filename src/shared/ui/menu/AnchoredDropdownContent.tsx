@@ -1,17 +1,18 @@
-import { Modal } from 'react-native'
+import { Modal, Pressable } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { hapticLight } from '../../lib/haptics'
 import { type AnchoredDropdownContentProps } from './AnchoredDropdown.types'
 import { anchoredDropdownStyles, getAnchoredSurfaceStyle } from './anchoredDropdownStyles'
 import { AnchoredMenuSurface } from './AnchoredMenuSurface'
-import { MenuBackdrop } from './MenuBackdrop'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
 
 /**
- * Modal chrome of one dropdown: transparent Modal, dim backdrop, animated menu surface.
+ * Modal chrome of one dropdown: transparent Modal, transparent dismissal
+ * backdrop (press closes with a haptic, no dim over the content) and the
+ * animated menu surface painted above it.
  * @param props - Render wiring assembled by AnchoredDropdown.
  * @param props.animatedStyle - Animated entrance/drag/jelly style of the surface.
- * @param props.backdropDimStyle - Animated opacity style of the dim layer.
  * @param props.children - Menu content rows.
  * @param props.contentAnimatedStyle - Animated over-drag content slide style.
  * @param props.glow - Touch glow diameter and animated style (MenuTouchGlowProps).
@@ -33,7 +34,6 @@ const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
  */
 export const AnchoredDropdownContent = ({
   animatedStyle,
-  backdropDimStyle,
   children,
   contentAnimatedStyle,
   glow,
@@ -78,14 +78,16 @@ export const AnchoredDropdownContent = ({
   )
 
   const content = (
-    <MenuBackdrop
-      onClose={onClose}
-      isInteractive={isOpen}
+    <Pressable
+      tabIndex={-1}
+      onPress={onClose}
+      onPressIn={hapticLight}
       testID={BACKDROP_TEST_ID}
-      dimStyle={backdropDimStyle}
+      style={anchoredDropdownStyles.backdrop}
+      pointerEvents={isOpen ? 'auto' : 'none'}
     >
       {surface}
-    </MenuBackdrop>
+    </Pressable>
   )
 
   return (

@@ -23,12 +23,12 @@ const ANCHOR: AnchorRect = { height: 36, width: 44, x: 300, y: 500 }
 const shared = (value: number) => ({ value }) as SharedValue<number>
 const worklets: StyleWorklet[] = []
 
-// Worklet registration order: radius, menu container, content, glow, backdrop dim, shape.
+// Worklet registration order: radius, menu container, content, glow, shape.
 const RADIUS_WORKLET = 0
 const MENU_WORKLET = 1
 const CONTENT_WORKLET = 2
 const GLOW_WORKLET = 3
-const SHAPE_WORKLET = 5
+const SHAPE_WORKLET = 4
 
 const useStyles = (
   progressValue = 1,
@@ -59,7 +59,6 @@ const useStyles = (
     ...useMenuAnimatedStyles({
       anchorRect: opts?.anchorRect === undefined ? ANCHOR : opts.anchorRect,
       cornerS: shared(opts?.cornerS ?? 0),
-      dimOpacity: shared(0),
       drag,
       menuHeight: opts?.menuHeight ?? 100,
       menuWidth: opts?.menuWidth ?? 160,

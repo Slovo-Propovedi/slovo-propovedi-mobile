@@ -53,7 +53,6 @@ export const PlayerMenuSheet = ({
       }
     : null
   const {
-    backdropDimStyle,
     contentAnimatedStyle,
     glowAnimatedStyle,
     isMorphing,
@@ -97,7 +96,6 @@ export const PlayerMenuSheet = ({
         isOpen={isOpen}
         onClose={requestClose}
         anchor={adjustedAnchor}
-        dimStyle={backdropDimStyle}
         viewportWidth={viewportWidth}
         viewportHeight={viewportHeight}
       />

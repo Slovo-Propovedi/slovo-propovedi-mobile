@@ -52,7 +52,6 @@ export const AnchoredDropdown = ({
     ? computeMenuPosition(adjustedAnchor, menuSize, viewport, gap, placement)
     : null
   const {
-    backdropDimStyle,
     contentAnimatedStyle,
     glowAnimatedStyle,
     isMorphing,
@@ -120,7 +119,6 @@ export const AnchoredDropdown = ({
       radiusStyle={menuRadiusStyle}
       isMeasured={menuSize.height > 0}
       animatedStyle={menuAnimatedStyle}
-      backdropDimStyle={backdropDimStyle}
       contentAnimatedStyle={contentAnimatedStyle}
       maxHeight={getMenuEffectiveMaxHeight(viewport, gap)}
     >

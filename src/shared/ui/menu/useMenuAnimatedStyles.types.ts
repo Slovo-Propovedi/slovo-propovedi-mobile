@@ -5,7 +5,6 @@ import { type MenuDragValues } from './useMenuDragValues'
 export interface MenuAnimatedStylesParams {
   anchorRect: AnchorRect | null
   cornerS: SharedValue<number>
-  dimOpacity: SharedValue<number>
   drag: MenuDragValues
   menuHeight: number
   menuWidth: number

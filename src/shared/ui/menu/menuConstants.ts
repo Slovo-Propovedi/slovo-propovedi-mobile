@@ -28,7 +28,6 @@ export const MENU_ITEM_CONTENT_EXTRA_INSET = 12
 // measured menu box (size + corner radius); exit collapses back into it. The
 // scale is only the fallback when the anchor rect is unknown.
 export const MENU_ENTRANCE_START_SCALE = 0.2
-export const MENU_DIM_OPACITY = 0.25
 // Entrance choreography: the bubble appears AT the button as a semi-transparent
 // circle (instant 0.5, no fade from 0), snaps opaque within the first ~5% of the
 // timeline, and the remaining ~95% is the visible opaque growth.
@@ -37,7 +36,6 @@ export const MENU_OPEN_OPAQUE_MS = 30
 // Entrance scale growth: a fast ease-out that lands directly on the final
 // position (no spring overshoot at the end).
 export const MENU_OPEN_SCALE_MS = 220
-export const MENU_DIM_FADE_MS = 150
 export const MENU_CLOSE_MS = 220
 // Close mirrors the open blink: opacity holds 1 through the shrink (the first
 // 85%) and only the last stretch turns the bubble semi-transparent before it

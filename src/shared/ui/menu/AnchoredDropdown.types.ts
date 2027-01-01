@@ -14,7 +14,6 @@ import { type MenuViewport } from './menuViewport'
 
 export interface AnchoredDropdownContentProps {
   animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
-  backdropDimStyle: StyleProp<AnimatedStyle<ViewStyle>>
   children: ReactNode
   contentAnimatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
   glow: MenuTouchGlowProps

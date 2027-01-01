@@ -5,7 +5,6 @@ import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { type AnchorRect } from './anchorRect'
 import { canMenuJelly } from './canMenuJelly'
 import { type MenuPosition } from './computeMenuPosition'
-import { MENU_DIM_OPACITY } from './menuConstants'
 import { useMenuAnimatedStyles } from './useMenuAnimatedStyles'
 import { useMenuDragValues } from './useMenuDragValues'
 import { useMenuEntrance } from './useMenuEntrance'
@@ -57,7 +56,6 @@ export const useMenuAnimations = ({
   // slower than `progress`, so the gooey wobble outlives the size landing.
   const cornerS = useSharedValue(isTV ? 0 : 1)
   const opacity = useSharedValue(isTV ? 1 : 0)
-  const dimOpacity = useSharedValue(isTV ? MENU_DIM_OPACITY : 0)
   const drag = useMenuDragValues()
   const surfaceNodeRef = useRef<null | ViewInstance>(null)
   const { pivotX, pivotY } = useMenuPivot({
@@ -69,7 +67,6 @@ export const useMenuAnimations = ({
   })
   const { startClose } = useMenuEntrance({
     cornerS,
-    dimOpacity,
     drag,
     isTV,
     menuHeight,
@@ -79,7 +76,6 @@ export const useMenuAnimations = ({
     visible,
   })
   const {
-    backdropDimStyle,
     contentAnimatedStyle,
     glowAnimatedStyle,
     menuAnimatedStyle,
@@ -88,7 +84,6 @@ export const useMenuAnimations = ({
   } = useMenuAnimatedStyles({
     anchorRect,
     cornerS,
-    dimOpacity,
     drag,
     menuHeight,
     menuWidth,
@@ -109,7 +104,6 @@ export const useMenuAnimations = ({
   })
 
   return {
-    backdropDimStyle,
     contentAnimatedStyle,
     glowAnimatedStyle,
     isMorphing: () => progress.value < 1,

@@ -299,10 +299,13 @@ describe('<AnchoredDropdown>', () => {
     expect(screen.getByTestId(BACKDROP_TEST_ID).props.tabIndex).toBe(-1)
   })
 
-  test('renders a dim layer and a gesture root off TV', async () => {
+  test('paints no dim over the content, keeping the transparent backdrop and the gesture root', async () => {
     await renderMenu()
 
-    expect(screen.getByTestId(DIM_LAYER_TEST_ID)).toBeTruthy()
+    expect(screen.queryByTestId(DIM_LAYER_TEST_ID)).toBeNull()
+    expect(StyleSheet.flatten(screen.getByTestId(BACKDROP_TEST_ID).props.style)).not.toHaveProperty(
+      'backgroundColor',
+    )
     expect(screen.getByTestId(GESTURE_ROOT_TEST_ID)).toBeTruthy()
   })
 

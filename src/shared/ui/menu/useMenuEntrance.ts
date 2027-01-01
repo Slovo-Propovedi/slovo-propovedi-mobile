@@ -10,7 +10,6 @@ import { type MenuDragValues } from './useMenuDragValues'
  * back on close. TV skips the entrance and closes synchronously.
  * @param params - Shared values and geometry driving entrance and close.
  * @param params.cornerS - Corner morph circle-ness (1 = circle, 0 = rest).
- * @param params.dimOpacity - Backdrop dim opacity.
  * @param params.drag - Drag shared values, reset on close completion.
  * @param params.isTV - True on TV, where animations are skipped.
  * @param params.menuHeight - Measured menu height in px.
@@ -22,7 +21,6 @@ import { type MenuDragValues } from './useMenuDragValues'
  */
 export const useMenuEntrance = ({
   cornerS,
-  dimOpacity,
   drag,
   isTV,
   menuHeight,
@@ -32,7 +30,6 @@ export const useMenuEntrance = ({
   visible,
 }: {
   cornerS: SharedValue<number>
-  dimOpacity: SharedValue<number>
   drag: MenuDragValues
   isTV: boolean
   menuHeight: number
@@ -46,8 +43,8 @@ export const useMenuEntrance = ({
   useEffect(() => {
     if (isTV || !visible || menuHeight <= 0 || menuWidth <= 0 || hasOpened.current) return
     hasOpened.current = true
-    runMenuEntrance({ cornerS, dimOpacity, opacity, progress })
-  }, [cornerS, dimOpacity, isTV, menuHeight, menuWidth, opacity, progress, visible])
+    runMenuEntrance({ cornerS, opacity, progress })
+  }, [cornerS, isTV, menuHeight, menuWidth, opacity, progress, visible])
 
   const startClose = useCallback(
     (done: () => void) => {
@@ -57,9 +54,9 @@ export const useMenuEntrance = ({
       }
       // Re-arms the entrance for a later reopen.
       hasOpened.current = false
-      runMenuClose({ cornerS, dimOpacity, drag, opacity, progress }, done)
+      runMenuClose({ cornerS, drag, opacity, progress }, done)
     },
-    [cornerS, dimOpacity, drag, isTV, opacity, progress],
+    [cornerS, drag, isTV, opacity, progress],
   )
 
   return { startClose }

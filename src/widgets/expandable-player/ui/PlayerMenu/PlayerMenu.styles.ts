@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native'
 import { MENU_CONTENT_INSET, MENU_ITEM_CONTENT_EXTRA_INSET } from 'shared/ui/menu'
-import { COLORS, FONT_SIZES, INDENTS } from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 
 // Gap between the anchored menu and its anchor, shared by position and height cap.
 export const MENU_GAP = 4
@@ -19,7 +19,6 @@ const MIN_TOUCH_TARGET = 44
 // labels and selected state, which MenuDropdownItem does not accept.
 export const styles = StyleSheet.create({
   backdrop: {
-    backgroundColor: COLORS.black,
     position: 'absolute',
     zIndex: 1,
   },

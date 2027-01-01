@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Update checks and downloads are now served by the project landing page first, with the git mirrors (Forgejo → GitHub) kept as a fallback
 - Dropdown menus are redesigned iOS-style: quick-action tiles, compact single-line rows with inset hairline dividers between every item and subtitles where needed, a larger 28px corner radius with a visible gooey corner morph, smooth open and close animations (one glass surface grows from the trigger button — a circle of the button's diameter morphing into the rounded menu, while the button itself stays a transparent dots icon that dissolves under it), and edge rubber-band drag for menus that fit without scrolling (the same jelly also responds to the mouse wheel on web, arrow keys at a menu edge and TV D-pad presses)
+- Dropdown menus no longer dim the screen: they paint over the content as-is, with only an invisible dismissal backdrop (tap, press haptic, Esc/back) layered on top
 
 ### Removed
 
@@ -30,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The phone/TV update archive is now chosen by the installed application id (applicationId), so devices running the TV build that do not report themselves as TV — such as projectors — receive the right TV archive and the in-app update works instead of failing with the phone package
 - The fullscreen queue pager's web wheel now follows content direction on the history page: wheel-up scrolls the history list toward older entries instead of flipping straight back to the queue, and wheel-down at the list's bottom anchor returns to the queue; the accumulator resets after every page switch, so trackpad momentum no longer chain-switches pages
 - Fixed web page tab cycle order — the mini player stop now precedes the tab bar (compact), and the wide top row reads «Назад» → tab bar → cluster; the More menu on Android TV reaches the mini player with the D-pad.
-- The fullscreen player's menu dim backdrop now covers the whole viewport on desktop web, instead of stopping partway across the page
+- The fullscreen player's menu now closes from anywhere on the page on desktop web: its invisible dismissal backdrop covers the whole viewport instead of stopping partway across the page
 
 ## [0.43.0] - 2026-12-29
 

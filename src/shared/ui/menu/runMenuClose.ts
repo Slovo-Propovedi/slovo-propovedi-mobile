@@ -5,22 +5,20 @@ import {
   MENU_CLOSE_MS,
   MENU_CLOSE_OPACITY_HOLD_RATIO,
   MENU_CORNER_RADIUS,
-  MENU_DIM_FADE_MS,
 } from './menuConstants'
 import { type MenuDragValues } from './useMenuDragValues'
 
 /**
  * Exit animation of one menu surface: collapses the size-driven shape back
- * into the trigger-sized circle (progress 1 -> 0) while the backdrop dim fades
- * out. Opacity holds 1 for the bulk of the shrink and only the last stretch
- * turns the bubble semi-transparent (mirror of the open blink). Only the
- * withTiming completion of the opacity fade reports `done` — the delay + fade
- * spans the whole collapse, so unmount still lands at the end — and only when
- * the animation was not interrupted (`finished=false` leaves the caller's
- * close phase intact).
+ * into the trigger-sized circle (progress 1 -> 0). Opacity holds 1 for the
+ * bulk of the shrink and only the last stretch turns the bubble
+ * semi-transparent (mirror of the open blink). Only the withTiming completion
+ * of the opacity fade reports `done` — the delay + fade spans the whole
+ * collapse, so unmount still lands at the end — and only when the animation
+ * was not interrupted (`finished=false` leaves the caller's close phase
+ * intact).
  * @param values - Shared values owned by the menu surface.
  * @param values.cornerS - Corner morph circle-ness (driven back to the circle start).
- * @param values.dimOpacity - Backdrop dim opacity.
  * @param values.drag - Drag shared values, reset on completion.
  * @param values.opacity - Menu container opacity.
  * @param values.progress - Shape morph progress (1 = menu, 0 = button circle).
@@ -29,13 +27,11 @@ import { type MenuDragValues } from './useMenuDragValues'
 export const runMenuClose = (
   {
     cornerS,
-    dimOpacity,
     drag,
     opacity,
     progress,
   }: {
     cornerS: SharedValue<number>
-    dimOpacity: SharedValue<number>
     drag: MenuDragValues
     opacity: SharedValue<number>
     progress: SharedValue<number>
@@ -49,7 +45,6 @@ export const runMenuClose = (
   progress.value = withTiming(0, collapse)
   // Radius collapses back to the button circle alongside the size.
   cornerS.value = withTiming(1, collapse)
-  dimOpacity.value = withTiming(0, { duration: MENU_DIM_FADE_MS })
   opacity.value = withDelay(
     holdMs,
     withTiming(MENU_CLOSE_FINAL_OPACITY, { duration: fadeMs }, finished => {
