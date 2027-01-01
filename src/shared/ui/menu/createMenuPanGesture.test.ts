@@ -23,7 +23,7 @@ const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
 
 const shared = (value: number) => ({ value }) as SharedValue<number>
 
-const createGesture = (canDrag: boolean) => {
+const createGesture = (canDrag: boolean, touchOnly = false) => {
   const drag = {
     contentY: shared(0),
     dragStart: shared(0),
@@ -36,10 +36,15 @@ const createGesture = (canDrag: boolean) => {
     jellyScaleY: shared(1),
   }
 
-  const gesture = createMenuPanGesture({ baseRadius: 28, canDrag, drag })
+  const gesture = createMenuPanGesture({ baseRadius: 28, canDrag, drag, touchOnly })
 
   return { ...drag, gesture }
 }
+
+const touchAt = (x: number, y: number) => ({
+  allTouches: [{ id: 1, x, y }],
+  changedTouches: [{ id: 1, x, y }],
+})
 
 describe('createMenuPanGesture', () => {
   beforeEach(() => {
@@ -103,24 +108,82 @@ describe('createMenuPanGesture', () => {
     expect(jellyRadius.value).toBeCloseTo(42)
   })
 
-  test('tracks the touch glow at the finger while dragging and fades it out on release', () => {
+  test('tracks the touch glow at the finger from raw touches and fades it out on release', () => {
     const { gesture, glowOpacity, glowX, glowY } = createGesture(true)
     const pan = __gestureMock.pan()
 
-    pan.onStart?.({ x: 30, y: 40 })
+    pan.onTouchesDown?.(touchAt(30, 40))
     expect(glowX.value).toBe(30)
     expect(glowY.value).toBe(40)
     expect(glowOpacity.value).toBe(1)
     expect(withTiming).toHaveBeenCalledWith(1, { duration: 100 })
 
-    pan.onChange?.({ translationY: 10, x: 36, y: 58 })
+    mockedWithTiming.mockClear()
+    pan.onTouchesMove?.(touchAt(36, 58))
     expect(glowX.value).toBe(36)
     expect(glowY.value).toBe(58)
+    expect(withTiming).not.toHaveBeenCalled()
 
-    pan.onFinalize?.({})
+    pan.onTouchesUp?.(touchAt(36, 58))
     expect(glowOpacity.value).toBe(0)
     expect(withTiming).toHaveBeenCalledWith(0, { duration: 150 })
     expect(gesture).toBeDefined()
+  })
+
+  test('fades the glow out when touches are cancelled', () => {
+    const { glowOpacity } = createGesture(true)
+    const pan = __gestureMock.pan()
+
+    pan.onTouchesDown?.(touchAt(30, 40))
+    mockedWithTiming.mockClear()
+    pan.onTouchesCancelled?.(touchAt(30, 40))
+
+    expect(glowOpacity.value).toBe(0)
+    expect(withTiming).toHaveBeenCalledWith(0, { duration: 150 })
+  })
+
+  test('drives the glow from touches without writing drag or jelly values', () => {
+    const { contentY, dragStart, dragY, jellyRadius, jellyScaleX, jellyScaleY } =
+      createGesture(true)
+    const pan = __gestureMock.pan()
+
+    pan.onTouchesDown?.(touchAt(30, 40))
+    pan.onTouchesMove?.(touchAt(36, 58))
+
+    expect(dragY.value).toBe(0)
+    expect(contentY.value).toBe(0)
+    expect(dragStart.value).toBe(0)
+    expect(jellyScaleX.value).toBe(1)
+    expect(jellyScaleY.value).toBe(1)
+    expect(jellyRadius.value).toBe(28)
+  })
+
+  test('does not drive the glow from pan activation', () => {
+    const { glowOpacity } = createGesture(true)
+    const pan = __gestureMock.pan()
+
+    pan.onStart?.({ x: 10, y: 20 })
+
+    expect(glowOpacity.value).toBe(0)
+  })
+
+  test('touch-only mode keeps the pan enabled for touches while never claiming the drag', () => {
+    const { contentY, dragY, glowOpacity, glowX, glowY } = createGesture(false, true)
+    const pan = __gestureMock.pan()
+
+    expect(pan.enabled).toBe(true)
+    expect(pan.manualActivation).toBe(true)
+    pan.onTouchesDown?.(touchAt(20, 25))
+    expect(glowX.value).toBe(20)
+    expect(glowY.value).toBe(25)
+    expect(glowOpacity.value).toBe(1)
+    expect(withTiming).toHaveBeenCalledWith(1, { duration: 100 })
+
+    pan.onChange?.({ translationY: 100 })
+    pan.onFinalize?.({})
+
+    expect(dragY.value).toBe(0)
+    expect(contentY.value).toBe(0)
   })
 
   test('settles a down-drag release through one opposite overshoot, then rest', () => {

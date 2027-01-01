@@ -11,6 +11,7 @@ import { useMenuEntrance } from './useMenuEntrance'
 import { useMenuJellyTriggers } from './useMenuJellyTriggers'
 import { useMenuPanGesture } from './useMenuPanGesture'
 import { useMenuPivot } from './useMenuPivot'
+import { useMenuPointerGlow } from './useMenuPointerGlow'
 
 /**
  * Reanimated model of one dropdown menu surface: entrance (button circle ->
@@ -95,6 +96,7 @@ export const useMenuAnimations = ({
   })
   const panGesture = useMenuPanGesture({ drag, gap, isTV, menuHeight, viewportHeight })
   const canJelly = canMenuJelly({ gap, menuHeight, viewportHeight })
+  useMenuPointerGlow({ drag, enabled: visible && !canJelly, nodeRef: surfaceNodeRef })
   const pulseMenuJelly = useMenuJellyTriggers({
     canJelly,
     drag,
