@@ -56,8 +56,11 @@ export const MENU_FOCUS_RING_INSET = 8
 
 // Touch glow under the finger while dragging: a soft white haze spanning the
 // full menu width and well beyond (menu width × ratio) so its rim never reads
-// as a circle edge, faded in on gesture start and out on release.
-export const MENU_TOUCH_GLOW_SIZE_RATIO = 1.6
+// as a circle edge, faded in on gesture start and out on release. The gradient
+// uses `closest-side` (ramp = 0.5 × diameter) instead of the default
+// farthest-corner (0.707 × diameter), so the ratio compensates for the shorter
+// ramp: 1.6 × (0.707 / 0.5) ≈ 2.26 → 2.2 keeps at least the previous reach.
+export const MENU_TOUCH_GLOW_SIZE_RATIO = 2.2
 export const MENU_TOUCH_GLOW_FADE_IN_MS = 100
 export const MENU_TOUCH_GLOW_FADE_OUT_MS = 150
 

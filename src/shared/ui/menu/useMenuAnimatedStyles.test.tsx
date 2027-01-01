@@ -87,8 +87,8 @@ describe('useMenuAnimatedStyles', () => {
     const glowWorklet = worklets[3]
     expect(glowWorklet()).toMatchObject({ opacity: 0 })
 
-    // Glow diameter is menu width × 1.6, so the touch point sits at its centre.
-    expect(MENU_TOUCH_GLOW_SIZE_RATIO).toBe(1.6)
+    // Glow diameter is menu width × 2.2, so the touch point sits at its centre.
+    expect(MENU_TOUCH_GLOW_SIZE_RATIO).toBe(2.2)
     const half = (200 * MENU_TOUCH_GLOW_SIZE_RATIO) / 2
     drag.glowOpacity.value = 1
     drag.glowX.value = 200

@@ -4,7 +4,7 @@ import { MenuTouchGlow } from './MenuTouchGlow'
 
 const TEST_ID = 'anchored-dropdown-touch-glow'
 const GLOW_GRADIENT =
-  'radial-gradient(circle at center, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.13) 40%, rgba(255, 255, 255, 0.09) 65%, rgba(255, 255, 255, 0.04) 85%, rgba(255, 255, 255, 0) 100%)'
+  'radial-gradient(circle closest-side at center, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.13) 40%, rgba(255, 255, 255, 0.09) 65%, rgba(255, 255, 255, 0.04) 85%, rgba(255, 255, 255, 0) 100%)'
 
 const renderGlow = (size = 260) => render(<MenuTouchGlow size={size} style={{ opacity: 1 }} />)
 
