@@ -35,17 +35,22 @@ describe('<SermonDetailsModal>', () => {
     expect(screen.getByText(MODAL_TITLE)).toBeTruthy()
   })
 
-  test('renders the description, preacher, scripture and duration', async () => {
+  test('renders the description and preacher', async () => {
     await renderModal()
 
     expect(screen.getByText('Описание')).toBeTruthy()
     expect(screen.getByText(FULL_SERMON.description)).toBeTruthy()
     expect(screen.getByText('Проповедник')).toBeTruthy()
     expect(screen.getByText(FULL_SERMON.preacher)).toBeTruthy()
-    expect(screen.getByText('Писание')).toBeTruthy()
-    expect(screen.getByText(FULL_SERMON.scripture)).toBeTruthy()
-    expect(screen.getByText('Длительность')).toBeTruthy()
-    expect(screen.getByText('1 час 30 минут')).toBeTruthy()
+  })
+
+  test('does not render the scripture or duration', async () => {
+    await renderModal()
+
+    expect(screen.queryByText('Писание')).toBeNull()
+    expect(screen.queryByText(FULL_SERMON.scripture)).toBeNull()
+    expect(screen.queryByText('Длительность')).toBeNull()
+    expect(screen.queryByText('1 час 30 минут')).toBeNull()
   })
 
   test('omits absent fields and shows the empty message', async () => {
@@ -54,8 +59,6 @@ describe('<SermonDetailsModal>', () => {
     expect(screen.getByText('Нет информации')).toBeTruthy()
     expect(screen.queryByText('Описание')).toBeNull()
     expect(screen.queryByText('Проповедник')).toBeNull()
-    expect(screen.queryByText('Писание')).toBeNull()
-    expect(screen.queryByText('Длительность')).toBeNull()
   })
 
   test('closes through the header close button', async () => {

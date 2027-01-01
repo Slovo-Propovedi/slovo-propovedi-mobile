@@ -1,5 +1,4 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { formatDurationText } from '../../lib/durationText'
 import { Modal } from '../modal'
 import { ModalHeader } from '../modal-header/ModalHeader'
 import { useTheme } from '../theme/ThemeContext/useTheme'
@@ -10,16 +9,14 @@ const EMPTY_MESSAGE = 'Нет информации'
 
 interface SermonDetails {
   description?: string
-  durationSeconds?: null | number
   preacher?: string
-  scripture?: string
   title: string
 }
 
 /**
  * Read-only sermon info dialog for list rows: shows what is known about a
- * sermon without starting playback (description, preacher, scripture reference
- * and duration); absent fields are skipped.
+ * sermon without starting playback (description and preacher); absent fields
+ * are skipped.
  * @param props - Visibility, close handler and the sermon snapshot to display.
  * @param props.isVisible - Whether the dialog is shown.
  * @param props.onClose - Closes the dialog (backdrop, Escape, close X).
@@ -35,12 +32,7 @@ export const SermonDetailsModal = ({
   sermon: SermonDetails
 }) => {
   const { currentTheme } = useTheme()
-  const facts: Array<{ label: string; value: string }> = []
-  if (sermon.preacher) facts.push({ label: 'Проповедник', value: sermon.preacher })
-  if (sermon.scripture) facts.push({ label: 'Писание', value: sermon.scripture })
-  if (sermon.durationSeconds != null)
-    facts.push({ label: 'Длительность', value: formatDurationText(sermon.durationSeconds) })
-  const hasContent = Boolean(sermon.description) || facts.length > 0
+  const hasContent = Boolean(sermon.description) || Boolean(sermon.preacher)
 
   return (
     <Modal visible={isVisible} onBackdropPress={onClose}>
@@ -63,14 +55,14 @@ export const SermonDetailsModal = ({
                   </Text>
                 </View>
               ) : null}
-              {facts.map(fact => (
-                <View key={fact.label}>
-                  <Text style={[styles.label, { color: currentTheme.textMuted }]}>
-                    {fact.label}
+              {sermon.preacher ? (
+                <View>
+                  <Text style={[styles.label, { color: currentTheme.textMuted }]}>Проповедник</Text>
+                  <Text style={[styles.value, { color: currentTheme.text }]}>
+                    {sermon.preacher}
                   </Text>
-                  <Text style={[styles.value, { color: currentTheme.text }]}>{fact.value}</Text>
                 </View>
-              ))}
+              ) : null}
             </>
           ) : (
             <Text style={[styles.empty, { color: currentTheme.textMuted }]}>{EMPTY_MESSAGE}</Text>

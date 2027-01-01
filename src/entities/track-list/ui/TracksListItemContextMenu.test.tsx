@@ -617,8 +617,10 @@ describe('<TracksListItemContextMenu>', () => {
     await waitFor(() => expect(screen.getByText(DETAILS_MODAL_TITLE)).toBeTruthy())
     expect(screen.getByText('Описание проповеди')).toBeTruthy()
     expect(screen.getByText('Иоанн')).toBeTruthy()
-    expect(screen.getByText('Бытие 1:5')).toBeTruthy()
-    expect(screen.getByText('30 минут')).toBeTruthy()
+    expect(screen.queryByText('Писание')).toBeNull()
+    expect(screen.queryByText('Бытие 1:5')).toBeNull()
+    expect(screen.queryByText('Длительность')).toBeNull()
+    expect(screen.queryByText('30 минут')).toBeNull()
   })
 
   test('omits the details row when the row has no sermon snapshot', async () => {
