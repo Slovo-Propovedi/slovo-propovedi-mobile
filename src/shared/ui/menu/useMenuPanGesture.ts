@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { canMenuJelly } from './canMenuJelly'
 import { createMenuPanGesture } from './createMenuPanGesture'
 import { MENU_CORNER_RADIUS } from './menuConstants'
 import { type MenuDragValues } from './useMenuDragValues'
@@ -32,7 +33,7 @@ export const useMenuPanGesture = ({
 }) =>
   useMemo(() => {
     // Scrolling menus keep native scroll; non-scrolling menus always drag.
-    const canDrag = !isTV && menuHeight > 0 && menuHeight < viewportHeight - 2 * gap
+    const canDrag = !isTV && canMenuJelly({ gap, menuHeight, viewportHeight })
 
     return createMenuPanGesture({ baseRadius: MENU_CORNER_RADIUS, canDrag, drag })
   }, [drag, gap, isTV, menuHeight, viewportHeight])

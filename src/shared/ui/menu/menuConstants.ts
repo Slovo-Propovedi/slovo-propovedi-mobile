@@ -95,5 +95,16 @@ export const MENU_SETTLE_RETURN_MS = 160
 // Phase 2 easing.
 export const MENU_SETTLE_RETURN_EASING = Easing.inOut(Easing.quad)
 
+// Mouse wheel over a draggable menu drives the same jelly path as a drag; this
+// idle gap without wheel events starts the deterministic settle.
+export const MENU_WHEEL_IDLE_MS = 150
+// Impulse pulse (blocked arrow key, TV D-pad): one damped nudge from rest —
+// raw 60px lands on the capped 10px container / 18px content — with the jelly
+// deformation at 60% of its ramp.
+export const MENU_PULSE_DRAG_PX = 60
+export const MENU_PULSE_JELLY_RAMP_RATIO = 0.6
+// TV D-pad fallback pulses at most once per this window while keys repeat.
+export const MENU_TV_PULSE_THROTTLE_MS = 250
+
 // iOS-style primary action grid shows at most three tiles in a row.
 export const MENU_MAX_PRIMARY_ACTIONS = 3

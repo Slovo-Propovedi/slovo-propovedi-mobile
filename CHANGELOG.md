@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Update checks and downloads are now served by the project landing page first, with the git mirrors (Forgejo → GitHub) kept as a fallback
-- Dropdown menus are redesigned iOS-style: quick-action tiles, compact single-line rows with inset hairline dividers between every item and subtitles where needed, a larger 28px corner radius with a visible gooey corner morph, smooth open and close animations, and edge rubber-band drag for menus that fit without scrolling
+- Dropdown menus are redesigned iOS-style: quick-action tiles, compact single-line rows with inset hairline dividers between every item and subtitles where needed, a larger 28px corner radius with a visible gooey corner morph, smooth open and close animations, and edge rubber-band drag for menus that fit without scrolling (the same jelly also responds to the mouse wheel on web, arrow keys at a menu edge and TV D-pad presses)
 
 ### Removed
 

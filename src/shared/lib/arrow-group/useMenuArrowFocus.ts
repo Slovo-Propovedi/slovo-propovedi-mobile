@@ -11,7 +11,7 @@ import {
   matchesArrowGroupNode,
 } from './arrowGroup.lib'
 import { queryDomNodes } from './domQuery'
-import { getMenuArrowTargetIndex } from './menuArrowFocus.lib'
+import { resolveMenuArrowMove } from './menuArrowFocus.lib'
 
 const DEFAULT_MENU_ITEM_SELECTOR = '[role="menuitem"]'
 
@@ -23,16 +23,20 @@ const DEFAULT_MENU_ITEM_SELECTOR = '[role="menuitem"]'
  * left to the browser.
  * @param options - Menu configuration.
  * @param options.gridCount - Leading menuitem nodes forming the primary grid row.
+ * @param options.onBlockedArrow - Called with the key direction when Up/Down
+ * cannot move the focus (the menu item is already at that edge).
  * @param options.visible - Whether the menu is currently open (mounts default true).
  * @param options.selector - CSS selector marking menu item nodes.
  * @returns Container ref and props to spread on the menu container.
  */
 export const useMenuArrowFocus = ({
   gridCount = 0,
+  onBlockedArrow,
   selector = DEFAULT_MENU_ITEM_SELECTOR,
   visible = true,
 }: {
   gridCount?: number
+  onBlockedArrow?: (direction: 'down' | 'up') => void
   selector?: string
   visible?: boolean
 } = {}) => {
@@ -89,17 +93,18 @@ export const useMenuArrowFocus = ({
       if (items.length === 0) return
       const currentIndex = items.findIndex(node => matchesArrowGroupNode(node, event.target))
       if (currentIndex < 0) return
-      const nextIndex = getMenuArrowTargetIndex({
+      const outcome = resolveMenuArrowMove({
         currentIndex,
         gridCount,
         itemCount: items.length,
         key: event.key,
       })
-      if (nextIndex === null) return
-      if (nextIndex !== currentIndex) focusArrowGroupNode(items[nextIndex])
+      if (outcome === null) return
+      if (outcome.targetIndex !== currentIndex) focusArrowGroupNode(items[outcome.targetIndex])
       consumeArrowGroupKeyEvent(event)
+      if (outcome.blockedDirection !== null) onBlockedArrow?.(outcome.blockedDirection)
     },
-    [gridCount, readItems],
+    [gridCount, onBlockedArrow, readItems],
   )
 
   return { containerRef, menuProps: { onKeyDown: handleKeyDown, ref: setContainer } }

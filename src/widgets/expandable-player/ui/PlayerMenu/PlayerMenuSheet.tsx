@@ -1,9 +1,7 @@
 import { type ReactNode, useState } from 'react'
-import { type LayoutChangeEvent, Platform, Pressable, useWindowDimensions } from 'react-native'
+import { type LayoutChangeEvent, Platform, useWindowDimensions } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
-import { useMenuArrowFocus } from 'shared/lib/arrow-group'
-import { hapticLight } from 'shared/lib/haptics'
 import {
   type AnchorRect,
   computeMenuPosition,
@@ -12,11 +10,12 @@ import {
   MenuTouchGlow,
   useMenuAnimations,
   useMenuPresence,
+  useMenuSurfaceInputs,
 } from 'shared/ui/menu'
 import { styles } from './PlayerMenu.styles'
+import { PlayerMenuBackdrop } from './PlayerMenuBackdrop'
 import { PlayerMenuContent } from './PlayerMenuContent'
 
-const BACKDROP_TEST_ID = 'player-menu-backdrop'
 const WRAPPER_TEST_ID = 'player-menu-wrapper'
 const MENU_GAP = 4
 
@@ -55,7 +54,9 @@ export const PlayerMenuSheet = ({
     menuAnimatedStyle,
     menuRadiusStyle,
     panGesture,
+    pulseMenuJelly,
     startClose,
+    surfaceNodeRef,
   } = useMenuAnimations({
     anchorRect: adjustedAnchor,
     gap: MENU_GAP,
@@ -67,23 +68,13 @@ export const PlayerMenuSheet = ({
     visible,
   })
   const { isOpen, phase, requestClose } = useMenuPresence({ onClose, startClose, visible })
-  const { menuProps } = useMenuArrowFocus({ visible: phase === 'open' })
+  const { menuProps } = useMenuSurfaceInputs({
+    pulseMenuJelly,
+    surfaceNodeRef,
+    visible: phase === 'open',
+  })
 
   if (phase === null) return null
-
-  // The backdrop is positioned against the anchor's wrapper (menuContainer), so
-  // the old fixed -999 span fell short on wide desktop viewports where the ⋮
-  // sits near the right edge. Derive the insets from the measured anchor and the
-  // window so the dim always spans the whole viewport; before the first measure
-  // keep the old wide fallback span.
-  const backdropInset = adjustedAnchor
-    ? {
-        bottom: adjustedAnchor.y + adjustedAnchor.height - viewportHeight,
-        left: -adjustedAnchor.x,
-        right: adjustedAnchor.x + adjustedAnchor.width - viewportWidth,
-        top: -adjustedAnchor.y,
-      }
-    : styles.backdropFallbackInset
 
   const handleLayout = (event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout
@@ -92,19 +83,14 @@ export const PlayerMenuSheet = ({
 
   return (
     <>
-      <Animated.View
-        testID={BACKDROP_TEST_ID}
-        pointerEvents={isOpen ? 'auto' : 'none'}
-        style={[styles.backdrop, backdropInset, backdropDimStyle]}
-      >
-        <Pressable
-          tabIndex={-1}
-          focusable={false}
-          onPress={requestClose}
-          onPressIn={hapticLight}
-          style={styles.backdropPressable}
-        />
-      </Animated.View>
+      <PlayerMenuBackdrop
+        isOpen={isOpen}
+        onClose={requestClose}
+        anchor={adjustedAnchor}
+        dimStyle={backdropDimStyle}
+        viewportWidth={viewportWidth}
+        viewportHeight={viewportHeight}
+      />
       <GestureDetector gesture={panGesture}>
         <Animated.View
           testID={WRAPPER_TEST_ID}

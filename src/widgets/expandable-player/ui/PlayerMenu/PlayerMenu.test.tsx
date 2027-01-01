@@ -365,7 +365,9 @@ describe('<PlayerMenu> sheet close animation', () => {
   test('disarms arrow focus while the sheet is closing', async () => {
     const { rerender } = await renderMenu()
 
-    expect(mockUseMenuArrowFocus).toHaveBeenLastCalledWith({ visible: true })
+    expect(mockUseMenuArrowFocus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ visible: true }),
+    )
 
     await act(async () => {
       rerender(
@@ -382,7 +384,9 @@ describe('<PlayerMenu> sheet close animation', () => {
       )
     })
 
-    expect(mockUseMenuArrowFocus).toHaveBeenLastCalledWith({ visible: false })
+    expect(mockUseMenuArrowFocus).toHaveBeenLastCalledWith(
+      expect.objectContaining({ visible: false }),
+    )
   })
 })
 

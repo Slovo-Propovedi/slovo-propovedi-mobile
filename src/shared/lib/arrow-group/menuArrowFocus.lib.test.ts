@@ -1,4 +1,4 @@
-import { getMenuArrowTargetIndex } from './menuArrowFocus.lib'
+import { getMenuArrowTargetIndex, resolveMenuArrowMove } from './menuArrowFocus.lib'
 
 const move = (
   currentIndex: number,
@@ -6,6 +6,18 @@ const move = (
   options: { gridCount?: number; itemCount: number },
 ) =>
   getMenuArrowTargetIndex({
+    currentIndex,
+    gridCount: options.gridCount ?? 0,
+    itemCount: options.itemCount,
+    key,
+  })
+
+const resolve = (
+  currentIndex: number,
+  key: string,
+  options: { gridCount?: number; itemCount: number },
+) =>
+  resolveMenuArrowMove({
     currentIndex,
     gridCount: options.gridCount ?? 0,
     itemCount: options.itemCount,
@@ -70,5 +82,60 @@ describe('getMenuArrowTargetIndex', () => {
     expect(move(0, 'Enter', { itemCount: 3 })).toBeNull()
     expect(move(-1, 'ArrowDown', { itemCount: 3 })).toBeNull()
     expect(move(3, 'ArrowDown', { itemCount: 3 })).toBeNull()
+  })
+})
+
+describe('resolveMenuArrowMove', () => {
+  test('reports the pressed direction when Up/Down stays on the same item', () => {
+    // Grid without rows: both Up and Down stay on the current cell.
+    expect(resolve(1, 'ArrowUp', { gridCount: 3, itemCount: 3 })).toEqual({
+      blockedDirection: 'up',
+      targetIndex: 1,
+    })
+    expect(resolve(1, 'ArrowDown', { gridCount: 3, itemCount: 3 })).toEqual({
+      blockedDirection: 'down',
+      targetIndex: 1,
+    })
+  })
+
+  test('reports a blocked direction for a single-item menu', () => {
+    expect(resolve(0, 'ArrowDown', { itemCount: 1 })).toEqual({
+      blockedDirection: 'down',
+      targetIndex: 0,
+    })
+    expect(resolve(0, 'ArrowUp', { itemCount: 1 })).toEqual({
+      blockedDirection: 'up',
+      targetIndex: 0,
+    })
+  })
+
+  test('reports no blocked direction when the focus actually moves', () => {
+    expect(resolve(0, 'ArrowDown', { itemCount: 3 })).toEqual({
+      blockedDirection: null,
+      targetIndex: 1,
+    })
+    expect(resolve(1, 'ArrowDown', { gridCount: 3, itemCount: 5 })).toEqual({
+      blockedDirection: null,
+      targetIndex: 3,
+    })
+  })
+
+  test('never reports a blocked direction for horizontal keys', () => {
+    // A one-tile grid wraps onto itself horizontally, but only Up/Down pulse.
+    expect(resolve(0, 'ArrowRight', { gridCount: 1, itemCount: 2 })).toEqual({
+      blockedDirection: null,
+      targetIndex: 0,
+    })
+    expect(resolve(0, 'ArrowLeft', { gridCount: 2, itemCount: 2 })).toEqual({
+      blockedDirection: null,
+      targetIndex: 1,
+    })
+  })
+
+  test('returns null for unowned keys and out-of-range indices', () => {
+    expect(resolve(0, 'Enter', { itemCount: 3 })).toBeNull()
+    expect(resolve(-1, 'ArrowDown', { itemCount: 3 })).toBeNull()
+    expect(resolve(3, 'ArrowDown', { itemCount: 3 })).toBeNull()
+    expect(resolve(3, 'ArrowRight', { gridCount: 3, itemCount: 5 })).toBeNull()
   })
 })

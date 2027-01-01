@@ -1,9 +1,17 @@
 import { act, renderHook as renderHookBase } from '@testing-library/react-native'
 import { Platform } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
-import { Easing, withSpring, withTiming } from 'react-native-reanimated'
+import { Easing, withSequence, withSpring, withTiming } from 'react-native-reanimated'
 import { useMenuAnimations } from './useMenuAnimations'
 
+jest.mock('../../lib/tv/useTVKeyEvents', () => ({
+  useTVKeyEvents: jest.fn(),
+}))
+
+const mockUseTVKeyEvents = (
+  jest.requireMock('../../lib/tv/useTVKeyEvents') as { useTVKeyEvents: jest.Mock }
+).useTVKeyEvents
+const mockedWithSequence = withSequence as jest.Mock
 const mockedWithSpring = withSpring as jest.Mock
 const mockedWithTiming = withTiming as jest.Mock
 const defaultWithTimingImpl = mockedWithTiming.getMockImplementation()
@@ -114,6 +122,38 @@ describe('useMenuAnimations', () => {
       expect(done).toHaveBeenCalledTimes(1)
       expect(sharedValues.some(shared => shared.writes.includes(0.5))).toBe(false)
     })
+
+    test('pulses the jelly on a D-pad Up/Down release while the menu fits without scrolling', async () => {
+      await renderMenuAnimations()
+      const handler = mockUseTVKeyEvents.mock.calls.at(-1)?.[0] as (event: unknown) => void
+      mockedWithSequence.mockClear()
+
+      await act(async () => {
+        handler({ eventKeyAction: 1, eventType: 'down' })
+      })
+
+      expect(mockedWithSequence).toHaveBeenCalledTimes(5)
+      expect(mockedWithSequence.mock.calls[0][0]).toBeCloseTo(-3.5)
+
+      mockedWithSequence.mockClear()
+      await act(async () => {
+        handler({ eventKeyAction: 1, eventType: 'up' })
+      })
+      // Throttled: an immediately repeated press does not pulse again.
+      expect(mockedWithSequence).not.toHaveBeenCalled()
+    })
+
+    test('does not pulse a scrolling menu on TV', async () => {
+      await renderMenuAnimations({ menuHeight: 840 })
+      const handler = mockUseTVKeyEvents.mock.calls.at(-1)?.[0] as (event: unknown) => void
+      mockedWithSequence.mockClear()
+
+      await act(async () => {
+        handler({ eventKeyAction: 1, eventType: 'down' })
+      })
+
+      expect(mockedWithSequence).not.toHaveBeenCalled()
+    })
   })
 
   test('starts the entrance only once the menu is measured', async () => {
@@ -218,5 +258,34 @@ describe('useMenuAnimations', () => {
       callbacks.forEach(callback => callback(true))
     })
     expect(done).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useMenuAnimations jelly pulse', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('exposes pulseMenuJelly that drives the jelly and settles', async () => {
+    const { result } = await renderMenuAnimations()
+    mockedWithSequence.mockClear()
+
+    await act(async () => {
+      result.current.pulseMenuJelly('down')
+    })
+
+    expect(mockedWithSequence).toHaveBeenCalledTimes(5)
+    expect(mockedWithSequence.mock.calls[0][0]).toBeCloseTo(-3.5)
+  })
+
+  test('gates pulseMenuJelly off for scrolling menus', async () => {
+    const { result } = await renderMenuAnimations({ menuHeight: 840 })
+    mockedWithSequence.mockClear()
+
+    await act(async () => {
+      result.current.pulseMenuJelly('up')
+    })
+
+    expect(mockedWithSequence).not.toHaveBeenCalled()
   })
 })

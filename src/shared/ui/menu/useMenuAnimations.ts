@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useRef } from 'react'
+import { type ViewInstance } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { type AnchorRect } from './anchorRect'
+import { canMenuJelly } from './canMenuJelly'
 import { type MenuPosition } from './computeMenuPosition'
 import { MENU_DIM_OPACITY, MENU_ENTRANCE_START_SCALE } from './menuConstants'
-import { runMenuClose } from './runMenuClose'
-import { runMenuEntrance } from './runMenuEntrance'
 import { useMenuAnimatedStyles } from './useMenuAnimatedStyles'
 import { useMenuDragValues } from './useMenuDragValues'
+import { useMenuEntrance } from './useMenuEntrance'
+import { useMenuJellyTriggers } from './useMenuJellyTriggers'
 import { useMenuPanGesture } from './useMenuPanGesture'
 import { useMenuPivot } from './useMenuPivot'
 
@@ -23,7 +25,7 @@ import { useMenuPivot } from './useMenuPivot'
  * @param params.viewportHeight - Window height in px.
  * @param params.viewportWidth - Window width in px.
  * @param params.visible - Whether the menu is mounted/visible.
- * @returns Animated styles, pan gesture and close starter.
+ * @returns Animated styles, pan gesture, jelly pulse, surface ref and close starter.
  */
 export const useMenuAnimations = ({
   anchorRect,
@@ -53,7 +55,7 @@ export const useMenuAnimations = ({
   const opacity = useSharedValue(isTV ? 1 : 0)
   const dimOpacity = useSharedValue(isTV ? MENU_DIM_OPACITY : 0)
   const drag = useMenuDragValues()
-  const hasOpened = useRef(false)
+  const surfaceNodeRef = useRef<null | ViewInstance>(null)
   const { pivotX, pivotY } = useMenuPivot({
     anchorRect,
     menuHeight,
@@ -61,15 +63,11 @@ export const useMenuAnimations = ({
     position,
     viewportWidth,
   })
-
-  useEffect(() => {
-    if (isTV || !visible || menuHeight <= 0 || hasOpened.current) return
-    hasOpened.current = true
-    runMenuEntrance({ anchorRect, cornerS, dimOpacity, menuWidth, opacity, scale, startScale })
-  }, [
+  const { startClose } = useMenuEntrance({
     anchorRect,
     cornerS,
     dimOpacity,
+    drag,
     isTV,
     menuHeight,
     menuWidth,
@@ -77,21 +75,7 @@ export const useMenuAnimations = ({
     scale,
     startScale,
     visible,
-  ])
-
-  const startClose = useCallback(
-    (done: () => void) => {
-      if (isTV) {
-        done()
-        return
-      }
-      // Re-arms the entrance for a later reopen.
-      hasOpened.current = false
-      runMenuClose({ dimOpacity, drag, opacity, scale, startScale }, done)
-    },
-    [dimOpacity, drag, isTV, opacity, scale, startScale],
-  )
-
+  })
   const {
     backdropDimStyle,
     contentAnimatedStyle,
@@ -111,6 +95,14 @@ export const useMenuAnimations = ({
     startScale,
   })
   const panGesture = useMenuPanGesture({ drag, gap, isTV, menuHeight, viewportHeight })
+  const canJelly = canMenuJelly({ gap, menuHeight, viewportHeight })
+  const pulseMenuJelly = useMenuJellyTriggers({
+    canJelly,
+    drag,
+    isTV,
+    nodeRef: surfaceNodeRef,
+    visible,
+  })
 
   return {
     backdropDimStyle,
@@ -119,6 +111,8 @@ export const useMenuAnimations = ({
     menuAnimatedStyle,
     menuRadiusStyle,
     panGesture,
+    pulseMenuJelly,
     startClose,
+    surfaceNodeRef,
   }
 }

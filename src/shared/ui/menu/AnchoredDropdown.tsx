@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { type LayoutChangeEvent, Platform, useWindowDimensions } from 'react-native'
-import { useMenuArrowFocus } from '../../lib/arrow-group'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
 import { AnchoredDropdownContent } from './AnchoredDropdownContent'
@@ -9,6 +8,7 @@ import { computeMenuPosition, getMenuMaxHeight } from './computeMenuPosition'
 import { getMenuTouchGlowSize } from './menuConstants'
 import { useMenuAnimations } from './useMenuAnimations'
 import { useMenuPresence } from './useMenuPresence'
+import { useMenuSurfaceInputs } from './useMenuSurfaceInputs'
 import { useTvMenuFocus } from './useTvMenuFocus'
 import { useViewportSync } from './useViewportSync'
 
@@ -31,7 +31,6 @@ export const AnchoredDropdown = ({
   const [anchorRect, setAnchorRect] = useState<AnchorRect | null>(anchor)
   const [prevAnchor, setPrevAnchor] = useState<AnchorRect | null>(anchor)
   const { isFocusReady, isTV, markMenuLaidOut } = useTvMenuFocus({ returnFocusRef, visible })
-  const { menuProps } = useMenuArrowFocus({ gridCount: gridItemCount, visible })
   const { height: windowHeight, width: windowWidth } = useWindowDimensions()
   const { tick, viewport } = useViewportSync({
     height: windowHeight,
@@ -60,7 +59,9 @@ export const AnchoredDropdown = ({
     menuAnimatedStyle,
     menuRadiusStyle,
     panGesture,
+    pulseMenuJelly,
     startClose,
+    surfaceNodeRef,
   } = useMenuAnimations({
     anchorRect: adjustedAnchor,
     gap,
@@ -71,12 +72,15 @@ export const AnchoredDropdown = ({
     viewportWidth: viewport.width,
     visible,
   })
+  const { menuProps } = useMenuSurfaceInputs({
+    gridItemCount,
+    pulseMenuJelly,
+    surfaceNodeRef,
+    visible,
+  })
   const { isOpen, phase, requestClose } = useMenuPresence({ onClose, startClose, visible })
 
-  useEscapeKey({
-    enabled: Platform.OS === 'web' && isOpen,
-    onEscape: requestClose,
-  })
+  useEscapeKey({ enabled: Platform.OS === 'web' && isOpen, onEscape: requestClose })
 
   // The parent measures the trigger button once at open; on window resize the
   // button may move, so re-measure it while the menu is open to keep the menu

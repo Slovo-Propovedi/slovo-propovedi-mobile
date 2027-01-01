@@ -765,6 +765,48 @@ describe('useMenuArrowFocus', () => {
     expect(rowRight.preventDefault).not.toHaveBeenCalled()
   })
 
+  test('reports a blocked Up/Down at the menu edge and still consumes the key', async () => {
+    const only = createNode()
+    const container = createContainer([only])
+    const onBlockedArrow = jest.fn()
+    const { result } = await renderHookWithProviders(() =>
+      useMenuArrowFocus({ onBlockedArrow, visible: false }),
+    )
+    ;(result.current.containerRef as { current: unknown }).current = container
+
+    const down = createKeyEvent({ key: 'ArrowDown', target: only })
+    await act(async () => {
+      result.current.menuProps.onKeyDown(down)
+    })
+
+    expect(onBlockedArrow).toHaveBeenCalledWith('down')
+    expect(down.preventDefault).toHaveBeenCalledTimes(1)
+
+    const up = createKeyEvent({ key: 'ArrowUp', target: only })
+    await act(async () => {
+      result.current.menuProps.onKeyDown(up)
+    })
+
+    expect(onBlockedArrow).toHaveBeenLastCalledWith('up')
+  })
+
+  test('does not report a blocked direction when the arrow focus moves', async () => {
+    const first = createNode()
+    const second = createNode()
+    const container = createContainer([first, second])
+    const onBlockedArrow = jest.fn()
+    const { result } = await renderHookWithProviders(() =>
+      useMenuArrowFocus({ onBlockedArrow, visible: false }),
+    )
+    ;(result.current.containerRef as { current: unknown }).current = container
+
+    await act(async () => {
+      result.current.menuProps.onKeyDown(createKeyEvent({ key: 'ArrowDown', target: first }))
+    })
+
+    expect(onBlockedArrow).not.toHaveBeenCalled()
+  })
+
   test('Tab leaves the menu group untouched', async () => {
     const first = createNode()
     const second = createNode()
