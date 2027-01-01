@@ -85,6 +85,15 @@ const getScrollContentStyle = (container: TestInstance) => {
   return StyleSheet.flatten(scroll.props.contentContainerStyle)
 }
 
+const findScrollAncestor = (node: TestInstance) => {
+  let current = node.parent
+  while (current !== null) {
+    if (current.props.contentContainerStyle !== undefined) return current
+    current = current.parent
+  }
+  return null
+}
+
 const controlStyle = (label: string) => {
   const control = screen
     .getAllByRole('button')
@@ -330,21 +339,33 @@ describe('<MenuDropdown> primary actions, groups and subtitles', () => {
     expect(controlStyle(SHARE_LABEL)).toMatchObject({ paddingBottom: 0, paddingTop: 0 })
   })
 
-  test('keeps the grid top inset on the pinned slot and the bottom inset inside the scroll content', async () => {
+  test('scrolls the primary grid inside the scroll container with the shared vertical inset', async () => {
     const { container } = await renderMenu({
       items: [{ onPress: jest.fn(), text: 'Первый' }],
       primaryActions: [primaryAction(SHARE_LABEL)],
     })
 
-    expect(screen.getByTestId(GRID_SLOT_TEST_ID)).toHaveStyle({ paddingTop: 20 })
-    expect(getScrollContentStyle(container)).toMatchObject({ paddingBottom: 20 })
-    expect(getScrollContentStyle(container).paddingTop ?? 0).toBe(0)
+    expect(screen.queryByTestId(GRID_SLOT_TEST_ID)).toBeNull()
+    const grid = screen.getByTestId('menu-primary-grid')
+    const scroll = findScrollAncestor(grid)
+    expect(scroll).not.toBeNull()
+    expect(findScrollAncestor(screen.getByText('Первый'))).toBe(scroll)
+    expect(getScrollContentStyle(container)).toMatchObject({
+      paddingBottom: 20,
+      paddingTop: 20,
+    })
   })
 
-  test('keeps both grid edge insets on the grid slot when no rows follow', async () => {
-    await renderMenu({ items: [], primaryActions: [primaryAction(SHARE_LABEL)] })
+  test('scrolls a grid-only menu inside the scroll container with both edge insets', async () => {
+    const { container } = await renderMenu({
+      items: [],
+      primaryActions: [primaryAction(SHARE_LABEL)],
+    })
 
-    expect(screen.getByTestId(GRID_SLOT_TEST_ID)).toHaveStyle({
+    expect(screen.queryByTestId(GRID_SLOT_TEST_ID)).toBeNull()
+    const grid = screen.getByTestId('menu-primary-grid')
+    expect(findScrollAncestor(grid)).not.toBeNull()
+    expect(getScrollContentStyle(container)).toMatchObject({
       paddingBottom: 20,
       paddingTop: 20,
     })

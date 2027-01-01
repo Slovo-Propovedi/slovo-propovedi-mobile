@@ -7,8 +7,9 @@ import { MenuPrimaryActionTile } from './MenuPrimaryActionTile'
 import { type MenuPrimaryAction } from './menuTypes'
 
 /**
- * Pinned primary action grid at the top of the menu: up to three equal-width
- * tiles in one row, each optionally wrapped by the consumer's render wrapper.
+ * Primary action grid at the top of the menu content (scrolls with the rows):
+ * up to three equal-width tiles in one row, each optionally wrapped by the
+ * consumer's render wrapper.
  * @param props - Actions, close callback, optional wrapper and active theme.
  * @param props.actions - Primary actions; extra entries past three are dropped.
  * @param props.isLast - Grid is the last rendered element (no rows below it).

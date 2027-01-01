@@ -76,8 +76,8 @@ const styles = StyleSheet.create({
   // carries MENU_CONTENT_INSET horizontally and the tile adds none, so tile
   // content spans the full divider width (the bottom divider sits flush with
   // its edges). Being the first element, the grid takes no top padding (the
-  // container's vertical inset is the menu's top gap); the bottom keeps the
-  // extra above the grid's bottom divider.
+  // scroll content's vertical inset is the menu's top gap); the bottom keeps
+  // the extra above the grid's bottom divider.
   tile: {
     alignItems: 'center',
     paddingBottom: MENU_CONTENT_INSET + MENU_ITEM_CONTENT_EXTRA_INSET,
