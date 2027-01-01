@@ -24,11 +24,10 @@ export const MENU_CONTENT_INSET = 24
 // past the icon edge on the left and past the text on the right.
 export const MENU_ITEM_CONTENT_EXTRA_INSET = 12
 
-// Entrance starts scaled down around the anchor; exit collapses back to it.
-// Fallback when anchor/menu width is unknown (ratio = anchorWidth/menuWidth).
+// Entrance starts as a circle with the trigger's diameter and morphs into the
+// measured menu box (size + corner radius); exit collapses back into it. The
+// scale is only the fallback when the anchor rect is unknown.
 export const MENU_ENTRANCE_START_SCALE = 0.2
-export const MENU_ENTRANCE_START_SCALE_MIN = 0.15
-export const MENU_ENTRANCE_START_SCALE_MAX = 0.9
 export const MENU_DIM_OPACITY = 0.25
 // Entrance choreography: the bubble appears AT the button as a semi-transparent
 // circle (instant 0.5, no fade from 0), snaps opaque within the first ~5% of the
@@ -62,7 +61,9 @@ export const MENU_ENTRANCE_CORNER_EASING = Easing.inOut(Easing.quad)
 export const MENU_ENTRANCE_CORNER_BIG_PX = 26
 export const MENU_ENTRANCE_CORNER_SMALL_PX = 10
 export const MENU_ENTRANCE_WOBBLE_SCALE = 0.04
-// Circle start radius cap: tall menus stop at a rounded square, not a pill.
+// Fallback circle-start radius cap (unknown anchor): tall menus stop at a
+// rounded square, not a pill. With a measured trigger the radius is exactly
+// half the trigger diameter, so the start reads as a perfect circle.
 export const MENU_ENTRANCE_CIRCLE_CAP = 60
 
 // Focus ring inset inside menu rows: the surface clips with overflow: hidden

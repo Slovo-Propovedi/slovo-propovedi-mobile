@@ -27,6 +27,7 @@ const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
  * @param props.panGesture - Vertical drag gesture; null on TV / long menus.
  * @param props.position - Computed menu top/right placement.
  * @param props.radiusStyle - Animated corner-radius style for the glass rim.
+ * @param props.shapeStyle - Animated size + corner shape of the painted surface.
  * @param props.testID - Test id of the menu container node.
  * @param props.viewport - Current viewport (drives the dynamic width cap).
  */
@@ -48,6 +49,7 @@ export const AnchoredDropdownContent = ({
   panGesture,
   position,
   radiusStyle,
+  shapeStyle,
   testID,
   viewport,
 }: AnchoredDropdownContentProps) => {
@@ -58,6 +60,7 @@ export const AnchoredDropdownContent = ({
       testID={testID}
       onLayout={onLayout}
       menuProps={menuProps}
+      shapeStyle={shapeStyle}
       radiusStyle={radiusStyle}
       isFocusReady={isFocusReady}
       panGesture={isTV ? null : panGesture}

@@ -258,14 +258,15 @@ jest.mock('react-native-qrcode-svg', () => {
 
 jest.mock('shared/ui/menu', () => {
   const { View: RNView } = jest.requireActual('react-native')
+  const actual = jest.requireActual('shared/ui/menu') as Record<string, unknown>
 
   return {
+    ...actual,
     AnchoredDropdown: (props: { children: ReactNode; visible: boolean }) => {
       mockDropdownProps(props)
 
       return props.visible ? <RNView testID={DROPDOWN_TEST_ID}>{props.children}</RNView> : null
     },
-    useMenuTriggerFade: () => ({}),
   }
 })
 
@@ -409,6 +410,12 @@ describe('<MiniPlayerWideRow>', () => {
     await renderRow()
 
     expect(screen.getByLabelText(MENU_LABEL)).not.toHaveStyle({ opacity: 0.6 })
+  })
+
+  test('floats the ⋯ trigger on a transparent backdrop (no white circle)', async () => {
+    await renderRow()
+
+    expect(screen.getByLabelText(MENU_LABEL)).toHaveStyle({ backgroundColor: 'transparent' })
   })
 
   test('opens the anchored portal with the anchored PlayerMenu on the ⋯ press', async () => {

@@ -493,18 +493,27 @@ describe('<PlayerMenuAnchor> press visual', () => {
   })
 })
 
-describe('<PlayerMenuAnchor> open-state circle', () => {
-  test('paints the circle only while the menu is open', async () => {
+describe('<PlayerMenuAnchor> trigger backdrop', () => {
+  test('keeps the trigger on a transparent backdrop in both states (no white circle)', async () => {
     mockMeasureInWindow(RECT)
     await renderWithProviders(<Harness />)
 
+    const trigger = screen.getByLabelText(MENU_BUTTON_LABEL)
     expect(paintedChips()).toHaveLength(0)
-
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText(MENU_BUTTON_LABEL))
+    expect(StyleSheet.flatten(trigger.props.style)).toMatchObject({
+      backgroundColor: 'transparent',
     })
 
-    expect(paintedChips()).toHaveLength(1)
+    await act(async () => {
+      fireEvent.press(trigger)
+    })
+
+    // The menu bubble is the only glass surface: the button never paints its
+    // own white circle while the menu opens, it dissolves under the bubble.
+    expect(paintedChips()).toHaveLength(0)
+    expect(StyleSheet.flatten(trigger.props.style)).toMatchObject({
+      backgroundColor: 'transparent',
+    })
   })
 })
 

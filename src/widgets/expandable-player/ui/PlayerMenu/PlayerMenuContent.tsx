@@ -18,7 +18,7 @@ import { MENU_GAP, styles } from './PlayerMenu.styles'
 
 /**
  * Painted menu surface for the player sheet. Owns the background + animated
- * corner radius (the droplet/jelly morph) so the shape is visible on the node
+ * shape (size + corner radius morph) so the shape is visible on the node
  * that actually draws the menu, not on a transparent wrapper. The glass rim
  * follows the same animated radius and rows inset their focus rings so the
  * rounded clip never cuts either. Width/height caps default to the window
@@ -34,6 +34,7 @@ import { MENU_GAP, styles } from './PlayerMenu.styles'
  * @param props.menuProps.ref - Ref callback wiring the arrow-focus container.
  * @param props.onLayout - Reports measured menu size.
  * @param props.radiusStyle - Animated corner-radius morph style.
+ * @param props.shapeStyle - Animated size + corner shape of the painted surface.
  * @returns The painted animated menu container.
  */
 export const PlayerMenuContent = ({
@@ -44,6 +45,7 @@ export const PlayerMenuContent = ({
   menuProps,
   onLayout,
   radiusStyle,
+  shapeStyle,
 }: {
   accessibilityRole?: 'menu'
   children: ReactNode
@@ -55,6 +57,7 @@ export const PlayerMenuContent = ({
   }
   onLayout?: (event: LayoutChangeEvent) => void
   radiusStyle?: StyleProp<AnimatedStyle<ViewStyle>>
+  shapeStyle?: StyleProp<AnimatedStyle<ViewStyle>>
 }) => {
   const { height, width } = useWindowDimensions()
 
@@ -69,7 +72,7 @@ export const PlayerMenuContent = ({
           maxHeight: maxHeight ?? getMenuEffectiveMaxHeight({ height }, MENU_GAP),
           maxWidth: maxWidth ?? getMenuMaxWidth({ height, width }),
         },
-        radiusStyle,
+        shapeStyle,
       ]}
     >
       <MenuGlassBody radiusStyle={radiusStyle} />

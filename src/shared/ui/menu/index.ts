@@ -14,6 +14,7 @@ export { MenuGlassBody } from './MenuGlassBody'
 export { MenuGroupDivider } from './MenuGroupDivider'
 export { MenuPrimaryGrid } from './MenuPrimaryGrid'
 export { MenuTouchGlow } from './MenuTouchGlow'
+export { MenuTrigger } from './MenuTrigger'
 export type { MenuItem } from './menuTypes'
 // MenuDropdownModel is a spare public type pending its first external consumer;
 // marked @public so knip keeps it until that import lands.

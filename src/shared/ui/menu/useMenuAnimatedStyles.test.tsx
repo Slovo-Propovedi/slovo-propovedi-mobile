@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue } from 'react-native-reanimated'
+import { type AnchorRect } from './anchorRect'
 import { MENU_MAX_WIDTH, MENU_TOUCH_GLOW_SIZE_RATIO } from './menuConstants'
 import { useMenuAnimatedStyles } from './useMenuAnimatedStyles'
 
@@ -10,16 +11,36 @@ type StyleWorklet = () => {
   borderRadius?: number
   borderTopLeftRadius?: number
   borderTopRightRadius?: number
+  height?: number
+  minWidth?: number
   opacity?: number
   transform?: Array<Record<string, number>>
+  width?: number
 }
+
+const ANCHOR: AnchorRect = { height: 36, width: 44, x: 300, y: 500 }
 
 const shared = (value: number) => ({ value }) as SharedValue<number>
 const worklets: StyleWorklet[] = []
 
+// Worklet registration order: radius, menu container, content, glow, backdrop dim, shape.
+const RADIUS_WORKLET = 0
+const MENU_WORKLET = 1
+const CONTENT_WORKLET = 2
+const GLOW_WORKLET = 3
+const SHAPE_WORKLET = 5
+
 const useStyles = (
-  scaleValue = 1,
-  opts?: { cornerS?: number; menuHeight?: number; menuWidth?: number; startScale?: number },
+  progressValue = 1,
+  opts?: {
+    anchorRect?: AnchorRect | null
+    cornerS?: number
+    menuHeight?: number
+    menuWidth?: number
+    pin?: 'bottom' | 'top'
+    pivotX?: number
+    pivotY?: number
+  },
 ) => {
   const drag = {
     contentY: shared(0),
@@ -36,16 +57,17 @@ const useStyles = (
   return {
     drag,
     ...useMenuAnimatedStyles({
+      anchorRect: opts?.anchorRect === undefined ? ANCHOR : opts.anchorRect,
       cornerS: shared(opts?.cornerS ?? 0),
       dimOpacity: shared(0),
       drag,
-      menuHeight: opts?.menuHeight ?? 200,
+      menuHeight: opts?.menuHeight ?? 100,
       menuWidth: opts?.menuWidth ?? 160,
       opacity: shared(1),
-      pivotX: shared(0),
-      pivotY: shared(0),
-      scale: shared(scaleValue),
-      startScale: shared(opts?.startScale ?? 0.2),
+      pin: opts?.pin ?? 'top',
+      pivotX: shared(opts?.pivotX ?? 0),
+      pivotY: shared(opts?.pivotY ?? 0),
+      progress: shared(progressValue),
     }),
   }
 }
@@ -70,8 +92,7 @@ describe('useMenuAnimatedStyles', () => {
 
     expect(contentAnimatedStyle).toBeDefined()
 
-    // Registration order: radius, menu container, content layer, touch glow, backdrop dim.
-    const contentWorklet = worklets[2]
+    const contentWorklet = worklets[CONTENT_WORKLET]
     expect(contentWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 0 }] })
 
     drag.contentY.value = 24
@@ -84,7 +105,7 @@ describe('useMenuAnimatedStyles', () => {
 
     expect(glowAnimatedStyle).toBeDefined()
 
-    const glowWorklet = worklets[3]
+    const glowWorklet = worklets[GLOW_WORKLET]
     expect(glowWorklet()).toMatchObject({ opacity: 0 })
 
     // Glow diameter is menu width × 2.2, so the touch point sits at its centre.
@@ -104,7 +125,7 @@ describe('useMenuAnimatedStyles', () => {
     const { result } = await renderHook(() => useStyles(1, { menuWidth: 0 }))
     const { drag } = result.current
 
-    const glowWorklet = worklets[3]
+    const glowWorklet = worklets[GLOW_WORKLET]
     const half = (MENU_MAX_WIDTH * MENU_TOUCH_GLOW_SIZE_RATIO) / 2
     drag.glowX.value = 100
     drag.glowY.value = 50
@@ -115,13 +136,10 @@ describe('useMenuAnimatedStyles', () => {
     })
   })
 
-  test('keeps corners perfectly round at rest (scale 1) with no wobble', async () => {
+  test('keeps corners perfectly round at rest (progress 1) with no wobble', async () => {
     await renderHook(() => useStyles(1))
-    // Registration order: radius, menu container, content layer, touch glow, backdrop dim.
-    const radiusWorklet = worklets[0]
-    const menuWorklet = worklets[1]
-    const style = menuWorklet()
-    const radius = radiusWorklet()
+    const radius = worklets[RADIUS_WORKLET]()
+    const style = worklets[MENU_WORKLET]()
 
     expect(radius.borderRadius).toBeUndefined()
     expect(radius.borderTopLeftRadius).toBe(28)
@@ -137,29 +155,69 @@ describe('useMenuAnimatedStyles', () => {
     ])
   })
 
-  test('starts as a circle (button state) at the corner morph start (cornerS 1)', async () => {
-    // cornerS=1 => circle radius = menuHeight/2 (capped at 60)
-    await renderHook(() => useStyles(0.2, { cornerS: 1, menuHeight: 200, startScale: 0.2 }))
-    const radiusWorklet = worklets[0]
-    const menuWorklet = worklets[1]
-    const style = menuWorklet()
-    const radius = radiusWorklet()
+  test('starts as a perfect circle with the button diameter (progress 0, corner start)', async () => {
+    // anchor 44x36 → button diameter 36, start radius 36/2 = 18.
+    await renderHook(() => useStyles(0, { cornerS: 1 }))
+    const radius = worklets[RADIUS_WORKLET]()
+    const shape = worklets[SHAPE_WORKLET]()
+    const style = worklets[MENU_WORKLET]()
 
-    expect(radius.borderTopLeftRadius).toBeCloseTo(60)
-    expect(radius.borderTopRightRadius).toBeCloseTo(60)
-    expect(radius.borderBottomRightRadius).toBeCloseTo(60)
-    expect(radius.borderBottomLeftRadius).toBeCloseTo(60)
+    expect(shape.width).toBe(36)
+    expect(shape.height).toBe(36)
+    expect(shape.minWidth).toBe(36)
+    expect(radius.borderTopLeftRadius).toBeCloseTo(18)
+    expect(radius.borderBottomRightRadius).toBeCloseTo(18)
     // wobble at s=1 is sin(2π)=0
     expect(style.transform?.[3]).toEqual({ scaleX: 1 })
     expect(style.transform?.[4]).toEqual({ scaleY: 1 })
   })
 
-  test('morphs corners on its own driver even after the scale has landed', async () => {
-    // scale at rest (1) but corner driver mid-flight (0.5): corners still morph.
-    await renderHook(() => useStyles(1, { cornerS: 0.5, menuHeight: 200, startScale: 0.2 }))
-    const radiusWorklet = worklets[0]
-    const radius = radiusWorklet()
-    const base = 28 + (60 - 28) * 0.5
+  test('grows the surface size per axis from the button diameter to the measured menu box', async () => {
+    await renderHook(() => useStyles(0.5, { cornerS: 0 }))
+    const shape = worklets[SHAPE_WORKLET]()
+
+    expect(shape.width).toBeCloseTo(36 + (160 - 36) * 0.5)
+    expect(shape.height).toBeCloseTo(36 + (100 - 36) * 0.5)
+  })
+
+  test('hands the final frame back to natural layout (no size override at rest)', async () => {
+    // Last animated frame (progress just under 1) equals the measured menu size.
+    await renderHook(() => useStyles(0.999999, { cornerS: 0 }))
+    const lastFrame = worklets[SHAPE_WORKLET]()
+    expect(lastFrame.width).toBeCloseTo(160)
+    expect(lastFrame.height).toBeCloseTo(100)
+
+    // Settled: no width/height/minWidth keys so the natural layout takes over.
+    worklets.length = 0
+    await renderHook(() => useStyles(1, { cornerS: 0 }))
+    const rest = worklets[SHAPE_WORKLET]()
+    expect(rest.width).toBeUndefined()
+    expect(rest.height).toBeUndefined()
+    expect(rest.minWidth).toBeUndefined()
+    expect(rest.borderTopLeftRadius).toBe(28)
+  })
+
+  test('centres the button circle on the anchor (translate interpolates to the menu center)', async () => {
+    await renderHook(() => useStyles(0, { cornerS: 1, pivotX: 34, pivotY: 72 }))
+    const style = worklets[MENU_WORKLET]()
+
+    expect(style.transform?.[0]).toEqual({ translateX: -28 })
+    expect(style.transform?.[1]).toEqual({ translateY: 104 })
+  })
+
+  test('mirrors the vertical translate for a bottom-pinned sheet menu', async () => {
+    await renderHook(() => useStyles(0, { cornerS: 1, pin: 'bottom', pivotX: 58, pivotY: 68 }))
+    const style = worklets[MENU_WORKLET]()
+
+    expect(style.transform?.[0]).toEqual({ translateX: -4 })
+    expect(style.transform?.[1]).toEqual({ translateY: 36 })
+  })
+
+  test('morphs corners on its own driver even after the size has landed', async () => {
+    // progress at rest (1) but corner driver mid-flight (0.5): corners still morph.
+    await renderHook(() => useStyles(1, { cornerS: 0.5 }))
+    const radius = worklets[RADIUS_WORKLET]()
+    const base = 28 + (18 - 28) * 0.5
     const bulge = Math.sin(0.5 * Math.PI)
 
     expect(radius.borderTopLeftRadius).toBeCloseTo(base + 26 * bulge)
@@ -168,9 +226,9 @@ describe('useMenuAnimatedStyles', () => {
     expect(radius.borderBottomLeftRadius).toBeCloseTo(base + 10 * bulge)
   })
 
-  test('keeps corners at rest despite the scale still being at the entrance start', async () => {
-    await renderHook(() => useStyles(0.2, { cornerS: 0, menuHeight: 200, startScale: 0.2 }))
-    const radius = worklets[0]()
+  test('keeps corners at rest despite the size still being at the button start', async () => {
+    await renderHook(() => useStyles(0, { cornerS: 0 }))
+    const radius = worklets[RADIUS_WORKLET]()
 
     expect(radius.borderTopLeftRadius).toBeCloseTo(28)
     expect(radius.borderTopRightRadius).toBeCloseTo(28)
@@ -179,14 +237,12 @@ describe('useMenuAnimatedStyles', () => {
   })
 
   test('applies gooey alternating corner bulge and wobble mid-morph', async () => {
-    await renderHook(() => useStyles(1, { cornerS: 0.25, menuHeight: 200 }))
-    const radiusWorklet = worklets[0]
-    const menuWorklet = worklets[1]
-    const style = menuWorklet()
-    const radius = radiusWorklet()
+    await renderHook(() => useStyles(1, { cornerS: 0.25 }))
+    const radius = worklets[RADIUS_WORKLET]()
+    const style = worklets[MENU_WORKLET]()
     const s = 0.25
     const wobble = Math.sin(s * Math.PI * 2)
-    const base = 28 + (60 - 28) * s
+    const base = 28 + (18 - 28) * s
     const bulge = Math.sin(s * Math.PI)
 
     expect(radius.borderTopLeftRadius).toBeCloseTo(base + 26 * bulge)
@@ -197,16 +253,27 @@ describe('useMenuAnimatedStyles', () => {
     expect((style.transform?.[4] as { scaleY: number }).scaleY).toBeCloseTo(1 - 0.04 * wobble)
   })
 
+  test('falls back to the uniform scale morph when the anchor is unknown', async () => {
+    await renderHook(() => useStyles(0, { anchorRect: null, cornerS: 1, menuHeight: 200 }))
+    const shape = worklets[SHAPE_WORKLET]()
+    const style = worklets[MENU_WORKLET]()
+    const radius = worklets[RADIUS_WORKLET]()
+
+    // No size override without a button rect; the fallback circle radius keeps the cap.
+    expect(shape.width).toBeUndefined()
+    expect(shape.height).toBeUndefined()
+    expect(radius.borderTopLeftRadius).toBeCloseTo(60)
+    expect(style.transform?.[2]).toEqual({ scale: 0.2 })
+  })
+
   test('crossfades content in late in the unfold (one-surface morph)', async () => {
-    // start (s=1, button state) -> content hidden
-    await renderHook(() => useStyles(0.2, { menuHeight: 200, startScale: 0.2 }))
-    const contentStart = worklets[2]()
-    expect(contentStart.opacity).toBe(0)
+    // start (button state) -> content hidden
+    await renderHook(() => useStyles(0))
+    expect(worklets[CONTENT_WORKLET]().opacity).toBe(0)
 
     worklets.length = 0
-    // settled (s=0) -> content fully visible
-    await renderHook(() => useStyles(1, { menuHeight: 200, startScale: 0.2 }))
-    const contentEnd = worklets[2]()
-    expect(contentEnd.opacity).toBe(1)
+    // settled -> content fully visible
+    await renderHook(() => useStyles(1))
+    expect(worklets[CONTENT_WORKLET]().opacity).toBe(1)
   })
 })

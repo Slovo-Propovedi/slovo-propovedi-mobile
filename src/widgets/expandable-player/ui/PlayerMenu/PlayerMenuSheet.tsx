@@ -4,7 +4,6 @@ import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import {
   type AnchorRect,
-  computeMenuPosition,
   getMenuEffectiveMaxHeight,
   getMenuMaxWidth,
   getMenuTouchGlowSize,
@@ -45,15 +44,22 @@ export const PlayerMenuSheet = ({
     ? { ...anchorRect, x: anchorRect.x + dx, y: anchorRect.y + dy }
     : null
   const viewport = { dx, dy, height: viewportHeight, width: viewportWidth }
+  // The sheet menu sits above the anchor container: its right edge is the
+  // anchor right edge and its bottom edge is the anchor top (pinned bottom).
   const position = adjustedAnchor
-    ? computeMenuPosition(adjustedAnchor, menuSize, viewport, MENU_GAP, 'above')
+    ? {
+        right: viewportWidth - adjustedAnchor.x - adjustedAnchor.width,
+        top: adjustedAnchor.y - menuSize.height,
+      }
     : null
   const {
     backdropDimStyle,
     contentAnimatedStyle,
     glowAnimatedStyle,
+    isMorphing,
     menuAnimatedStyle,
     menuRadiusStyle,
+    menuShapeStyle,
     panGesture,
     pulseMenuJelly,
     startClose,
@@ -63,6 +69,7 @@ export const PlayerMenuSheet = ({
     gap: MENU_GAP,
     menuHeight: menuSize.height,
     menuWidth: menuSize.width,
+    pin: 'bottom',
     position,
     viewportHeight,
     viewportWidth,
@@ -79,6 +86,8 @@ export const PlayerMenuSheet = ({
 
   const handleLayout = (event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout
+    // Freeze the measured target while the shape morph drives the surface size.
+    if (menuSize.height > 0 && isMorphing()) return
     if (height !== menuSize.height || width !== menuSize.width) setMenuSize({ height, width })
   }
 
@@ -103,6 +112,7 @@ export const PlayerMenuSheet = ({
           <PlayerMenuContent
             menuProps={menuProps}
             onLayout={handleLayout}
+            shapeStyle={menuShapeStyle}
             radiusStyle={menuRadiusStyle}
             maxWidth={getMenuMaxWidth(viewport)}
             maxHeight={getMenuEffectiveMaxHeight(viewport, MENU_GAP)}

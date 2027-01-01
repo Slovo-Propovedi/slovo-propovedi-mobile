@@ -38,9 +38,8 @@ export const AnchoredDropdown = ({
     width: windowWidth,
   })
 
-  // Adjust state during render (React-documented pattern): when the parent
-  // re-measures the button (menu re-opened at a new position), adopt the fresh
-  // rect immediately instead of syncing it in an effect.
+  // Adjust state during render (React-documented pattern): a re-measured
+  // anchor (menu re-opened elsewhere) is adopted without an effect pass.
   if (anchor !== prevAnchor) {
     setPrevAnchor(anchor)
     setAnchorRect(anchor)
@@ -56,8 +55,10 @@ export const AnchoredDropdown = ({
     backdropDimStyle,
     contentAnimatedStyle,
     glowAnimatedStyle,
+    isMorphing,
     menuAnimatedStyle,
     menuRadiusStyle,
+    menuShapeStyle,
     panGesture,
     pulseMenuJelly,
     startClose,
@@ -82,10 +83,8 @@ export const AnchoredDropdown = ({
 
   useEscapeKey({ enabled: Platform.OS === 'web' && isOpen, onEscape: requestClose })
 
-  // The parent measures the trigger button once at open; on window resize the
-  // button may move, so re-measure it while the menu is open to keep the menu
-  // anchored to the button. The clamps in computeMenuPosition still guarantee
-  // the menu never leaves the viewport.
+  // On window resize the button may move: re-measure it while the menu is open
+  // to keep the menu anchored (position clamps keep it in the viewport).
   useEffect(() => {
     if (!visible || !anchorRef?.current) return
     measureAnchorRect(anchorRef, setAnchorRect)
@@ -95,8 +94,10 @@ export const AnchoredDropdown = ({
 
   const handleLayout = (event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout
-    if (height !== menuSize.height || width !== menuSize.width) setMenuSize({ height, width })
     markMenuLaidOut(height)
+    // Freeze the measured target while the morph drives the surface size.
+    if (menuSize.height > 0 && isMorphing()) return
+    if (height !== menuSize.height || width !== menuSize.width) setMenuSize({ height, width })
   }
 
   const glow = { size: getMenuTouchGlowSize(menuSize.width), style: glowAnimatedStyle }
@@ -115,6 +116,7 @@ export const AnchoredDropdown = ({
       onLayout={handleLayout}
       panGesture={panGesture}
       isFocusReady={isFocusReady}
+      shapeStyle={menuShapeStyle}
       radiusStyle={menuRadiusStyle}
       isMeasured={menuSize.height > 0}
       animatedStyle={menuAnimatedStyle}

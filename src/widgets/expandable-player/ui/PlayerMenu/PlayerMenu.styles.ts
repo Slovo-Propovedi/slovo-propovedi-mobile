@@ -70,8 +70,9 @@ export const styles = StyleSheet.create({
   menuWrapper: {
     alignSelf: 'flex-end',
     bottom: '100%',
-    minWidth: 180,
-    // Clip content while the surface scales. 'hidden' (not 'scroll') — on web
+    // Follows the painted surface (its own minWidth 180) so the shape morph
+    // keeps the wrapper box equal to the animated surface box.
+    // Clip content while the surface morphs. 'hidden' (not 'scroll') — on web
     // 'scroll' forces permanent empty scrollbars on both axes.
     overflow: 'hidden',
     position: 'absolute',

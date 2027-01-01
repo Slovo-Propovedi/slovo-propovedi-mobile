@@ -1,17 +1,13 @@
 import { Entypo } from '@expo/vector-icons'
 import { useCallback, useRef, useState } from 'react'
 import { View, type ViewInstance } from 'react-native'
-import Animated from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { useFavoriteSermon } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { SermonShareModal } from 'shared/ui'
-import { IconButton } from 'shared/ui/icon-button'
-import { type AnchorRect, measureAnchorRect, useMenuTriggerFade } from 'shared/ui/menu'
-import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
+import { type AnchorRect, measureAnchorRect, MenuTrigger } from 'shared/ui/menu'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenu } from '../PlayerMenu/PlayerMenu'
 import { PlayingSermonContextMenu } from './PlayingSermonContextMenu'
@@ -54,8 +50,6 @@ export const PlayerMenuAnchor = ({
   const [isShareVisible, setShareVisible] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<AnchorRect | null>(null)
   const menuButtonRef = useRef<ViewInstance>(null)
-  const { ref: focusRef, ...focusProps } = dpadFocus ?? {}
-  const setMenuButtonRef = useMergedRef(menuButtonRef, focusRef ?? menuButtonRef)
   const measureMenuButton = useCallback(
     (onMeasured: (rect: AnchorRect) => void) => measureAnchorRect(menuButtonRef, onMeasured),
     [],
@@ -67,26 +61,18 @@ export const PlayerMenuAnchor = ({
     setShowMenu(true)
   }
 
-  const fadeStyle = useMenuTriggerFade(showMenu)
-
   return (
     <View style={styles.menuContainer}>
       <OnboardingTarget id={onboardingTargetId}>
-        <Animated.View style={fadeStyle}>
-          <IconButton
-            ref={setMenuButtonRef}
-            {...focusProps}
-            disablePressVisual
-            onPress={handleOpenMenu}
-            style={styles.menuButton}
-            accessibilityLabel={MENU_LABEL}
-            Icon={
-              <PlayerControlChip visible={showMenu}>
-                <Entypo style={styles.menuIcon} name='dots-three-horizontal' />
-              </PlayerControlChip>
-            }
-          />
-        </Animated.View>
+        <MenuTrigger
+          isOpen={showMenu}
+          dpadFocus={dpadFocus}
+          onPress={handleOpenMenu}
+          buttonRef={menuButtonRef}
+          style={styles.menuButton}
+          accessibilityLabel={MENU_LABEL}
+          Icon={<Entypo style={styles.menuIcon} name='dots-three-horizontal' />}
+        />
       </OnboardingTarget>
       <PlayerMenu
         visible={showMenu}

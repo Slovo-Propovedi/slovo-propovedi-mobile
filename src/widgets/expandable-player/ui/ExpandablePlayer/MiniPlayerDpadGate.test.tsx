@@ -181,8 +181,8 @@ jest.mock('../FullscreenContent/usePlaylistRemoval', () => ({
 jest.mock('../PlayerMenu/PlayerMenu', () => ({ PlayerMenu: () => null }))
 
 jest.mock('shared/ui/menu', () => ({
+  ...jest.requireActual('shared/ui/menu'),
   AnchoredDropdown: () => null,
-  useMenuTriggerFade: () => ({}),
 }))
 
 const AUDIO = {

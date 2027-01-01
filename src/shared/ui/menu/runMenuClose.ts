@@ -10,34 +10,35 @@ import {
 import { type MenuDragValues } from './useMenuDragValues'
 
 /**
- * Exit animation of one menu surface: collapses scale toward the anchor while
- * the backdrop dim fades out. Opacity holds 1 for the bulk of the shrink and
- * only the last stretch turns the bubble semi-transparent (mirror of the open
- * blink). Only the withTiming completion of the opacity fade reports `done`
- * — the delay + fade spans the whole collapse, so unmount still lands at the
- * end — and only when the animation was not interrupted (`finished=false`
- * leaves the caller's close phase intact).
+ * Exit animation of one menu surface: collapses the size-driven shape back
+ * into the trigger-sized circle (progress 1 -> 0) while the backdrop dim fades
+ * out. Opacity holds 1 for the bulk of the shrink and only the last stretch
+ * turns the bubble semi-transparent (mirror of the open blink). Only the
+ * withTiming completion of the opacity fade reports `done` — the delay + fade
+ * spans the whole collapse, so unmount still lands at the end — and only when
+ * the animation was not interrupted (`finished=false` leaves the caller's
+ * close phase intact).
  * @param values - Shared values owned by the menu surface.
+ * @param values.cornerS - Corner morph circle-ness (driven back to the circle start).
  * @param values.dimOpacity - Backdrop dim opacity.
  * @param values.drag - Drag shared values, reset on completion.
  * @param values.opacity - Menu container opacity.
- * @param values.scale - Menu entrance scale.
- * @param values.startScale - Entrance start scale to collapse back to.
+ * @param values.progress - Shape morph progress (1 = menu, 0 = button circle).
  * @param done - Called once the collapse has actually finished.
  */
 export const runMenuClose = (
   {
+    cornerS,
     dimOpacity,
     drag,
     opacity,
-    scale,
-    startScale,
+    progress,
   }: {
+    cornerS: SharedValue<number>
     dimOpacity: SharedValue<number>
     drag: MenuDragValues
     opacity: SharedValue<number>
-    scale: SharedValue<number>
-    startScale: SharedValue<number>
+    progress: SharedValue<number>
   },
   done: () => void,
 ) => {
@@ -45,7 +46,9 @@ export const runMenuClose = (
   const holdMs = Math.round(MENU_CLOSE_MS * MENU_CLOSE_OPACITY_HOLD_RATIO)
   const fadeMs = MENU_CLOSE_MS - holdMs
 
-  scale.value = withTiming(startScale.value, collapse)
+  progress.value = withTiming(0, collapse)
+  // Radius collapses back to the button circle alongside the size.
+  cornerS.value = withTiming(1, collapse)
   dimOpacity.value = withTiming(0, { duration: MENU_DIM_FADE_MS })
   opacity.value = withDelay(
     holdMs,

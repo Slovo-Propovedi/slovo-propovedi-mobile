@@ -5,7 +5,7 @@ import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { type AnchorRect } from './anchorRect'
 import { canMenuJelly } from './canMenuJelly'
 import { type MenuPosition } from './computeMenuPosition'
-import { MENU_DIM_OPACITY, MENU_ENTRANCE_START_SCALE } from './menuConstants'
+import { MENU_DIM_OPACITY } from './menuConstants'
 import { useMenuAnimatedStyles } from './useMenuAnimatedStyles'
 import { useMenuDragValues } from './useMenuDragValues'
 import { useMenuEntrance } from './useMenuEntrance'
@@ -14,13 +14,15 @@ import { useMenuPanGesture } from './useMenuPanGesture'
 import { useMenuPivot } from './useMenuPivot'
 
 /**
- * Reanimated model of one dropdown menu surface: entrance (button->bubble morph),
- * exit collapse, and pinned rubber-band drag. TV skips animations.
+ * Reanimated model of one dropdown menu surface: entrance (button circle ->
+ * menu box shape morph), exit collapse, and pinned rubber-band drag. TV skips
+ * animations.
  * @param params - Anchor/placement/viewport/open phase.
  * @param params.anchorRect - Trigger anchor rect in window coordinates.
  * @param params.gap - Gap between anchor and menu (kept for API symmetry).
  * @param params.menuHeight - Measured menu height in px.
  * @param params.menuWidth - Measured menu width in px.
+ * @param params.pin - Vertically pinned box edge (`top` dropdowns, `bottom` sheet).
  * @param params.position - Computed menu placement (right/top).
  * @param params.viewportHeight - Window height in px.
  * @param params.viewportWidth - Window width in px.
@@ -32,6 +34,7 @@ export const useMenuAnimations = ({
   gap,
   menuHeight,
   menuWidth,
+  pin = 'top',
   position,
   viewportHeight,
   viewportWidth,
@@ -41,16 +44,17 @@ export const useMenuAnimations = ({
   gap: number
   menuHeight: number
   menuWidth: number
+  pin?: 'bottom' | 'top'
   position: MenuPosition | null
   viewportHeight: number
   viewportWidth: number
   visible: boolean
 }) => {
   const isTV = isTVPlatform()
-  const startScale = useSharedValue(MENU_ENTRANCE_START_SCALE)
-  const scale = useSharedValue(isTV ? 1 : MENU_ENTRANCE_START_SCALE)
+  // Shape morph progress: 0 = trigger-sized circle, 1 = measured menu box.
+  const progress = useSharedValue(isTV ? 1 : 0)
   // Circle-ness of the corner morph (1 = button circle, 0 = rest). Own driver,
-  // slower than `scale`, so the gooey wobble outlives the scale landing.
+  // slower than `progress`, so the gooey wobble outlives the size landing.
   const cornerS = useSharedValue(isTV ? 0 : 1)
   const opacity = useSharedValue(isTV ? 1 : 0)
   const dimOpacity = useSharedValue(isTV ? MENU_DIM_OPACITY : 0)
@@ -64,7 +68,6 @@ export const useMenuAnimations = ({
     viewportWidth,
   })
   const { startClose } = useMenuEntrance({
-    anchorRect,
     cornerS,
     dimOpacity,
     drag,
@@ -72,8 +75,7 @@ export const useMenuAnimations = ({
     menuHeight,
     menuWidth,
     opacity,
-    scale,
-    startScale,
+    progress,
     visible,
   })
   const {
@@ -82,17 +84,19 @@ export const useMenuAnimations = ({
     glowAnimatedStyle,
     menuAnimatedStyle,
     menuRadiusStyle,
+    menuShapeStyle,
   } = useMenuAnimatedStyles({
+    anchorRect,
     cornerS,
     dimOpacity,
     drag,
     menuHeight,
     menuWidth,
     opacity,
+    pin,
     pivotX,
     pivotY,
-    scale,
-    startScale,
+    progress,
   })
   const panGesture = useMenuPanGesture({ drag, gap, isTV, menuHeight, viewportHeight })
   const canJelly = canMenuJelly({ gap, menuHeight, viewportHeight })
@@ -108,8 +112,10 @@ export const useMenuAnimations = ({
     backdropDimStyle,
     contentAnimatedStyle,
     glowAnimatedStyle,
+    isMorphing: () => progress.value < 1,
     menuAnimatedStyle,
     menuRadiusStyle,
+    menuShapeStyle,
     panGesture,
     pulseMenuJelly,
     startClose,

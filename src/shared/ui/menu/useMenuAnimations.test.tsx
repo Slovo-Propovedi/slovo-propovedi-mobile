@@ -201,21 +201,39 @@ describe('useMenuAnimations', () => {
     })
   })
 
-  test('derives the start scale from anchor width / menu width (button morph origin)', async () => {
-    // anchor width 44, menu width 160 => 0.275 (ratio-based start for one-surface morph)
+  test('drives the shape progress from the button state to the full menu', async () => {
+    const sharedValues = trackSharedValues()
     await renderMenuAnimations({
       anchorRect: { height: 36, width: 44, x: 300, y: 500 },
       menuHeight: 100,
       menuWidth: 160,
     })
 
-    // entrance scales TO 1 (no spring) — ratio start is applied internally
-    const values = mockedWithTiming.mock.calls.map(call => call[0])
-    expect(values).toContain(1)
+    // The morph progress is reset to 0 (button circle) and timings to 1 (menu box).
+    const progress = sharedValues.find(shared => shared.writes.join(',') === '0,0,1')
+    expect(progress).toBeDefined()
     expect(mockedWithSpring).not.toHaveBeenCalled()
   })
 
-  test('holds opacity through the shrink, then fades the bubble to 0.4 in the last 15%', async () => {
+  test('reports the morph active while the shape animation is in flight, settled at the menu', async () => {
+    const { rerender, result } = await renderMenuAnimations({ menuHeight: 0, menuWidth: 0 })
+    expect(result.current.isMorphing()).toBe(true)
+
+    // Settled entrance: the timing lands on the full menu (progress 1).
+    await rerender({ menuHeight: 100, menuWidth: 160 })
+    expect(result.current.isMorphing()).toBe(false)
+  })
+
+  test('keeps the morph active while an in-flight entrance has not landed', async () => {
+    const { rerender, result } = await renderMenuAnimations({ menuHeight: 0, menuWidth: 0 })
+    // An in-flight timing leaves the progress at its start (0): morph is active.
+    mockedWithTiming.mockImplementation(() => 0)
+
+    await rerender({ menuHeight: 100, menuWidth: 160 })
+    expect(result.current.isMorphing()).toBe(true)
+  })
+
+  test('mirrors the close: collapses progress back to the button circle state', async () => {
     const withDelaySpy = jest.spyOn(Reanimated, 'withDelay')
     const { result } = await renderMenuAnimations()
     mockedWithTiming.mockClear()
@@ -225,9 +243,25 @@ describe('useMenuAnimations', () => {
       result.current.startClose(jest.fn())
     })
 
-    expect(mockedWithTiming).toHaveBeenCalledWith(0.275, expect.objectContaining({ duration: 220 }))
+    expect(mockedWithTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: 220 }))
+    // Corners collapse back to the button circle alongside the size.
+    expect(mockedWithTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 220 }))
+    expect(mockedWithTiming).not.toHaveBeenCalledWith(0.275, expect.anything())
     expect(withDelaySpy).toHaveBeenCalledWith(187, 0.4)
     expect(mockedWithTiming).toHaveBeenCalledWith(0.4, { duration: 33 }, expect.any(Function))
+  })
+
+  test('reports the morph active while the close collapse is in flight', async () => {
+    const { result } = await renderMenuAnimations()
+    expect(result.current.isMorphing()).toBe(false)
+    // In-flight close: the collapse timing never lands (progress stays above 0).
+    mockedWithTiming.mockImplementation(() => 0.5)
+
+    await act(async () => {
+      result.current.startClose(jest.fn())
+    })
+
+    expect(result.current.isMorphing()).toBe(true)
   })
 
   test('closing waits for the timing callback before reporting done', async () => {

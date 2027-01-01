@@ -34,6 +34,7 @@ const CONTENT_TEST_ID = 'anchored-dropdown-content'
  * @param props.onLayout - Reports the measured menu size (first onLayout node).
  * @param props.panGesture - Drag gesture, null when drag is not attached.
  * @param props.radiusStyle - Animated corner-radius style for the glass rim.
+ * @param props.shapeStyle - Animated size + corner shape of the painted surface.
  * @param props.surfaceStyle - Static style (consumer menuStyle + placement).
  * @param props.testID - Test id of the container node.
  */
@@ -48,6 +49,7 @@ export const AnchoredMenuSurface = ({
   onLayout,
   panGesture,
   radiusStyle,
+  shapeStyle,
   surfaceStyle,
   testID,
 }: {
@@ -61,6 +63,7 @@ export const AnchoredMenuSurface = ({
   onLayout: (event: LayoutChangeEvent) => void
   panGesture: GestureType | null
   radiusStyle: StyleProp<AnimatedStyle<ViewStyle>>
+  shapeStyle: StyleProp<AnimatedStyle<ViewStyle>>
   surfaceStyle: StyleProp<ViewStyle>
   testID?: string
 }) => {
@@ -69,7 +72,7 @@ export const AnchoredMenuSurface = ({
       testID={testID}
       {...menuProps}
       onLayout={onLayout}
-      style={[surfaceStyle, animatedStyle]}
+      style={[surfaceStyle, shapeStyle, animatedStyle]}
       accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
     >
       <MenuGlassBody radiusStyle={radiusStyle} />

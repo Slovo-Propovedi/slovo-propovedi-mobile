@@ -1,43 +1,95 @@
+import { type AnchorRect } from './anchorRect'
+
 /**
- * Translation that keeps the anchor point visually fixed while the menu scales
- * around its own center: scaling away from the anchor costs
- * `(1 - scale) * (anchorCenter - menuCenter)`. Uses translate instead of
- * `transformOrigin` so native and web compose the same transform and the math
- * stays unit-testable.
- * @param params - Scale factor and window-space centers of anchor and menu.
- * @param params.anchorCenterX - Anchor center X in window coordinates.
- * @param params.anchorCenterY - Anchor center Y in window coordinates.
- * @param params.menuCenterX - Unscaled menu center X in window coordinates.
- * @param params.menuCenterY - Unscaled menu center Y in window coordinates.
- * @param params.scale - Current entrance scale in [0, 1].
- * @returns Translate values for the entrance transform.
+ * Button-state circle diameter: the circle fitted into the measured trigger
+ * box (its shorter side). Zero when the anchor is unknown, which switches the
+ * entrance to the uniform scale fallback.
+ * @param anchorRect - Trigger anchor rect in window coordinates, or null.
+ * @returns Diameter in px, or 0 when unknown.
  */
-export const computeEntranceTransform = ({
-  anchorCenterX,
-  anchorCenterY,
-  menuCenterX,
-  menuCenterY,
-  scale,
+export const computeMenuStartDiameter = (anchorRect: AnchorRect | null): number => {
+  if (!anchorRect || anchorRect.width <= 0 || anchorRect.height <= 0) return 0
+
+  return Math.min(anchorRect.width, anchorRect.height)
+}
+
+/**
+ * Size-driven shape morph of the menu surface: at progress 0 the surface is a
+ * perfect circle with the button diameter, at progress 1 it is the measured
+ * menu box (both axes interpolate independently, so aspect never distorts the
+ * circle start).
+ * @param params - Diameter, measured menu box and morph progress.
+ * @param params.diameter - Button-state circle diameter in px.
+ * @param params.menuHeight - Measured menu height in px.
+ * @param params.menuWidth - Measured menu width in px.
+ * @param params.progress - Morph progress in [0, 1] (0 = button, 1 = menu).
+ * @returns Interpolated surface width and height in px.
+ */
+export const computeMenuShapeSize = ({
+  diameter,
+  menuHeight,
+  menuWidth,
+  progress,
 }: {
-  anchorCenterX: number
-  anchorCenterY: number
-  menuCenterX: number
-  menuCenterY: number
-  scale: number
-}): { translateX: number; translateY: number } => {
+  diameter: number
+  menuHeight: number
+  menuWidth: number
+  progress: number
+}): { height: number; width: number } => {
   'worklet'
-  // `|| 0` normalizes -0 (produced at scale 1 against a negative delta).
   return {
-    translateX: (1 - scale) * (anchorCenterX - menuCenterX) || 0,
-    translateY: (1 - scale) * (anchorCenterY - menuCenterY) || 0,
+    height: diameter + (menuHeight - diameter) * progress,
+    width: diameter + (menuWidth - diameter) * progress,
   }
 }
 
 /**
- * Anchor-to-menu-center delta in window coordinates: the full pivot offset the
- * entrance translate is derived from (`translate = (1 - scale) * delta`).
- * The menu is placed by its `right`/`top`; its left edge is
- * `viewportWidth - right - menuWidth`.
+ * Translate that keeps the shrinking/growing circle centred on the trigger
+ * while the surface's own width/height morphs toward the measured menu box.
+ * The box keeps its right edge fixed; vertically it is pinned by its top
+ * (`pin: 'top'`, anchored dropdowns) or its bottom (`pin: 'bottom'`, the
+ * fullscreen player sheet). At progress 0 the circle center lands exactly on
+ * the anchor center; at progress 1 the translate is zero (resting placement).
+ * @param params - Button rect, menu box, pin side, pivot delta and progress.
+ * @param params.diameter - Button-state circle diameter in px.
+ * @param params.menuHeight - Measured menu height in px.
+ * @param params.menuWidth - Measured menu width in px.
+ * @param params.pin - Vertically pinned box edge (`top` or `bottom`).
+ * @param params.pivotX - Anchor center X minus resting menu center X.
+ * @param params.pivotY - Anchor center Y minus resting menu center Y.
+ * @param params.progress - Morph progress in [0, 1] (0 = button, 1 = menu).
+ * @returns Translate values for the entrance transform.
+ */
+export const computeEntranceTransform = ({
+  diameter,
+  menuHeight,
+  menuWidth,
+  pin = 'top',
+  pivotX,
+  pivotY,
+  progress,
+}: {
+  diameter: number
+  menuHeight: number
+  menuWidth: number
+  pin?: 'bottom' | 'top'
+  pivotX: number
+  pivotY: number
+  progress: number
+}): { translateX: number; translateY: number } => {
+  'worklet'
+  const remaining = 1 - progress
+  const verticalSign = pin === 'top' ? 1 : -1
+  // `|| 0` normalizes -0 (produced at progress 1 against a negative delta).
+  return {
+    translateX: remaining * (pivotX - (menuWidth - diameter) / 2) || 0,
+    translateY: remaining * (pivotY + (verticalSign * (menuHeight - diameter)) / 2) || 0,
+  }
+}
+
+/**
+ * Anchor-to-menu-center delta in window coordinates. The menu is placed by its
+ * `right`/`top`; its left edge is `viewportWidth - right - menuWidth`.
  * @param params - Anchor rect, menu size/placement and window width.
  * @param params.anchorRect - Anchor rect in window coordinates.
  * @param params.anchorRect.height - Anchor height in px.
@@ -66,31 +118,9 @@ export const computeMenuPivot = ({
   viewportWidth: number
 }): { translateX: number; translateY: number } => {
   'worklet'
-  return computeEntranceTransform({
-    anchorCenterX: anchorRect.x + anchorRect.width / 2,
-    anchorCenterY: anchorRect.y + anchorRect.height / 2,
-    menuCenterX: viewportWidth - position.right - menuWidth / 2,
-    menuCenterY: position.top + menuHeight / 2,
-    scale: 0,
-  })
-}
-
-/**
- * Clamps the morph start scale from anchor/menu widths (button -> bubble origin).
- * @param anchorWidth - Measured trigger width in px.
- * @param menuWidth - Measured menu width in px.
- * @param fallback - Scale to use when sizes are unknown.
- * @param min - Lower clamp bound.
- * @param max - Upper clamp bound.
- * @returns Start scale for the entrance morph.
- */
-export const clampMenuStartScale = (
-  anchorWidth: number,
-  menuWidth: number,
-  fallback: number,
-  min: number,
-  max: number,
-): number => {
-  const ratio = anchorWidth > 0 && menuWidth > 0 ? anchorWidth / menuWidth : fallback
-  return Math.min(max, Math.max(min, ratio))
+  return {
+    translateX:
+      anchorRect.x + anchorRect.width / 2 - (viewportWidth - position.right - menuWidth / 2),
+    translateY: anchorRect.y + anchorRect.height / 2 - (position.top + menuHeight / 2),
+  }
 }

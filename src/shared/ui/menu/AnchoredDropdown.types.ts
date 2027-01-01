@@ -30,6 +30,7 @@ export interface AnchoredDropdownContentProps {
   panGesture: GestureType | null
   position: MenuPosition
   radiusStyle: StyleProp<AnimatedStyle<ViewStyle>>
+  shapeStyle: StyleProp<AnimatedStyle<ViewStyle>>
   testID?: string
   viewport: MenuViewport
 }

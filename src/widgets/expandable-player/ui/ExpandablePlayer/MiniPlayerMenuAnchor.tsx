@@ -1,14 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useRef, useState } from 'react'
 import { type ViewInstance } from 'react-native'
-import Animated from 'react-native-reanimated'
 import { useFavoriteSermon } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { SermonShareModal } from 'shared/ui'
-import { IconButton } from 'shared/ui/icon-button'
-import { AnchoredDropdown, type AnchorRect, useMenuTriggerFade } from 'shared/ui/menu'
+import { AnchoredDropdown, type AnchorRect, MenuTrigger } from 'shared/ui/menu'
 import { useAudioCacheState } from '../FullscreenContent/useAudioCacheState'
 import { usePlaylistRemoval } from '../FullscreenContent/usePlaylistRemoval'
 import { PlayerMenu } from '../PlayerMenu/PlayerMenu'
@@ -44,8 +41,6 @@ export const MiniPlayerMenuAnchor = ({
   const [isShareVisible, setShareVisible] = useState(false)
   const [anchor, setAnchor] = useState<AnchorRect | null>(null)
   const menuButtonRef = useRef<ViewInstance>(null)
-  const { ref: focusRef, ...focusProps } = dpadFocus ?? {}
-  const setMenuButtonRef = useMergedRef(menuButtonRef, focusRef ?? menuButtonRef)
   const { handleToggleCache, isCached, visualState } = useAudioCacheState(audio.audioUrl)
   const { canRemoveFromPlaylist, confirmDialog, dialog, requestRemove, snapshotMembership } =
     usePlaylistRemoval(audio)
@@ -62,28 +57,24 @@ export const MiniPlayerMenuAnchor = ({
 
   const handleCloseMenu = () => setMenuOpen(false)
 
-  const fadeStyle = useMenuTriggerFade(isMenuOpen)
-
   return (
     <>
-      <Animated.View style={fadeStyle}>
-        <IconButton
-          ref={setMenuButtonRef}
-          {...focusProps}
-          disablePressVisual
-          onPress={handleOpenMenu}
-          style={styles.iconButton}
-          hitSlop={MINI_PLAY_HIT_SLOP}
-          accessibilityLabel={MENU_LABEL}
-          Icon={
-            <MaterialCommunityIcons
-              style={styles.icon}
-              name='dots-horizontal'
-              size={MINI_WIDE_ICON_SIZE}
-            />
-          }
-        />
-      </Animated.View>
+      <MenuTrigger
+        isOpen={isMenuOpen}
+        dpadFocus={dpadFocus}
+        onPress={handleOpenMenu}
+        buttonRef={menuButtonRef}
+        style={styles.iconButton}
+        hitSlop={MINI_PLAY_HIT_SLOP}
+        accessibilityLabel={MENU_LABEL}
+        Icon={
+          <MaterialCommunityIcons
+            style={styles.icon}
+            name='dots-horizontal'
+            size={MINI_WIDE_ICON_SIZE}
+          />
+        }
+      />
       <AnchoredDropdown
         anchor={anchor}
         placement='above'
