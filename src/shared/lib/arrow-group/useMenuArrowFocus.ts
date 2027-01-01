@@ -11,7 +11,7 @@ import {
   matchesArrowGroupNode,
 } from './arrowGroup.lib'
 import { queryDomNodes } from './domQuery'
-import { resolveMenuArrowMove } from './menuArrowFocus.lib'
+import { resolveMenuArrowMove, resolveMenuTabMove } from './menuArrowFocus.lib'
 
 const DEFAULT_MENU_ITEM_SELECTOR = '[role="menuitem"]'
 
@@ -19,8 +19,9 @@ const DEFAULT_MENU_ITEM_SELECTOR = '[role="menuitem"]'
  * Web keyboard lifecycle of one open menu: focuses the first item when the menu
  * opens with keyboard modality armed (never after a pointer tap), and routes
  * arrows across the menu's 2D order (primary grid Left/Right, vertical Up/Down
- * bridging grid and section rows; flat vertical wrap without a grid). Tab is
- * left to the browser.
+ * bridging grid and section rows; flat vertical wrap without a grid), and
+ * cycles Tab / Shift+Tab over the flattened item order with wrap at both ends
+ * so keyboard focus never leaves the open menu.
  * @param options - Menu configuration.
  * @param options.gridCount - Leading menuitem nodes forming the primary grid row.
  * @param options.onBlockedArrow - Called with the key direction when Up/Down
@@ -93,6 +94,18 @@ export const useMenuArrowFocus = ({
       if (items.length === 0) return
       const currentIndex = items.findIndex(node => matchesArrowGroupNode(node, event.target))
       if (currentIndex < 0) return
+      if (event.key === 'Tab') {
+        const targetIndex = resolveMenuTabMove({
+          currentIndex,
+          itemCount: items.length,
+          shiftKey: event.shiftKey === true,
+        })
+        if (targetIndex === null) return
+        if (targetIndex !== currentIndex) focusArrowGroupNode(items[targetIndex])
+        consumeArrowGroupKeyEvent(event)
+
+        return
+      }
       const outcome = resolveMenuArrowMove({
         currentIndex,
         gridCount,

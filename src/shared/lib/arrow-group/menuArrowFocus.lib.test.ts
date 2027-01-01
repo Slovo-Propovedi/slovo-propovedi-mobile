@@ -1,4 +1,8 @@
-import { getMenuArrowTargetIndex, resolveMenuArrowMove } from './menuArrowFocus.lib'
+import {
+  getMenuArrowTargetIndex,
+  resolveMenuArrowMove,
+  resolveMenuTabMove,
+} from './menuArrowFocus.lib'
 
 const move = (
   currentIndex: number,
@@ -82,6 +86,47 @@ describe('getMenuArrowTargetIndex', () => {
     expect(move(0, 'Enter', { itemCount: 3 })).toBeNull()
     expect(move(-1, 'ArrowDown', { itemCount: 3 })).toBeNull()
     expect(move(3, 'ArrowDown', { itemCount: 3 })).toBeNull()
+  })
+})
+
+describe('resolveMenuTabMove', () => {
+  const tab = (currentIndex: number, options: { itemCount: number; shiftKey?: boolean }) =>
+    resolveMenuTabMove({
+      currentIndex,
+      itemCount: options.itemCount,
+      shiftKey: options.shiftKey,
+    })
+
+  test('Tab moves to the next item and wraps from the last to the first', () => {
+    expect(tab(0, { itemCount: 3 })).toBe(1)
+    expect(tab(1, { itemCount: 3 })).toBe(2)
+    expect(tab(2, { itemCount: 3 })).toBe(0)
+  })
+
+  test('Shift+Tab moves to the previous item and wraps from the first to the last', () => {
+    expect(tab(2, { itemCount: 3, shiftKey: true })).toBe(1)
+    expect(tab(1, { itemCount: 3, shiftKey: true })).toBe(0)
+    expect(tab(0, { itemCount: 3, shiftKey: true })).toBe(2)
+  })
+
+  test('follows the flattened grid+rows order across the section boundary', () => {
+    // Grid cells are the leading indices, section rows follow them.
+    const options = { itemCount: 5 }
+
+    expect(tab(2, options)).toBe(3)
+    expect(tab(4, options)).toBe(0)
+    expect(tab(3, { ...options, shiftKey: true })).toBe(2)
+    expect(tab(0, { ...options, shiftKey: true })).toBe(4)
+  })
+
+  test('single-item menu stays on its only item', () => {
+    expect(tab(0, { itemCount: 1 })).toBe(0)
+    expect(tab(0, { itemCount: 1, shiftKey: true })).toBe(0)
+  })
+
+  test('returns null for out-of-range indices', () => {
+    expect(tab(-1, { itemCount: 3 })).toBeNull()
+    expect(tab(3, { itemCount: 3 })).toBeNull()
   })
 })
 

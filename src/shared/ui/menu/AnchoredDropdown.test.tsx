@@ -21,6 +21,26 @@ const WINDOW_WIDTH = 390
 
 const baseAnchor = { height: 36, width: 44, x: 300, y: 500 }
 
+const mockArrowFocusResult: {
+  current: {
+    menuProps: { onKeyDown: (event: unknown) => void; ref: (node: null | ViewInstance) => void }
+  } | null
+} = { current: null }
+
+jest.mock('../../lib/arrow-group', () => {
+  const actual = jest.requireActual('../../lib/arrow-group')
+
+  return {
+    ...actual,
+    useMenuArrowFocus: (options: unknown) => {
+      const result = actual.useMenuArrowFocus(options)
+      mockArrowFocusResult.current = result
+
+      return result
+    },
+  }
+})
+
 const mockedWithTiming = withTiming as jest.Mock
 const defaultWithTimingImpl = mockedWithTiming.getMockImplementation()
 
@@ -406,6 +426,38 @@ describe('<AnchoredDropdown> web menu semantics', () => {
 
       expect(menu.props.accessibilityRole).toBe('menu')
       expect(typeof menu.props.onKeyDown).toBe('function')
+    } finally {
+      restorePlatform.restore()
+      restore()
+    }
+  })
+})
+
+describe('<AnchoredDropdown> web Tab trap', () => {
+  test('Tab on the last item wraps to the first and keeps the menu open', async () => {
+    const { restore } = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const onClose = jest.fn()
+      await renderMenu({ onClose })
+      const first = { focus: jest.fn() }
+      const last = { focus: jest.fn() }
+      const container = {
+        contains: (target: unknown) => target === container || target === first || target === last,
+        querySelectorAll: jest.fn(() => [first, last]),
+      }
+      await act(async () => {
+        mockArrowFocusResult.current?.menuProps.ref(container as unknown as ViewInstance)
+      })
+      const tab = createKeyDownEvent('Tab')
+      await act(async () => {
+        mockArrowFocusResult.current?.menuProps.onKeyDown({ ...tab, target: last })
+      })
+
+      expect(first.focus).toHaveBeenCalledTimes(1)
+      expect(tab.preventDefault).toHaveBeenCalledTimes(1)
+      expect(onClose).not.toHaveBeenCalled()
+      expect(screen.getByTestId(MENU_TEST_ID)).toBeTruthy()
     } finally {
       restorePlatform.restore()
       restore()

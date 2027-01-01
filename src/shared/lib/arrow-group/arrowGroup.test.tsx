@@ -807,7 +807,7 @@ describe('useMenuArrowFocus', () => {
     expect(onBlockedArrow).not.toHaveBeenCalled()
   })
 
-  test('Tab leaves the menu group untouched', async () => {
+  test('Tab moves to the next menu item and consumes the key', async () => {
     const first = createNode()
     const second = createNode()
     const container = createContainer([first, second])
@@ -819,7 +819,103 @@ describe('useMenuArrowFocus', () => {
       result.current.menuProps.onKeyDown(tab)
     })
 
-    expect(second.focus).not.toHaveBeenCalled()
-    expect(tab.preventDefault).not.toHaveBeenCalled()
+    expect(first.focus).not.toHaveBeenCalled()
+    expect(second.focus).toHaveBeenCalledTimes(1)
+    expect(tab.preventDefault).toHaveBeenCalledTimes(1)
+    expect(tab.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('Tab on the last menu item wraps to the first and consumes the key', async () => {
+    const first = createNode()
+    const last = createNode()
+    const container = createContainer([first, last])
+    const { result } = await renderHookWithProviders(() => useMenuArrowFocus({ visible: false }))
+    ;(result.current.containerRef as { current: unknown }).current = container
+    const tab = createKeyEvent({ key: 'Tab', target: last })
+
+    await act(async () => {
+      result.current.menuProps.onKeyDown(tab)
+    })
+
+    expect(first.focus).toHaveBeenCalledTimes(1)
+    expect(tab.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('Shift+Tab moves to the previous menu item and consumes the key', async () => {
+    const first = createNode()
+    const second = createNode()
+    const container = createContainer([first, second])
+    const { result } = await renderHookWithProviders(() => useMenuArrowFocus({ visible: false }))
+    ;(result.current.containerRef as { current: unknown }).current = container
+    const shiftTab = createKeyEvent({ key: 'Tab', shiftKey: true, target: second })
+
+    await act(async () => {
+      result.current.menuProps.onKeyDown(shiftTab)
+    })
+
+    expect(first.focus).toHaveBeenCalledTimes(1)
+    expect(shiftTab.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('Shift+Tab on the first menu item wraps to the last and consumes the key', async () => {
+    const first = createNode()
+    const last = createNode()
+    const container = createContainer([first, last])
+    const { result } = await renderHookWithProviders(() => useMenuArrowFocus({ visible: false }))
+    ;(result.current.containerRef as { current: unknown }).current = container
+    const shiftTab = createKeyEvent({ key: 'Tab', shiftKey: true, target: first })
+
+    await act(async () => {
+      result.current.menuProps.onKeyDown(shiftTab)
+    })
+
+    expect(last.focus).toHaveBeenCalledTimes(1)
+    expect(shiftTab.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('Tab cycles the flattened grid+rows order and Shift+Tab mirrors it', async () => {
+    const grid = [createNode(), createNode(), createNode()]
+    const rows = [createNode(), createNode()]
+    const container = createContainer([...grid, ...rows])
+    const { result } = await renderHookWithProviders(() =>
+      useMenuArrowFocus({ gridCount: 3, visible: false }),
+    )
+    ;(result.current.containerRef as { current: unknown }).current = container
+
+    const press = async (shiftKey: boolean, target: unknown) => {
+      const event = createKeyEvent({ key: 'Tab', shiftKey, target })
+      await act(async () => {
+        result.current.menuProps.onKeyDown(event)
+      })
+
+      return event
+    }
+
+    await press(false, grid[2])
+    expect(rows[0].focus).toHaveBeenCalledTimes(1)
+    await press(false, rows[1])
+    expect(grid[0].focus).toHaveBeenCalledTimes(1)
+    await press(true, grid[0])
+    expect(rows[1].focus).toHaveBeenCalledTimes(1)
+    await press(true, rows[0])
+    expect(grid[2].focus).toHaveBeenCalledTimes(1)
+  })
+
+  test('single-item menu consumes Tab on its only item without leaving it', async () => {
+    const only = createNode()
+    const container = createContainer([only])
+    const { result } = await renderHookWithProviders(() => useMenuArrowFocus({ visible: false }))
+    ;(result.current.containerRef as { current: unknown }).current = container
+    const tab = createKeyEvent({ key: 'Tab', target: only })
+    const shiftTab = createKeyEvent({ key: 'Tab', shiftKey: true, target: only })
+
+    await act(async () => {
+      result.current.menuProps.onKeyDown(tab)
+      result.current.menuProps.onKeyDown(shiftTab)
+    })
+
+    expect(only.focus).not.toHaveBeenCalled()
+    expect(tab.preventDefault).toHaveBeenCalledTimes(1)
+    expect(shiftTab.preventDefault).toHaveBeenCalledTimes(1)
   })
 })

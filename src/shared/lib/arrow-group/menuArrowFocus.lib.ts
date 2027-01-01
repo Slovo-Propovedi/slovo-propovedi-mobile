@@ -90,3 +90,31 @@ const resolveVerticalTarget = ({
  */
 export const getMenuArrowTargetIndex = (params: MenuArrowMoveParams): null | number =>
   resolveMenuArrowMove(params)?.targetIndex ?? null
+
+/**
+ * Resolves one Tab press inside an open menu: Tab steps to the next member and
+ * Shift+Tab to the previous one, wrapping at both ends over the flattened
+ * member order (primary grid cells first, then section rows). A single-item
+ * menu stays on its only member so the key is still owned. Returns null only
+ * for an out-of-range index (the key is then not owned by the menu).
+ * @param params - Current member index, member count and Shift modifier state.
+ * @param params.currentIndex - Index of the currently focused menu item.
+ * @param params.itemCount - Total focusable menu members.
+ * @param params.shiftKey - True when Shift is held (backward step).
+ * @returns Target member index, or null when the index is out of range.
+ */
+export const resolveMenuTabMove = ({
+  currentIndex,
+  itemCount,
+  shiftKey = false,
+}: {
+  currentIndex: number
+  itemCount: number
+  shiftKey?: boolean
+}): null | number => {
+  if (currentIndex < 0 || currentIndex >= itemCount) return null
+
+  const step = shiftKey ? -1 : 1
+
+  return (currentIndex + step + itemCount) % itemCount
+}

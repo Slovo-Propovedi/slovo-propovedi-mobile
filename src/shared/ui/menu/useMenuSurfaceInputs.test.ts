@@ -54,6 +54,24 @@ describe('useMenuSurfaceInputs', () => {
     expect(down.preventDefault).toHaveBeenCalledTimes(1)
   })
 
+  test('Tab on the last item wraps to the first and keeps the key inside the menu', async () => {
+    const { result } = await renderInputs()
+    const first = createNode()
+    const last = createNode()
+    const container = createContainer([first, last])
+
+    await act(async () => {
+      result.current.menuProps.ref(container as unknown as ViewInstance)
+    })
+    const tab = createKeyEvent({ key: 'Tab', target: last })
+    await act(async () => {
+      result.current.menuProps.onKeyDown(tab)
+    })
+
+    expect(first.focus).toHaveBeenCalledTimes(1)
+    expect(tab.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
   test('forwards the blocked direction to the pulse primitive', async () => {
     const { pulseMenuJelly, result } = await renderInputs()
     const only = createNode()

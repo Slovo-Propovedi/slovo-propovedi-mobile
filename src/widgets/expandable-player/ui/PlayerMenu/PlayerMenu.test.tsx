@@ -11,6 +11,7 @@ import {
 import { sermonCachingEnabledAtom, type TrackCacheVisualState } from 'entities/offline-cache'
 import { type PlaybackRate } from 'entities/player'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { createKeyEvent } from 'shared/lib/testing/createKeyEvent'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
@@ -37,16 +38,24 @@ const mockOnRequestRemoveFromPlaylist = jest.fn()
 const mockOnShare = jest.fn()
 const mockOnAddToPlaylist = jest.fn()
 const mockOnToggleFavorite = jest.fn()
-const mockUseMenuArrowFocus = jest.fn((_options: { visible?: boolean }) => ({
-  containerRef: { current: null },
-  menuProps: { onKeyDown: jest.fn(), ref: jest.fn() },
-}))
+const mockUseMenuArrowFocus = jest.fn((_options: { visible?: boolean }) => {})
+const mockArrowFocusResult: {
+  current: {
+    menuProps: { onKeyDown: (event: unknown) => void; ref: (node: unknown) => void }
+  } | null
+} = { current: null }
 
 jest.mock('shared/lib/arrow-group', () => {
   const actual = jest.requireActual('shared/lib/arrow-group')
   return {
     ...actual,
-    useMenuArrowFocus: (options: { visible?: boolean }) => mockUseMenuArrowFocus(options),
+    useMenuArrowFocus: (options: { visible?: boolean }) => {
+      const result = actual.useMenuArrowFocus(options)
+      mockArrowFocusResult.current = result
+      mockUseMenuArrowFocus(options)
+
+      return result
+    },
   }
 })
 
@@ -1188,5 +1197,103 @@ describe('<PlayerSpeedMenu>', () => {
     )
 
     expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'checkmark' }))
+  })
+})
+
+describe('<PlayerMenu> web Tab trap', () => {
+  test('Tab on the last menu item wraps to the first and keeps the menu open', async () => {
+    mockOnClose.mockClear()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderMenu()
+      const first = { focus: jest.fn() }
+      const last = { focus: jest.fn() }
+      const container = {
+        contains: (target: unknown) => target === container || target === first || target === last,
+        querySelectorAll: jest.fn(() => [first, last]),
+      }
+      await act(async () => {
+        mockArrowFocusResult.current?.menuProps.ref(container)
+      })
+      first.focus.mockClear()
+      const tab = createKeyEvent({ key: 'Tab', target: last })
+      await act(async () => {
+        mockArrowFocusResult.current?.menuProps.onKeyDown(tab)
+      })
+
+      expect(first.focus).toHaveBeenCalledTimes(1)
+      expect(tab.preventDefault).toHaveBeenCalledTimes(1)
+      expect(mockOnClose).not.toHaveBeenCalled()
+      expect(screen.getByText(SHARE_TILE_LABEL)).toBeTruthy()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+})
+
+describe('<PlayerMenu> vertical edge insets', () => {
+  const renderItems = () =>
+    renderWithProviders(
+      <PlayerMenuItems
+        rate={1}
+        onShare={mockOnShare}
+        visualState={CLOUD_STATE}
+        onDetails={mockOnShowDetails}
+        onShowSpeed={mockOnShowSpeed}
+        onToggleCache={mockOnToggleCache}
+        onOpenSoundSettings={mockOnOpenSoundSettings}
+      />,
+    )
+
+  const rowStyle = (title: string) => {
+    const row = screen
+      .getAllByRole('button')
+      .find(button => within(button).queryByText(title) !== null)
+    if (!row) throw new Error(`No player menu row titled ${title}`)
+
+    return StyleSheet.flatten(row.props.style)
+  }
+
+  const tileStyle = (label: string) => {
+    const tile = screen
+      .getAllByRole('button')
+      .find(button => within(button).queryByText(label) !== null)
+    if (!tile) throw new Error(`No player menu tile labelled ${label}`)
+
+    return StyleSheet.flatten(tile.props.style)
+  }
+
+  test('drops the bottom padding on the last row only', async () => {
+    await renderItems()
+
+    expect(rowStyle('Подробнее')).toMatchObject({ paddingVertical: COMPACT_ROW_PADDING_VERTICAL })
+    expect(rowStyle('Подробнее').paddingTop).toBeUndefined()
+    expect(rowStyle('Настройки звука')).toMatchObject({
+      paddingBottom: 0,
+      paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
+    })
+  })
+
+  test('gives the grid no top padding while keeping its bottom divider spacing', async () => {
+    await renderItems()
+
+    expect(tileStyle(SHARE_TILE_LABEL)).toMatchObject({ paddingBottom: 36, paddingTop: 0 })
+  })
+
+  test('drops the top padding on the first speed row and the bottom on the last', async () => {
+    await renderWithProviders(
+      <PlayerSpeedMenu currentRate={1} onBack={mockOnBack} onSelect={mockOnSelect} />,
+    )
+
+    const style = (label: string) => StyleSheet.flatten(screen.getByLabelText(label).props.style)
+
+    expect(style('Назад')).toMatchObject({
+      paddingTop: 0,
+      paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
+    })
+    expect(style('Скорость 2x')).toMatchObject({
+      paddingBottom: 0,
+      paddingVertical: COMPACT_ROW_PADDING_VERTICAL,
+    })
   })
 })
