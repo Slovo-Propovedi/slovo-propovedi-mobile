@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Dropdown menus with internal scrolling now start scrolling on the first movement: the rubber-band jelly engages only past the scroll edge on touch and mouse wheel (non-scrolling menus keep the immediate jelly), while the touch glow still follows the finger during the scroll
+- Menu opening is now clean on every frame: the scrollbar no longer flashes inside the growing circle, the content no longer reflows and twitches while the top-down menu unfolds (it is laid out at its final width and only clipped), and the fullscreen player menu starts directly from the button circle instead of flashing the fully deployed menu first
 
 ## [0.44.0] - 2027-01-01
 

@@ -16,7 +16,7 @@ import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
-import { MENU_FOCUS_RING_INSET, MENU_TOUCH_GLOW_SIZE_RATIO } from 'shared/ui/menu'
+import { getMenuMaxWidth, MENU_FOCUS_RING_INSET, MENU_TOUCH_GLOW_SIZE_RATIO } from 'shared/ui/menu'
 import { FONT_SIZES } from 'shared/ui/theme'
 import { PlayerMenu } from './PlayerMenu'
 import { PlayerMenuItems } from './PlayerMenuItems'
@@ -187,6 +187,31 @@ describe('<PlayerMenu>', () => {
     })
     // Opacity pops in at the button (0.5) and snaps opaque in the first 5% of the growth.
     expect(mockedWithTiming).toHaveBeenCalledWith(1, { duration: 30 })
+  })
+
+  test('lays the sheet content out at the final menu width pinned right so the morph only clips it', async () => {
+    const { container } = await renderWithProviders(
+      <PlayerMenu
+        onClose={mockOnClose}
+        onShare={mockOnShare}
+        visualState={CLOUD_STATE}
+        canRemoveFromPlaylist={false}
+        onShowDetails={mockOnShowDetails}
+        onToggleCache={mockOnToggleCache}
+        onOpenSoundSettings={mockOnOpenSoundSettings}
+        anchor={{ height: 36, width: 44, x: 300, y: 500 }}
+      />,
+    )
+    const { height, width } = Dimensions.get('window')
+    const contentBoxes = container.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.width === getMenuMaxWidth({ height, width }),
+      { includeSelf: true },
+    )
+
+    expect(contentBoxes).toHaveLength(1)
+    expect(StyleSheet.flatten(contentBoxes[0].props.style)).toMatchObject({
+      alignSelf: 'flex-end',
+    })
   })
 
   test('renders without crashing', async () => {

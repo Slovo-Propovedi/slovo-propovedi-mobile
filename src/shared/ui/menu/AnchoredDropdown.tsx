@@ -58,6 +58,7 @@ export const AnchoredDropdown = ({
     contentAnimatedStyle,
     glowAnimatedStyle,
     isMorphing,
+    isShapeSettled,
     menuAnimatedStyle,
     menuRadiusStyle,
     menuShapeStyle,
@@ -117,6 +118,7 @@ export const AnchoredDropdown = ({
       isFocusReady={isFocusReady}
       shapeStyle={menuShapeStyle}
       radiusStyle={menuRadiusStyle}
+      isShapeSettled={isShapeSettled}
       isMeasured={menuSize.height > 0}
       animatedStyle={menuAnimatedStyle}
       contentAnimatedStyle={contentAnimatedStyle}

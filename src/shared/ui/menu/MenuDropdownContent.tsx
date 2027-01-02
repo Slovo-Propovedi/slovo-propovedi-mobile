@@ -4,6 +4,7 @@ import { type ThemeColors } from '../theme/types'
 import { MENU_CONTENT_INSET } from './menuConstants'
 import { MenuDropdownItem } from './MenuDropdownItem'
 import { MenuGroupDivider } from './MenuGroupDivider'
+import { useMenuMorphSettled } from './menuMorphContext'
 import { MenuPrimaryGrid } from './MenuPrimaryGrid'
 import { useMenuScroll } from './menuScrollContext'
 import { type MenuDropdownModel, type MenuItem, type MenuPrimaryAction } from './menuTypes'
@@ -15,6 +16,8 @@ import { type MenuDropdownModel, type MenuItem, type MenuPrimaryAction } from '.
  * included, once). The grid scrolls together with the rows; the vertical edge
  * inset (`MENU_CONTENT_INSET`) lives inside the scroll content and applies to
  * the whole content. The flat `items` prop is prepended to the grouped rows.
+ * The scrollbar stays hidden until the enclosing surface has finished its
+ * shape morph (it would otherwise paint inside the growing circle).
  * @param props - Theme, item groups, primary actions and row wrappers.
  * @param props.currentTheme - Active theme colors.
  * @param props.groups - Grouped item lists rendered after the flat items.
@@ -45,6 +48,7 @@ export const MenuDropdownContent = ({
   const hasRows = rows.length > 0
   const hasContent = hasGrid || hasRows
   const scroll = useMenuScroll()
+  const isMorphSettled = useMenuMorphSettled()
 
   return (
     <View style={styles.content} testID='menu-dropdown-content'>
@@ -57,6 +61,7 @@ export const MenuDropdownContent = ({
           // cap the edge inset scrolls with the content, so the last item's
           // focus ring never sits on the scroll fold.
           contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={isMorphSettled}
           scrollEventThrottle={scroll ? 16 : undefined}
           onContentSizeChange={scroll?.handleContentSizeChange}
         >

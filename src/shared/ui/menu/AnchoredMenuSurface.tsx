@@ -26,6 +26,7 @@ const CONTENT_TEST_ID = 'anchored-dropdown-content'
  * @param props.animatedStyle - Animated entrance/drag/jelly style.
  * @param props.children - Menu content rows.
  * @param props.contentAnimatedStyle - Animated over-drag content slide style.
+ * @param props.contentWidth - Final menu width the content lays out at (fixed during the morph).
  * @param props.glow - Touch glow diameter and animated style (MenuTouchGlowProps).
  * @param props.isFocusReady - TV: one-shot preferred focus armed after layout.
  * @param props.isTV - TV wraps content in the focus trap; no pan gesture there.
@@ -43,6 +44,7 @@ export const AnchoredMenuSurface = ({
   animatedStyle,
   children,
   contentAnimatedStyle,
+  contentWidth,
   glow,
   isFocusReady,
   isTV,
@@ -57,6 +59,7 @@ export const AnchoredMenuSurface = ({
   animatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
   children: ReactNode
   contentAnimatedStyle: StyleProp<AnimatedStyle<ViewStyle>>
+  contentWidth: number
   glow: MenuTouchGlowProps
   isFocusReady: boolean
   isTV: boolean
@@ -83,7 +86,13 @@ export const AnchoredMenuSurface = ({
         ) : (
           <Animated.View
             testID={CONTENT_TEST_ID}
-            style={[anchoredDropdownStyles.menuContent, contentAnimatedStyle]}
+            style={[
+              anchoredDropdownStyles.menuContent,
+              // Fixed final width: the surface's animated width/height only
+              // clips the content, so its rows never reflow mid-morph.
+              { width: contentWidth },
+              contentAnimatedStyle,
+            ]}
           >
             {children}
           </Animated.View>

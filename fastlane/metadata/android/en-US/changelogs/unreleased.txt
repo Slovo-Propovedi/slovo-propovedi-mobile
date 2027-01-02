@@ -1,1 +1,3 @@
 Dropdown menus with internal scrolling start scrolling on the first movement; the rubber-band jelly engages only past the scroll edge.
+
+Menu opening is clean on every frame: no scrollbar flash inside the growing circle, no content twitch while unfolding, and the fullscreen player menu starts directly from the button circle.

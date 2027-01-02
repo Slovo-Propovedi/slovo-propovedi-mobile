@@ -4,6 +4,8 @@ import { hapticLight } from '../../lib/haptics'
 import { type AnchoredDropdownContentProps } from './AnchoredDropdown.types'
 import { anchoredDropdownStyles, getAnchoredSurfaceStyle } from './anchoredDropdownStyles'
 import { AnchoredMenuSurface } from './AnchoredMenuSurface'
+import { getMenuMaxWidth } from './menuConstants'
+import { MenuMorphContext } from './menuMorphContext'
 import { MenuScrollContext } from './menuScrollContext'
 
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
@@ -20,6 +22,7 @@ const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
  * @param props.isFocusReady - TV: one-shot preferred focus armed after layout.
  * @param props.isMeasured - Menu height measured; gates visibility/pointer events.
  * @param props.isOpen - Presence phase is open; gates interactivity.
+ * @param props.isShapeSettled - Surface morph landed; exposed to the content scrollbar gate.
  * @param props.isTV - TV skips gesture root and pan gesture.
  * @param props.maxHeight - Viewport height cap for the menu container.
  * @param props.menuProps - Arrow-focus container props (ref + web key handler).
@@ -42,6 +45,7 @@ export const AnchoredDropdownContent = ({
   isFocusReady,
   isMeasured,
   isOpen,
+  isShapeSettled,
   isTV,
   maxHeight,
   menuProps,
@@ -56,6 +60,9 @@ export const AnchoredDropdownContent = ({
   testID,
   viewport,
 }: AnchoredDropdownContentProps) => {
+  // Content is laid out at the surface's final width so the animated width/
+  // height morph clips it instead of reflowing the rows every frame.
+  const contentWidth = getMenuMaxWidth(viewport)
   const surface = (
     <AnchoredMenuSurface
       isTV={isTV}
@@ -65,6 +72,7 @@ export const AnchoredDropdownContent = ({
       menuProps={menuProps}
       shapeStyle={shapeStyle}
       radiusStyle={radiusStyle}
+      contentWidth={contentWidth}
       isFocusReady={isFocusReady}
       panGesture={isTV ? null : panGesture}
       contentAnimatedStyle={contentAnimatedStyle}
@@ -76,7 +84,9 @@ export const AnchoredDropdownContent = ({
         getAnchoredSurfaceStyle({ isMeasured, isOpen, maxHeight, position, viewport }),
       ]}
     >
-      <MenuScrollContext.Provider value={scroll}>{children}</MenuScrollContext.Provider>
+      <MenuMorphContext.Provider value={isShapeSettled}>
+        <MenuScrollContext.Provider value={scroll}>{children}</MenuScrollContext.Provider>
+      </MenuMorphContext.Provider>
     </AnchoredMenuSurface>
   )
 

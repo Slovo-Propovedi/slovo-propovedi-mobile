@@ -1,6 +1,7 @@
 export { AnchoredDropdown } from './AnchoredDropdown'
 export { type AnchorRect, measureAnchorRect } from './anchorRect'
 export { computeMenuPosition, getMenuEffectiveMaxHeight } from './computeMenuPosition'
+export type { MenuPanGesture } from './createMenuPanGesture'
 export {
   getMenuMaxWidth,
   getMenuTouchGlowSize,

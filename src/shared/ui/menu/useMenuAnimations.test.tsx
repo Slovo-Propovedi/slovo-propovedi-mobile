@@ -78,6 +78,33 @@ describe('useMenuAnimations', () => {
     mockedWithTiming.mockImplementation(defaultWithTimingImpl)
   })
 
+  test('reports the shape unsettled while the radius driver still morphs and settled once it lands', async () => {
+    const reactions: Array<{
+      prepare: () => boolean
+      react: (value: boolean, previous: boolean | null) => void
+    }> = []
+    jest.spyOn(Reanimated, 'useAnimatedReaction').mockImplementation(((
+      prepare: () => boolean,
+      react: (value: boolean, previous: boolean | null) => void,
+    ) => {
+      reactions.push({ prepare, react })
+    }) as unknown as typeof Reanimated.useAnimatedReaction)
+
+    const { result } = await renderMenuAnimations()
+
+    expect(result.current.isShapeSettled).toBe(false)
+
+    await act(async () => {
+      reactions.at(-1)?.react(true, false)
+    })
+    expect(result.current.isShapeSettled).toBe(true)
+
+    await act(async () => {
+      reactions.at(-1)?.react(false, true)
+    })
+    expect(result.current.isShapeSettled).toBe(false)
+  })
+
   describe('on TV', () => {
     let isTvSpy: jest.SpyInstance
 

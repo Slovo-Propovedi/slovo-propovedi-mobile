@@ -68,7 +68,7 @@ export const useMenuAnimations = ({
     position,
     viewportWidth,
   })
-  const { startClose } = useMenuEntrance({
+  const { isShapeSettled, startClose } = useMenuEntrance({
     cornerS,
     drag,
     isTV,
@@ -112,6 +112,7 @@ export const useMenuAnimations = ({
     contentAnimatedStyle,
     glowAnimatedStyle,
     isMorphing: () => progress.value < 1,
+    isShapeSettled,
     menuAnimatedStyle,
     menuRadiusStyle,
     menuShapeStyle,

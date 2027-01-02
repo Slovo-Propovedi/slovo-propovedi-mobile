@@ -384,6 +384,17 @@ describe('<AnchoredDropdown>', () => {
     })
   })
 
+  test('lays the content out at the final menu width pinned right so the size morph only clips it', async () => {
+    await renderMenu()
+    const menu = screen.getByTestId(MENU_TEST_ID)
+    const content = within(menu).getByTestId(CONTENT_TEST_ID)
+
+    expect(StyleSheet.flatten(content.props.style)).toMatchObject({
+      alignSelf: 'flex-end',
+      width: WINDOW_WIDTH * 0.7,
+    })
+  })
+
   test('unmounts after the close animation completes', async () => {
     const { rerender } = await renderMenu()
     await measureMenu(100)

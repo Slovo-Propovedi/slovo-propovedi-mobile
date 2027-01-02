@@ -1,24 +1,19 @@
 import { type ReactNode, useState } from 'react'
 import { type LayoutChangeEvent, Platform, useWindowDimensions } from 'react-native'
-import { GestureDetector } from 'react-native-gesture-handler'
-import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   type AnchorRect,
   getMenuMaxWidth,
   getMenuTouchGlowSize,
   getMenuViewport,
-  MenuTouchGlow,
   useMenuAnimations,
   useMenuPresence,
   useMenuSurfaceInputs,
 } from 'shared/ui/menu'
-import { MENU_GAP, styles } from './PlayerMenu.styles'
+import { MENU_GAP } from './PlayerMenu.styles'
 import { PlayerMenuBackdrop } from './PlayerMenuBackdrop'
-import { PlayerMenuContent } from './PlayerMenuContent'
 import { getPlayerMenuSheetGeometry } from './playerMenuSheetGeometry'
-
-const WRAPPER_TEST_ID = 'player-menu-wrapper'
+import { PlayerMenuSheetSurface } from './PlayerMenuSheetSurface'
 
 export const PlayerMenuSheet = ({
   anchor,
@@ -86,6 +81,9 @@ export const PlayerMenuSheet = ({
 
   if (phase === null) return null
 
+  // Fixed final width: the surface's size morph clips the content, never reflows it.
+  const contentWidth = getMenuMaxWidth(viewport)
+
   const handleLayout = (event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout
     // Freeze the measured target while the shape morph drives the surface size.
@@ -102,28 +100,24 @@ export const PlayerMenuSheet = ({
         viewportWidth={viewportWidth}
         viewportHeight={viewportHeight}
       />
-      <GestureDetector gesture={panGesture}>
-        <Animated.View
-          testID={WRAPPER_TEST_ID}
-          pointerEvents={isOpen ? 'auto' : 'none'}
-          style={[styles.menuWrapper, { right: rightOffset }, menuAnimatedStyle]}
-        >
-          {/* Radius lands on the painted content node (static borderRadius on the
-              wrapper would never morph; the wrapper has no background). */}
-          <PlayerMenuContent
-            menuProps={menuProps}
-            maxHeight={maxHeight}
-            onLayout={handleLayout}
-            shapeStyle={menuShapeStyle}
-            radiusStyle={menuRadiusStyle}
-            maxWidth={getMenuMaxWidth(viewport)}
-            accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
-          >
-            <Animated.View style={contentAnimatedStyle}>{children}</Animated.View>
-            <MenuTouchGlow style={glowAnimatedStyle} size={getMenuTouchGlowSize(menuSize.width)} />
-          </PlayerMenuContent>
-        </Animated.View>
-      </GestureDetector>
+      <PlayerMenuSheetSurface
+        isOpen={isOpen}
+        maxHeight={maxHeight}
+        menuProps={menuProps}
+        onLayout={handleLayout}
+        panGesture={panGesture}
+        rightOffset={rightOffset}
+        contentWidth={contentWidth}
+        menuShapeStyle={menuShapeStyle}
+        menuRadiusStyle={menuRadiusStyle}
+        glowAnimatedStyle={glowAnimatedStyle}
+        menuAnimatedStyle={menuAnimatedStyle}
+        contentAnimatedStyle={contentAnimatedStyle}
+        glowSize={getMenuTouchGlowSize(menuSize.width)}
+        accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
+      >
+        {children}
+      </PlayerMenuSheetSurface>
     </>
   )
 }

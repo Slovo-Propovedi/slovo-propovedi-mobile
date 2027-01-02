@@ -21,6 +21,7 @@ export interface AnchoredDropdownContentProps {
   isFocusReady: boolean
   isMeasured: boolean
   isOpen: boolean
+  isShapeSettled: boolean
   isTV: boolean
   maxHeight: number
   menuProps: { onKeyDown: (event: unknown) => void; ref: (node: null | ViewInstance) => void }
