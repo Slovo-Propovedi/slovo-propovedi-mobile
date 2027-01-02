@@ -58,8 +58,12 @@ export const PlayerMenuAnchor = ({
 
   const handleOpenMenu = () => {
     snapshotMembership()
-    measureMenuButton(setMenuAnchor)
-    setShowMenu(true)
+    // Open only once the trigger rect exists: without it the surface would
+    // paint at its natural size for a frame instead of the button circle.
+    measureMenuButton(rect => {
+      setMenuAnchor(rect)
+      setShowMenu(true)
+    })
   }
 
   return (

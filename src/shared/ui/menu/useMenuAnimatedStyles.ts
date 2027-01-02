@@ -1,7 +1,8 @@
-import { useAnimatedStyle } from 'react-native-reanimated'
+import { useEffect } from 'react'
+import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { computeContentEnterOffset } from './computeContentEnterOffset'
 import { computeMenuStartDiameter } from './computeMenuEntrance'
-import { getMenuTouchGlowSize, MENU_ENTRANCE_CIRCLE_CAP } from './menuConstants'
+import { getMenuTouchGlowSize } from './menuConstants'
 import { computeMenuCornerRadii, computeMenuShapeStyle } from './menuShapeStyle'
 import { computeMenuSurfaceTransform } from './menuSurfaceTransform'
 import { type MenuAnimatedStylesParams } from './useMenuAnimatedStyles.types'
@@ -13,6 +14,8 @@ import { type MenuAnimatedStylesParams } from './useMenuAnimatedStyles.types'
  * circle-centering translate (size keys drop at rest so natural layout owns
  * width/height), anchor-directed content entrance, late content crossfade and
  * touch glow; without an anchor it falls back to the uniform scale entrance.
+ * The morph inputs live in a shared value so the first paint of a remounted
+ * surface already draws the button circle.
  * @param values - Shared values driven by the entrance/close/drag animations.
  * @param values.anchorRect - Trigger anchor rect (button circle diameter).
  * @param values.cornerS - Radius driver (1 = circle start, 0 = rest).
@@ -40,30 +43,31 @@ export const useMenuAnimatedStyles = ({
 }: MenuAnimatedStylesParams) => {
   // Button-state circle diameter; 0 = unknown anchor (scale fallback).
   const diameter = computeMenuStartDiameter(anchorRect)
-  const hasShape = diameter > 0 && menuWidth > 0 && menuHeight > 0
-  const startRadius = hasShape ? diameter / 2 : Math.min(menuHeight / 2, MENU_ENTRANCE_CIRCLE_CAP)
+  // The worklets' initial styles (computed once at hook mount) read these live,
+  // so a surface remounted on reopen paints the button circle from frame one.
+  const shape = useSharedValue({ diameter, menuHeight, menuWidth })
+  useEffect(() => {
+    shape.value = { diameter, menuHeight, menuWidth }
+  }, [diameter, menuHeight, menuWidth, shape])
 
   // Radius morph is exposed separately so the glass clip and rim of the node
   // that paints the background follow the same shape as the surface itself.
   const menuRadiusStyle = useAnimatedStyle(() =>
     computeMenuCornerRadii({
       corner: cornerS.value,
+      ...shape.value,
       jellyRadius: drag.jellyRadius.value,
       progress: progress.value,
-      startRadius,
     }),
   )
 
   const menuAnimatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
     transform: computeMenuSurfaceTransform({
-      diameter,
+      ...shape.value,
       dragY: drag.dragY.value,
-      hasShape,
       jellyScaleX: drag.jellyScaleX.value,
       jellyScaleY: drag.jellyScaleY.value,
-      menuHeight,
-      menuWidth,
       pin,
       pivotX: pivotX.value,
       pivotY: pivotY.value,
@@ -108,13 +112,9 @@ export const useMenuAnimatedStyles = ({
   const menuShapeStyle = useAnimatedStyle(() =>
     computeMenuShapeStyle({
       corner: cornerS.value,
-      diameter,
-      hasShape,
+      ...shape.value,
       jellyRadius: drag.jellyRadius.value,
-      menuHeight,
-      menuWidth,
       progress: progress.value,
-      startRadius,
     }),
   )
 

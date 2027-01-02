@@ -11,7 +11,6 @@ import { clampMenuProgress } from './menuShapeStyle'
  * @param params - Morph, pivot, drag and entrance state.
  * @param params.diameter - Button-state circle diameter in px.
  * @param params.dragY - Vertical drag offset.
- * @param params.hasShape - True when a button rect and measured menu exist.
  * @param params.jellyScaleX - Drag jelly horizontal deform.
  * @param params.jellyScaleY - Drag jelly vertical deform.
  * @param params.menuHeight - Measured menu height in px.
@@ -25,7 +24,6 @@ import { clampMenuProgress } from './menuShapeStyle'
 export const computeMenuSurfaceTransform = ({
   diameter,
   dragY,
-  hasShape,
   jellyScaleX,
   jellyScaleY,
   menuHeight,
@@ -37,7 +35,6 @@ export const computeMenuSurfaceTransform = ({
 }: {
   diameter: number
   dragY: number
-  hasShape: boolean
   jellyScaleX: number
   jellyScaleY: number
   menuHeight: number
@@ -49,6 +46,7 @@ export const computeMenuSurfaceTransform = ({
 }): Array<Record<string, number>> => {
   'worklet'
   const p = clampMenuProgress(progress)
+  const hasShape = diameter > 0 && menuWidth > 0 && menuHeight > 0
   // Sin(2π) is a float epsilon, not 0 — pin the landed/start edges exactly.
   const wobble = p === 0 || p === 1 ? 0 : Math.sin(p * Math.PI * 2)
   const scale = hasShape ? 1 : MENU_ENTRANCE_START_SCALE + (1 - MENU_ENTRANCE_START_SCALE) * p

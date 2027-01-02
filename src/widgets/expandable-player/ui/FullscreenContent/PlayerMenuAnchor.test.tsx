@@ -7,7 +7,7 @@ import { currentPlaylistAtom, isPlayerExpandedAtom } from 'entities/player'
 import { myPlaylistsAtom } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { createListFocusModel } from 'shared/lib/list-navigation'
-import { mockMeasureInWindow } from 'shared/mocks/measure'
+import { mockMeasureInWindow, spyOnMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { COLORS, PLAYER_CHIP, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { inlineListFocusAtom } from '../../model/inlineListFocusAtom'
@@ -294,6 +294,35 @@ describe('<PlayerMenuAnchor>', () => {
       expect.objectContaining({ visible: false }),
     )
     expect(queryByText(REMOVE_MENU_TEXT)).toBeNull()
+  })
+
+  test('opens the menu only after the trigger anchor is measured', async () => {
+    const callbacks: Array<(x: number, y: number, width: number, height: number) => void> = []
+    spyOnMeasureInWindow().mockImplementation(callback => {
+      callbacks.push(callback)
+    })
+    const ctx = createCtx()
+    currentPlaylistAtom(ctx, PLAYLIST)
+    myPlaylistsAtom(ctx, [{ id: PLAYLIST_ID, sermonIds: [], sermons: [], title: 'П' }])
+    const utils = await renderWithProviders(<Harness />, { ctx })
+
+    await act(async () => {
+      fireEvent.press(utils.getByLabelText(MENU_BUTTON_LABEL))
+    })
+
+    // The measured anchor must exist before the sheet opens, otherwise the
+    // surface paints at its natural size for a frame instead of the button circle.
+    expect(mockPlayerMenuProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ visible: false }),
+    )
+
+    await act(async () => {
+      callbacks.at(-1)?.(RECT.x, RECT.y, RECT.width, RECT.height)
+    })
+
+    expect(mockPlayerMenuProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ anchor: RECT, visible: true }),
+    )
   })
 
   test('threads the trigger dots glyph inset into the sheet menu and context menu', async () => {
